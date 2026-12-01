@@ -1,14 +1,18 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { Banknote, Building2, CheckCircle2, MessageCircle } from 'lucide-react';
-import OrderSummary, { useTotals } from '../components/catalog/OrderSummary';
+import { Banknote, Building2, CheckCircle2, Lock, MessageCircle, Store } from 'lucide-react';
+import OrderSummary from '../components/catalog/OrderSummary';
 import Button from '../components/ui/Button';
 import Field from '../components/ui/Field';
 import PageIntro from '../components/ui/PageIntro';
-import { useCart } from '../context/CartContext';
+import Seo from '../components/ui/Seo';
+import WhatsAppIcon from '../components/ui/WhatsAppIcon';
+import { useAuth } from '../context/auth';
+import { useCart } from '../context/cart';
 import { whatsappLink } from '../data/site';
 import { api } from '../lib/api';
 import { formatAED, imageUrl } from '../lib/catalog';
+import { rules, validate } from '../lib/validation';
 
 const EMIRATES = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
 
@@ -16,6 +20,38 @@ const PAYMENTS = [
   { value: 'cash_on_delivery', icon: Banknote, title: 'Cash on delivery', text: 'Pay when your order arrives.' },
   { value: 'bank_transfer', icon: Building2, title: 'Bank transfer', text: 'We’ll send our bank details to confirm your order.' },
 ];
+
+const PAYMENT_NAMES = Object.fromEntries(PAYMENTS.map(({ value, title }) => [value, title]));
+
+const CHECKS = {
+  firstName: rules.name,
+  email: rules.email,
+  phone: rules.phone,
+  address: rules.address,
+};
+
+// Fields in the order they appear, so the first problem gets focus.
+const FIELD_ORDER = ['firstName', 'email', 'phone', 'address'];
+
+const newRequestId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
+/** The whole order as a WhatsApp message, for when the order API can't be reached. */
+function orderMessage(cart, form, total) {
+  const address = [form.building, form.address, form.city, form.emirate].map((part) => part.trim()).filter(Boolean).join(', ');
+  const sections = [
+    ['Hello Ideal Pack, I would like to place this order:'],
+    cart.map((item) => `• ${item.quantity} × ${item.title} (${formatAED(item.price * item.quantity)})`),
+    [`Total: ${formatAED(total)} (incl. delivery and VAT)`, `Payment: ${PAYMENT_NAMES[form.paymentMethod]}`],
+    [
+      `Name: ${`${form.firstName} ${form.lastName}`.trim()}`,
+      `Phone: ${form.phone.trim()}`,
+      `Email: ${form.email.trim()}`,
+      `Address: ${address}`,
+      ...(form.notes.trim() ? [`Notes: ${form.notes.trim()}`] : []),
+    ],
+  ];
+  return sections.map((lines) => lines.join('\n')).join('\n\n');
+}
 
 function Step({ number, title, children }) {
   return (
@@ -33,6 +69,7 @@ function Confirmation({ order }) {
   const message = `Hello Ideal Pack, I placed order ${order.orderId} for ${formatAED(order.totalAmount)}.`;
   return (
     <div className="shell max-w-xl py-16 text-center lg:py-24">
+      <Seo title="Order received" noindex />
       <CheckCircle2 size={52} className="mx-auto text-blue" aria-hidden="true" />
       <h1 className="mt-5 text-4xl font-bold">Thank you for your order</h1>
       <p className="mt-3 text-[16px] leading-relaxed text-ink/75">We’ve received it and will contact you at {order.customer.phone} to arrange delivery.</p>
@@ -55,15 +92,22 @@ function Confirmation({ order }) {
 }
 
 export default function Checkout() {
-  const { cart, clearCart } = useCart();
-  const { total } = useTotals();
-  const { state } = useLocation();
+  const { cart, clearCart, total, hasWholesale } = useCart();
+  const { user, account, canBuyWholesale } = useAuth();
+  const { state, pathname } = useLocation();
+  const profile = account.profile;
+  // Wholesale packs in the cart need a signed-in business account with a shop address.
+  const blocked = hasWholesale && !canBuyWholesale;
   const [form, setForm] = useState({
     firstName: '', lastName: '', email: '', phone: '', emirate: 'Dubai', city: '', address: '', building: '', paymentMethod: 'cash_on_delivery', notes: state?.note ?? '',
   });
+  const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const [failure, setFailure] = useState(null);
   const [order, setOrder] = useState(null);
+  const sending = useRef(false);
+  // One id per checkout, so a retried or repeated submit can't create a second order.
+  const requestId = useRef(null);
 
   if (order) return <Confirmation order={order} />;
   if (!cart.length) return <Navigate to="/cart" replace />;
@@ -71,46 +115,118 @@ export default function Checkout() {
   const bind = (name) => ({
     name,
     value: form[name],
-    onChange: (event) => setForm((current) => ({ ...current, [name]: event.target.value })),
+    error: errors[name],
+    onChange: (event) => {
+      const { value } = event.target;
+      setForm((current) => ({ ...current, [name]: value }));
+      if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }));
+    },
   });
 
   const submit = async (event) => {
     event.preventDefault();
-    setError('');
+    if (sending.current || blocked) return;
+
+    const found = validate(form, CHECKS);
+    setErrors(found);
+    const first = FIELD_ORDER.find((name) => found[name]);
+    if (first) {
+      event.currentTarget.elements.namedItem(first)?.focus();
+      return;
+    }
+
+    sending.current = true;
+    requestId.current ??= newRequestId();
+    setFailure(null);
     setSubmitting(true);
     try {
       const data = await api('/api/orders', {
         method: 'POST',
         timeout: 30000,
+        token: user ? await user.getIdToken() : undefined,
+        headers: { 'Idempotency-Key': requestId.current },
         body: {
-          items: cart,
-          customer: { name: `${form.firstName} ${form.lastName}`.trim(), email: form.email, phone: form.phone },
-          shippingAddress: { emirate: form.emirate, city: form.city || form.emirate, address: form.address, buildingVilla: form.building },
+          // The server looks up prices itself; it only needs what and how many.
+          items: cart.map(({ handle, quantity }) => ({ handle, quantity })),
+          customer: { name: `${form.firstName} ${form.lastName}`.trim(), email: form.email.trim(), phone: form.phone.trim() },
+          shippingAddress: { emirate: form.emirate, city: form.city.trim() || form.emirate, address: form.address.trim(), buildingVilla: form.building.trim() },
           paymentMethod: form.paymentMethod,
-          totalAmount: total,
-          notes: form.notes,
+          expectedTotal: total,
+          notes: form.notes.trim(),
         },
       });
+      if (!data.order?.orderId) throw new Error('No order number returned');
       setOrder(data.order);
       clearCart();
-    } catch {
-      setError('We couldn’t place your order, and you have not been charged. Please try again or contact us on WhatsApp.');
+    } catch (error) {
+      setFailure({ unavailable: error.unavailable !== false, message: [400, 401, 403, 409].includes(error.status) ? error.message : '' });
     } finally {
+      sending.current = false;
       setSubmitting(false);
     }
   };
 
   return (
     <>
+      <Seo title="Checkout" noindex />
       <PageIntro title="Checkout" crumbs={[{ label: 'Cart', to: '/cart' }, { label: 'Checkout' }]} />
-      <form onSubmit={submit} className="shell grid items-start gap-6 py-8 lg:grid-cols-[1fr_400px] lg:gap-8 lg:py-12">
+      <form onSubmit={submit} noValidate className="shell grid items-start gap-6 py-8 lg:grid-cols-[1fr_400px] lg:gap-8 lg:py-12">
         <div className="space-y-5">
+          {blocked && (
+            <div role="alert" className="flex flex-col gap-3 rounded-[10px] border border-blue/30 bg-[#eaf2fb] p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-bold text-navy">Your cart has wholesale packs</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-ink/80">
+                  {user
+                    ? 'Add your shop name and address to your account to buy them, or remove them from your cart.'
+                    : 'Sign in with your business account to buy them, or remove them from your cart.'}
+                </p>
+              </div>
+              <Link
+                to={user ? '/account' : '/login'}
+                state={{ from: pathname }}
+                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-blue px-5 text-[14px] font-bold text-white hover:bg-navy"
+              >
+                {user ? <Store size={16} aria-hidden="true" /> : <Lock size={15} aria-hidden="true" />}
+                {user ? 'Add shop details' : 'Sign in'}
+              </Link>
+            </div>
+          )}
+          {profile && (
+            <button
+              type="button"
+              onClick={() => {
+                const [first, ...rest] = (profile.contactName || user?.displayName || '').split(' ');
+                setForm((current) => ({
+                  ...current,
+                  firstName: current.firstName || first || '',
+                  lastName: current.lastName || rest.join(' '),
+                  email: current.email || user?.email || '',
+                  phone: current.phone || profile.phone,
+                  emirate: profile.emirate,
+                  city: current.city || profile.area,
+                  address: current.address || profile.address,
+                  building: current.building || profile.businessName,
+                }));
+                setErrors({});
+              }}
+              className="flex w-full items-center gap-3 rounded-[10px] border border-navy/12 bg-white p-4 text-left transition-colors hover:border-blue"
+            >
+              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-[#eaf2fb] text-blue">
+                <Store size={18} aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[14.5px] font-bold text-navy">Use my shop details</span>
+                <span className="block truncate text-[13px] text-ink/70">{profile.businessName} · {profile.area}, {profile.emirate}</span>
+              </span>
+            </button>
+          )}
           <Step number="1" title="Contact details">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="First name" required autoComplete="given-name" {...bind('firstName')} />
               <Field label="Last name" autoComplete="family-name" {...bind('lastName')} />
-              <Field label="Email" type="email" required autoComplete="email" {...bind('email')} />
-              <Field label="Phone" type="tel" required autoComplete="tel" placeholder="+971" {...bind('phone')} />
+              <Field label="Email" type="email" required autoComplete="email" inputMode="email" {...bind('email')} />
+              <Field label="Phone" type="tel" required autoComplete="tel" inputMode="tel" placeholder="050 123 4567" hint="UAE mobile or landline" {...bind('phone')} />
             </div>
           </Step>
 
@@ -119,28 +235,31 @@ export default function Checkout() {
               <Field as="select" label="Emirate" required {...bind('emirate')}>
                 {EMIRATES.map((emirate) => <option key={emirate}>{emirate}</option>)}
               </Field>
-              <Field label="City or area" {...bind('city')} />
+              <Field label="City or area" autoComplete="address-level2" {...bind('city')} />
               <Field label="Street address" required autoComplete="street-address" className="sm:col-span-2" {...bind('address')} />
               <Field label="Building, villa or office" className="sm:col-span-2" {...bind('building')} />
-              <Field as="textarea" label="Order notes" className="sm:col-span-2" {...bind('notes')} />
+              <Field as="textarea" label="Order notes" maxLength={1000} className="sm:col-span-2" {...bind('notes')} />
             </div>
           </Step>
 
           <Step number="3" title="Payment">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {PAYMENTS.map(({ value, icon: Icon, title, text }) => {
-                const active = form.paymentMethod === value;
-                return (
-                  <label key={value} className={`flex cursor-pointer gap-3 rounded-lg border p-4 transition-colors ${active ? 'border-blue bg-mist' : 'border-navy/15 hover:border-navy/40'}`}>
-                    <input type="radio" name="paymentMethod" value={value} checked={active} onChange={bind('paymentMethod').onChange} className="mt-1 accent-blue" />
-                    <span>
-                      <span className="flex items-center gap-2 text-[15px] font-semibold text-navy"><Icon size={17} aria-hidden="true" /> {title}</span>
-                      <span className="mt-1 block text-[13.5px] text-ink/70">{text}</span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
+            <fieldset>
+              <legend className="sr-only">Payment method</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {PAYMENTS.map(({ value, icon: Icon, title, text }) => {
+                  const active = form.paymentMethod === value;
+                  return (
+                    <label key={value} className={`flex cursor-pointer gap-3 rounded-lg border p-4 transition-colors ${active ? 'border-blue bg-mist' : 'border-navy/15 hover:border-navy/40'}`}>
+                      <input type="radio" name="paymentMethod" value={value} checked={active} onChange={bind('paymentMethod').onChange} className="mt-1 accent-blue" />
+                      <span>
+                        <span className="flex items-center gap-2 text-[15px] font-semibold text-navy"><Icon size={17} aria-hidden="true" /> {title}</span>
+                        <span className="mt-1 block text-[13.5px] text-ink/70">{text}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
           </Step>
         </div>
 
@@ -149,16 +268,39 @@ export default function Checkout() {
             <ul className="mt-5 max-h-64 space-y-3 overflow-y-auto border-t border-navy/10 pt-4">
               {cart.map((item) => (
                 <li key={item.handle} className="flex items-center gap-3">
-                  <img src={imageUrl(item.image, 96)} alt="" className="size-11 shrink-0 rounded border border-navy/10 object-contain p-0.5" />
+                  <img src={imageUrl(item.image, 96)} alt="" width="44" height="44" className="size-11 shrink-0 rounded border border-navy/10 object-contain p-0.5" />
                   <span className="line-clamp-1 flex-1 text-[13px] text-navy">{item.quantity} × {item.title}</span>
                   <span className="shrink-0 font-mono text-[12.5px] text-navy">{formatAED(item.price * item.quantity)}</span>
                 </li>
               ))}
             </ul>
-            {error && <p role="alert" className="mt-4 rounded-md border border-red/40 p-3 text-[13.5px] font-medium text-red">{error}</p>}
-            <Button type="submit" variant="red" size="lg" className="mt-5 w-full" disabled={submitting}>
+            {failure && (
+              <div role="alert" className="mt-4 rounded-md border border-red/40 p-3 text-[13.5px] text-ink">
+                <p className="font-semibold text-red">
+                  {failure.message || 'We couldn’t place your order online, and you have not been charged.'}
+                </p>
+                {failure.unavailable && (
+                  <>
+                    <p className="mt-1">Send the same order to us on WhatsApp and our team will confirm it with you.</p>
+                    <a
+                      href={whatsappLink(orderMessage(cart, form, total))}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-3 flex h-11 items-center justify-center gap-2 rounded-md bg-whatsapp px-4 text-[14px] font-bold text-white transition-colors hover:bg-whatsapp-dark"
+                    >
+                      <WhatsAppIcon size={20} /> Send order on WhatsApp
+                    </a>
+                  </>
+                )}
+              </div>
+            )}
+            <Button type="submit" variant="red" size="lg" className="mt-5 w-full" disabled={submitting || blocked}>
               {submitting ? 'Placing order…' : `Place order · ${formatAED(total)}`}
             </Button>
+            <p className="mt-3 text-center text-[12.5px] leading-relaxed text-ink/70">
+              By placing your order you agree to our <Link to="/terms" className="font-semibold text-blue underline-offset-2 hover:underline">Terms</Link> and{' '}
+              <Link to="/refund-policy" className="font-semibold text-blue underline-offset-2 hover:underline">Return &amp; Refund Policy</Link>.
+            </p>
             <Link to="/cart" className="mt-3 block text-center text-[14px] font-semibold text-blue hover:text-navy">Back to cart</Link>
           </OrderSummary>
         </div>

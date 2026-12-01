@@ -1,5 +1,5 @@
 import { Truck } from 'lucide-react';
-import { useCart } from '../../context/CartContext';
+import { useCart } from '../../context/cart';
 import { formatAED } from '../../lib/catalog';
 
 export default function FreeDeliveryMeter() {

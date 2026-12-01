@@ -5,8 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js",
-    "seed": "node seed.js"
+    "dev": "node --watch-path=server.js --watch-path=firebaseConfig.js --watch-path=lib --watch-path=data server.js",
+    "seed": "node seed.js",
+    "test": "node --test \"tests/*.test.mjs\""
   },
   "dependencies": {
     "cors": "^2.8.5",

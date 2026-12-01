@@ -1,0 +1,1850 @@
+{
+  "sampleProduct": "20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+  "ampProduct": "350ml-plastic-squeeze-bottle-with-precision-nozzle-cap-transparent-measuring-dispenser-for-oil-sauce-ketchup-vinegar-dressing-leakproof-food-grade-kitchen-bottle-for-cooking-storage",
+  "routes": [
+    {
+      "route": "/",
+      "finalPath": "/",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Packaging that works as hard as your kitchen."
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 39,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 37,
+      "broken": [],
+      "lazy": 37,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 3,
+      "bodyChars": 6541,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/shop",
+      "finalPath": "/shop",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Every pack your kitchen needs, in one shop."
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 61,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 59,
+      "broken": [],
+      "lazy": 59,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 3,
+      "bodyChars": 7859,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/categories",
+      "finalPath": "/categories",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "All categories"
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 14,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 12,
+      "broken": [],
+      "lazy": 12,
+      "eagerBelowFold": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 2254,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/category/kraft-products",
+      "finalPath": "/category/kraft-products",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Kraft Products"
+      ],
+      "headingSkips": 1,
+      "notFound": false,
+      "imgs": 24,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 22,
+      "broken": [],
+      "lazy": 21,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 3,
+      "bodyChars": 3396,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "finalPath": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "20 oz Kraft Paper Soup Cups with Lids – 500 Pack Wholesale"
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 9,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 6,
+      "broken": [],
+      "lazy": 4,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 1821,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/product/350ml-plastic-squeeze-bottle-with-precision-nozzle-cap-transparent-measuring-dispenser-for-oil-sauce-ketchup-vinegar-dressing-leakproof-food-grade-kitchen-bottle-for-cooking-storage",
+      "finalPath": "/product/350ml-plastic-squeeze-bottle-with-precision-nozzle-cap-transparent-measuring-dispenser-for-oil-sauce-ketchup-vinegar-dressing-leakproof-food-grade-kitchen-bottle-for-cooking-storage",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "350ml Plastic Squeeze Bottle with Precision Nozzle Cap – Transparent Measuring Dispenser f"
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 9,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 6,
+      "broken": [],
+      "lazy": 4,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 7,
+      "bodyChars": 2316,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/wishlist",
+      "finalPath": "/wishlist",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Your wishlist"
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 2,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 0,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 840,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/cart",
+      "finalPath": "/cart",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Your cart"
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 2,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 0,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 816,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/login",
+      "finalPath": "/login",
+      "title": "Sign in | Ideal Pack",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Sign In"
+      ],
+      "headingSkips": 1,
+      "notFound": false,
+      "imgs": 3,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 0,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 968,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/register",
+      "finalPath": "/register",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Create your account"
+      ],
+      "headingSkips": 1,
+      "notFound": false,
+      "imgs": 5,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 3,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 1094,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/about",
+      "finalPath": "/about",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "We make packing simple for UAE kitchens."
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 2,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 0,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 2725,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/contact",
+      "finalPath": "/contact",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Let’s talk packaging."
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 2,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 0,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 1614,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/contact?type=wholesale",
+      "finalPath": "/contact?type=wholesale",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Let’s talk carton pricing."
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 2,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 0,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 1637,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/admin",
+      "finalPath": "/login",
+      "title": "Sign in | Ideal Pack",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Sign In"
+      ],
+      "headingSkips": 1,
+      "notFound": false,
+      "imgs": 3,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 0,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 968,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/no-such-page",
+      "finalPath": "/no-such-page",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [],
+      "headingSkips": 0,
+      "notFound": true,
+      "imgs": 2,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 0,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 813,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/product/no-such-product",
+      "finalPath": "/product/no-such-product",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 2,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 0,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 784,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/category/no-such-category",
+      "finalPath": "/category/no-such-category",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 2,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 0,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 807,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/products",
+      "finalPath": "/shop",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Every pack your kitchen needs, in one shop."
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 61,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 59,
+      "broken": [],
+      "lazy": 59,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 3,
+      "bodyChars": 7859,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/products/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "finalPath": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "20 oz Kraft Paper Soup Cups with Lids – 500 Pack Wholesale"
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 9,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 6,
+      "broken": [],
+      "lazy": 4,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 1821,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/collections/all",
+      "finalPath": "/shop",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Every pack your kitchen needs, in one shop."
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 61,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 59,
+      "broken": [],
+      "lazy": 59,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 3,
+      "bodyChars": 7859,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/collections/kraft-products",
+      "finalPath": "/category/kraft-products",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Kraft Products"
+      ],
+      "headingSkips": 1,
+      "notFound": false,
+      "imgs": 24,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 22,
+      "broken": [],
+      "lazy": 21,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 3,
+      "bodyChars": 3396,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/about-us",
+      "finalPath": "/about",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "We make packing simple for UAE kitchens."
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 2,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 0,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 2725,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/contact-us",
+      "finalPath": "/contact",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Let’s talk packaging."
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 2,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 0,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 1,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 1614,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/checkout",
+      "finalPath": "/cart",
+      "title": "Ideal Pack | Ideas For Better Packing | UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "canonical": null,
+      "ogTitle": null,
+      "ogImage": null,
+      "jsonLd": [],
+      "h1": [
+        "Your cart"
+      ],
+      "headingSkips": 0,
+      "notFound": false,
+      "imgs": 2,
+      "imgNoAltAttr": [],
+      "imgEmptyAlt": 0,
+      "broken": [],
+      "lazy": 0,
+      "eagerBelowFold": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "bodyChars": 816,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    }
+  ],
+  "links": {
+    "total": 20,
+    "internal": [
+      {
+        "href": "/category/plastic-products",
+        "notFound": false,
+        "final": "/category/plastic-products"
+      },
+      {
+        "href": "/category/aluminium-products",
+        "notFound": false,
+        "final": "/category/aluminium-products"
+      },
+      {
+        "href": "/category/eco-friendly-products",
+        "notFound": false,
+        "final": "/category/eco-friendly-products"
+      },
+      {
+        "href": "/category/cleaning-tools",
+        "notFound": false,
+        "final": "/category/cleaning-tools"
+      },
+      {
+        "href": "/category/clear-containers",
+        "notFound": false,
+        "final": "/category/clear-containers"
+      },
+      {
+        "href": "/category/black-base-containers",
+        "notFound": false,
+        "final": "/category/black-base-containers"
+      },
+      {
+        "href": "/shop",
+        "notFound": false,
+        "final": "/shop"
+      },
+      {
+        "href": "/login",
+        "notFound": false,
+        "final": "/login"
+      },
+      {
+        "href": "/wishlist",
+        "notFound": false,
+        "final": "/wishlist"
+      },
+      {
+        "href": "/cart",
+        "notFound": false,
+        "final": "/cart"
+      },
+      {
+        "href": "/about",
+        "notFound": false,
+        "final": "/about"
+      },
+      {
+        "href": "/contact",
+        "notFound": false,
+        "final": "/contact"
+      },
+      {
+        "href": "/contact?type=wholesale",
+        "notFound": false,
+        "final": "/contact?type=wholesale"
+      }
+    ],
+    "external": [
+      {
+        "href": "https://www.instagram.com/idealpack.uae/",
+        "text": "Instagram",
+        "where": "footer",
+        "target": "_blank",
+        "rel": "noreferrer"
+      },
+      {
+        "href": "https://www.facebook.com/profile.php?id=100092517775347",
+        "text": "Facebook",
+        "where": "footer",
+        "target": "_blank",
+        "rel": "noreferrer"
+      },
+      {
+        "href": "https://www.youtube.com/@idealpack2589",
+        "text": "YouTube",
+        "where": "footer",
+        "target": "_blank",
+        "rel": "noreferrer"
+      },
+      {
+        "href": "tel:+97165642072",
+        "text": "+971 6 564 2072",
+        "where": "footer",
+        "target": "",
+        "rel": ""
+      },
+      {
+        "href": "https://wa.me/971549910027?text=Hello%20Ideal%20Pack%2C%20I%20have%20a%20question%20about%20packaging.",
+        "text": "WhatsApp +971 54 991 0027",
+        "where": "footer",
+        "target": "_blank",
+        "rel": "noreferrer"
+      },
+      {
+        "href": "mailto:Info@idealpackstore.com",
+        "text": "Info@idealpackstore.com",
+        "where": "footer",
+        "target": "",
+        "rel": ""
+      },
+      {
+        "href": "https://www.google.com/maps/search/?api=1&query=Sharjah+Industrial+Area+12+UAE",
+        "text": "Sharjah Industrial Area 12, Sharjah, UAE",
+        "where": "footer",
+        "target": "_blank",
+        "rel": "noreferrer"
+      }
+    ],
+    "hashOrEmpty": []
+  },
+  "search": {
+    "valid": {
+      "q": "paper cup",
+      "count": "22 products for “paper cup”",
+      "firstTitle": "Price",
+      "noResultsUi": false,
+      "injectedImg": false
+    },
+    "partial": {
+      "q": "alum",
+      "count": "42 products for “alum”",
+      "firstTitle": "Price",
+      "noResultsUi": false,
+      "injectedImg": false
+    },
+    "units": {
+      "q": "500ml",
+      "count": "7 products for “500ml”",
+      "firstTitle": "Price",
+      "noResultsUi": false,
+      "injectedImg": false
+    },
+    "invalid": {
+      "q": "zzqqxx",
+      "count": "0 products for “zzqqxx”",
+      "firstTitle": "Price",
+      "noResultsUi": true,
+      "injectedImg": false
+    },
+    "xss": {
+      "q": "<img src=x onerror=alert(1)>",
+      "count": "0 products for “<img src=x onerror=alert(1)>”",
+      "firstTitle": "Price",
+      "noResultsUi": true,
+      "injectedImg": false
+    },
+    "caseMixed": {
+      "q": "KRAFT bowl",
+      "count": "9 products for “KRAFT bowl”",
+      "firstTitle": "Price",
+      "noResultsUi": false,
+      "injectedImg": false
+    },
+    "emptyHeader": "no header input",
+    "headerSuggestions": 0,
+    "headerEnter": {
+      "__error": "TypeError: Cannot read properties of null (reading 'closest')\n    at <anonymous>:1:75\n    at <anonymous>:1:208"
+    },
+    "headerEnterCount": "377 products",
+    "hero": {
+      "url": "?q=black%20base",
+      "count": "23 products for “black base”",
+      "scrollY": 4188
+    },
+    "heroWhitespace": {
+      "before": "?q=black%20base",
+      "after": "?q=black%20base"
+    }
+  },
+  "filters": {
+    "total": "377 products",
+    "category": {
+      "click": "clicked",
+      "url": "?category=kraft-products",
+      "count": "21 products"
+    },
+    "combined": {
+      "url": "?category=kraft-products&min=5&max=20",
+      "count": "14 products"
+    },
+    "combinedCheck": 14,
+    "priceOnlyCheck": 229,
+    "afterClearPrice": {
+      "url": "?category=kraft-products",
+      "count": "21 products"
+    },
+    "minGreaterThanMax": {
+      "url": "?category=kraft-products&min=50&max=10",
+      "count": "0 products",
+      "message": "false"
+    },
+    "negativeMin": {
+      "url": "?category=kraft-products&min=-5&max=10",
+      "count": "2 products"
+    },
+    "clearAll": {
+      "click": "clicked",
+      "url": "",
+      "count": "377 products"
+    },
+    "sortOptions": [
+      "featured",
+      "price-asc",
+      "price-desc",
+      "title-asc"
+    ],
+    "sort_price-asc": {
+      "n": 24,
+      "asc": true,
+      "desc": false,
+      "tAsc": false,
+      "tDesc": false,
+      "first": [
+        4.5,
+        6,
+        6
+      ]
+    },
+    "sort_price-desc": {
+      "n": 24,
+      "asc": false,
+      "desc": true,
+      "tAsc": false,
+      "tDesc": false,
+      "first": [
+        668.12,
+        660.99,
+        529.2
+      ]
+    },
+    "sort_title-asc": {
+      "n": 24,
+      "asc": false,
+      "desc": false,
+      "tAsc": true,
+      "tDesc": false,
+      "first": [
+        10,
+        13,
+        16
+      ]
+    },
+    "pageNext": "?page=2",
+    "pageOutOfRange": {
+      "count": "377 products",
+      "cards": 34
+    },
+    "garbageParams": {
+      "count": "0 products",
+      "cards": 0,
+      "text": "ALL PRODUCTS\n\nThe full catalogue\n\nFilter all 377 products by category and price, search by size, and sort the way you shop.\n\nFilters\nClear all\nPRICE\nAED 0.00\n–\n"
+    }
+  },
+  "wishlist": {
+    "emptyText": "Home\nWishlist\nYour wishlist\nNothing saved yet\n\nTap the heart on any product to keep it here for your next order.\n\nBrowse products",
+    "addClick": {
+      "before": "Add to wishlist",
+      "after": "Remove from wishlist",
+      "pressed": "true"
+    },
+    "afterAdd": {
+      "cart": [],
+      "wish": [
+        "1-5-litre-skippar-plastic-storage-contai"
+      ]
+    },
+    "afterReload": {
+      "cart": [],
+      "wish": [
+        "1-5-litre-skippar-plastic-storage-contai"
+      ]
+    },
+    "stillMarked": "Remove from wishlist",
+    "pageItems": 2,
+    "removeClick": "Remove from wishlist",
+    "afterRemove": {
+      "cart": [],
+      "wish": []
+    },
+    "addToCartFromWishlist": false
+  },
+  "cart": {
+    "emptyText": "Home\nCart\nYour cart\nYour cart is empty\n\nBrowse the range and add what your kitchen needs.\n\nStart shopping",
+    "fromCard": "missing",
+    "afterCard": {
+      "cart": [],
+      "wish": []
+    },
+    "drawerClosedByEsc": true,
+    "fromQuickView": "ok",
+    "afterQuick": {
+      "cart": [
+        [
+          "1800-ml-golden-aluminium-rectangular-foo",
+          1,
+          17
+        ]
+      ],
+      "wish": []
+    },
+    "pdpButtons": [
+      "View image 1",
+      "View image 2",
+      "Decrease quantity",
+      "Increase quantity",
+      "Add to Cart",
+      "Add to wishlist",
+      "Buy now",
+      "Add to wishlist",
+      "Quick view: 30 oz Kraft Paper ",
+      "Add 30 oz Kraft Paper Soup Cup",
+      "Add to wishlist",
+      "Quick view: Ideal Pack Kraft G",
+      "Add Ideal Pack Kraft Gift Pape",
+      "Add to wishlist",
+      "Quick view: IDEAL PACK16 oz Kr",
+      "Add IDEAL PACK16 oz Kraft Pape",
+      "Add to wishlist",
+      "Quick view: Kraft Gift Paper B",
+      "Add Kraft Gift Paper Bag 43 x ",
+      "Add to Cart"
+    ],
+    "pdpQtyPlus": "n/a",
+    "pdpAdd": "ok",
+    "afterPdp": {
+      "cart": [
+        [
+          "1800-ml-golden-aluminium-rectangular-foo",
+          1,
+          17
+        ],
+        [
+          "20-oz-kraft-paper-soup-cups-with-lids-50",
+          2,
+          377.06
+        ]
+      ],
+      "wish": []
+    },
+    "pdpInfo": {
+      "stock": false,
+      "stockText": "",
+      "moq": false,
+      "carton": true,
+      "vatText": "Price includes 5% VAT"
+    },
+    "cartPageBefore": {
+      "cart": [
+        [
+          "1800-ml-golden-aluminium-rectangular-foo",
+          1,
+          17
+        ],
+        [
+          "20-oz-kraft-paper-soup-cups-with-lids-50",
+          2,
+          377.06
+        ]
+      ],
+      "wish": []
+    },
+    "inc": "ok",
+    "afterInc": {
+      "cart": [
+        [
+          "1800-ml-golden-aluminium-rectangular-foo",
+          2,
+          17
+        ],
+        [
+          "20-oz-kraft-paper-soup-cups-with-lids-50",
+          2,
+          377.06
+        ]
+      ],
+      "wish": []
+    },
+    "dec": "ok",
+    "afterDec": {
+      "cart": [
+        [
+          "1800-ml-golden-aluminium-rectangular-foo",
+          1,
+          17
+        ],
+        [
+          "20-oz-kraft-paper-soup-cups-with-lids-50",
+          2,
+          377.06
+        ]
+      ],
+      "wish": []
+    },
+    "qtyInput": "none (buttons only)",
+    "summary": "Subtotal | AED 771.12 | UAE delivery | Free | 5% VAT | Included | Total | AED 771.12 | Proceed to checkout | Continue shopping",
+    "remove": "ok",
+    "afterRemove": {
+      "cart": [
+        [
+          "20-oz-kraft-paper-soup-cups-with-lids-50",
+          2,
+          377.06
+        ]
+      ],
+      "wish": []
+    },
+    "afterReload": {
+      "cart": [
+        [
+          "20-oz-kraft-paper-soup-cups-with-lids-50",
+          2,
+          377.06
+        ]
+      ],
+      "wish": []
+    },
+    "tampered": "Subtotal | AED -39.97 | UAE delivery | AED 15.00 | 5% VAT | Included | Total | AED -24.97 | Proceed to checkout | Continue shopping",
+    "corruptStorage": "Home\nCart\nYour cart\nYour cart is empty\n\nBrowse the range and add what your kitch"
+  },
+  "checkout": {
+    "emptyRedirect": "/cart",
+    "expectedSubtotal": 16,
+    "empty": {
+      "formValid": false,
+      "fields": [
+        {
+          "name": "firstName",
+          "type": "text",
+          "required": true,
+          "valid": false,
+          "msg": "Please fill out this field.",
+          "pattern": null
+        },
+        {
+          "name": "lastName",
+          "type": "text",
+          "required": false,
+          "valid": true,
+          "msg": "",
+          "pattern": null
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "required": true,
+          "valid": false,
+          "msg": "Please fill out this field.",
+          "pattern": null
+        },
+        {
+          "name": "phone",
+          "type": "tel",
+          "required": true,
+          "valid": false,
+          "msg": "Please fill out this field.",
+          "pattern": null
+        },
+        {
+          "name": "emirate",
+          "type": "select-one",
+          "required": true,
+          "valid": true,
+          "msg": "",
+          "pattern": null
+        },
+        {
+          "name": "city",
+          "type": "text",
+          "required": false,
+          "valid": true,
+          "msg": "",
+          "pattern": null
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "required": true,
+          "valid": false,
+          "msg": "Please fill out this field.",
+          "pattern": null
+        },
+        {
+          "name": "building",
+          "type": "text",
+          "required": false,
+          "valid": true,
+          "msg": "",
+          "pattern": null
+        },
+        {
+          "name": "notes",
+          "type": "textarea",
+          "required": false,
+          "valid": true,
+          "msg": "",
+          "pattern": null
+        }
+      ]
+    },
+    "invalidEmail": {
+      "valid": false,
+      "msg": "Please include an '@' in the email address. 'not-an-email' is missing an '@'."
+    },
+    "invalidPhoneAccepted": {
+      "value": "abc",
+      "valid": true
+    },
+    "weakValues": {
+      "emailAB": true,
+      "phone1": true,
+      "whitespaceAddress": true,
+      "whitespaceName": true,
+      "formValid": true
+    },
+    "summary": "Order summary | Subtotal | AED 16.00 | UAE delivery | AED 15.00 | 5% VAT | Included | Total | AED 31.00 | 2 × 30 cm Paper Folded Dining Napkin Everyday Premium 1- Ply | AED 16.00 | Place order · AED 31.00 | Back to cart",
+    "unreachable": {
+      "calls": [
+        "http://localhost:5000/api/orders",
+        "http://localhost:5000/api/orders"
+      ],
+      "alert": "We couldn’t place your order, and you have not been charged. Please try again or contact us on WhatsApp.",
+      "cartKept": 1
+    },
+    "requestBody": null,
+    "duringSubmit": {
+      "disabled": true,
+      "text": "Placing order…"
+    },
+    "duplicate": {
+      "postCount": 3
+    },
+    "success": {
+      "heading": "Thank you for your order",
+      "orderId": "IP-TEST-000",
+      "cartCleared": true
+    },
+    "afterSuccessReload": "/cart",
+    "serverError": {
+      "alert": "We couldn’t place your order, and you have not been charged. Please try again or contact us on WhatsApp."
+    },
+    "shippingCheck": "UAE delivery AED 15.00",
+    "payments": [
+      "cash_on_delivery",
+      "bank_transfer"
+    ],
+    "coupon": false
+  },
+  "contact": {
+    "wholesaleSelected": "Wholesale pricing",
+    "emptyValid": false,
+    "unreachable": {
+      "calls": [
+        "http://localhost:5000/api/inquiries",
+        "http://localhost:5000/api/inquiries"
+      ],
+      "alert": "We couldn’t send your message. Please try again or reach us on WhatsApp."
+    },
+    "mockSuccess": "Thanks, we’ve got your messageOur team will get back to you shortly. For anythin",
+    "body": "{\"type\":\"wholesale\",\"name\":\"Audit\",\"email\":\"audit@example.com\",\"phone\":\"x\",\"message\":\"Audit test – not a real enquiry\",\"details\":{\"business\":\"\"}}"
+  },
+  "auth": {
+    "login": "Sign In\n\nEnter your credentials to access your account.\n\nAccounts are coming soon. You can still order as a guest in the meantime.\n\nEmail address\nPassword\nForgot password?\nRemember me\nSign In\n\nDon’t have an account? Sign Up\n\nJust browsing? Continue as guest",
+    "loginSubmit": "Accounts are coming soon. You can still order as a guest in the meantime. | Sign-in is not available yet. Please contact us to place your order.",
+    "register": "Sign in\nCreate account\nCreate your account\n\nSave your details for faster reordering.\n\nAccounts are coming soon. You can still order as a guest in the meantime.\n\nFull name or business name *\nEmail *\nPa",
+    "admin": "Free UAE delivery on orders over AED 200\n\n+971 6 564 2072\nHello, sign in\nAccount\nSaved\nWishlist\n1\nMy cart\nAED 8.00\nHome\nShop\nCategories\nAbout\nContact\nWholesale enquiry\nSign In\n\nEnter your credentials to access your account.\n\nAccounts are coming soon. You can still order as a guest in the meantime.\n\n",
+    "adminCalls": 0
+  },
+  "cards": {
+    "cards": 24,
+    "perRow": 4,
+    "maxRowHeightDiff": 0,
+    "aspectRatios": [
+      1.2
+    ],
+    "addBtnHeights": [],
+    "gridClass": "shell-wide grid scroll-mt-24 gap-8 py-8 lg:grid-cols-[236px_1fr] lg:gap-8 xl:gap-10 lg:py-10"
+  },
+  "imageFormat": {
+    "count": 49,
+    "avgKB": 9,
+    "totalKB": 460,
+    "sample": [
+      "https://cdn.shopify.com/s/files/1/0978/4895/1101/files/v1_74cd0daf-69af-4be5-996c-fffcca500ecd.png?v=1785393223&width=480",
+      "https://cdn.shopify.com/s/files/1/0978/4895/1101/files/61S0xvePy6L._AC_SX569__with_bgc.png?v=1772018707&width=420",
+      "https://cdn.shopify.com/s/files/1/0978/4895/1101/files/51k47ZufyuL._AC_SX679__with_bgc.png?v=1772012894&width=220",
+      "https://cdn.shopify.com/s/files/1/0978/4895/1101/files/515KiHwFOqL._AC_SX679__with_bgc.png?v=1772012639&width=220",
+      "https://cdn.shopify.com/s/files/1/0978/4895/1101/files/r1.png?v=1785396169&width=480",
+      "https://cdn.shopify.com/s/files/1/0978/4895/1101/files/61n16UfyMfL._AC_SX569__with_bgc.png?v=1772544494&width=200"
+    ]
+  },
+  "keyboard": {
+    "skipLink": null,
+    "mainLandmark": {
+      "main": true,
+      "mainId": null,
+      "lang": "en"
+    },
+    "tabOrder": [
+      {
+        "el": "A:+971 6 564 2072",
+        "outline": true,
+        "ring": false
+      },
+      {
+        "el": "A[Ideal Pack home]",
+        "outline": true,
+        "ring": false
+      },
+      {
+        "el": "INPUT[Search products]",
+        "outline": false,
+        "ring": false
+      },
+      {
+        "el": "BUTTON[Search]",
+        "outline": true,
+        "ring": false
+      },
+      {
+        "el": "A[Account]",
+        "outline": true,
+        "ring": false
+      },
+      {
+        "el": "A[Wishlist, 0 items]",
+        "outline": true,
+        "ring": false
+      },
+      {
+        "el": "BUTTON[Cart, 1 items, AED 8.00]",
+        "outline": true,
+        "ring": false
+      },
+      {
+        "el": "A:Home",
+        "outline": true,
+        "ring": false
+      },
+      {
+        "el": "A:Shop",
+        "outline": true,
+        "ring": false
+      },
+      {
+        "el": "A:Categories",
+        "outline": true,
+        "ring": false
+      },
+      {
+        "el": "A:About",
+        "outline": true,
+        "ring": false
+      },
+      {
+        "el": "A:Contact",
+        "outline": true,
+        "ring": false
+      },
+      {
+        "el": "A:Wholesale enquiry",
+        "outline": true,
+        "ring": false
+      },
+      {
+        "el": "A:Shop all 377 products",
+        "outline": true,
+        "ring": false
+      }
+    ],
+    "noVisibleFocus": [
+      "INPUT[Search products]"
+    ],
+    "unlabeledButtons": [],
+    "inputsNoLabel": []
+  },
+  "responsive": [
+    {
+      "w": 320,
+      "page": "/",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 16,
+      "tapSmall": 1
+    },
+    {
+      "w": 320,
+      "page": "/shop",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": 1,
+      "smallText": 12,
+      "tapSmall": 2
+    },
+    {
+      "w": 320,
+      "page": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 1,
+      "tapSmall": 4
+    },
+    {
+      "w": 320,
+      "page": "/cart",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 2
+    },
+    {
+      "w": 320,
+      "page": "/checkout",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 3
+    },
+    {
+      "w": 320,
+      "page": "/contact",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 1
+    },
+    {
+      "w": 375,
+      "page": "/",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 16,
+      "tapSmall": 1
+    },
+    {
+      "w": 375,
+      "page": "/shop",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": 1,
+      "smallText": 12,
+      "tapSmall": 2
+    },
+    {
+      "w": 375,
+      "page": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 1,
+      "tapSmall": 4
+    },
+    {
+      "w": 375,
+      "page": "/cart",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 2
+    },
+    {
+      "w": 375,
+      "page": "/checkout",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 3
+    },
+    {
+      "w": 375,
+      "page": "/contact",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 1
+    },
+    {
+      "w": 390,
+      "page": "/",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 16,
+      "tapSmall": 1
+    },
+    {
+      "w": 390,
+      "page": "/shop",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": 1,
+      "smallText": 12,
+      "tapSmall": 2
+    },
+    {
+      "w": 390,
+      "page": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 1,
+      "tapSmall": 4
+    },
+    {
+      "w": 390,
+      "page": "/cart",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 2
+    },
+    {
+      "w": 390,
+      "page": "/checkout",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 3
+    },
+    {
+      "w": 390,
+      "page": "/contact",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 1
+    },
+    {
+      "w": 430,
+      "page": "/",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 16,
+      "tapSmall": 1
+    },
+    {
+      "w": 430,
+      "page": "/shop",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": 1,
+      "smallText": 12,
+      "tapSmall": 2
+    },
+    {
+      "w": 430,
+      "page": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 1,
+      "tapSmall": 4
+    },
+    {
+      "w": 430,
+      "page": "/cart",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 2
+    },
+    {
+      "w": 430,
+      "page": "/checkout",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 3
+    },
+    {
+      "w": 430,
+      "page": "/contact",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 1
+    },
+    {
+      "w": 768,
+      "page": "/",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 16,
+      "tapSmall": 1
+    },
+    {
+      "w": 768,
+      "page": "/shop",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": 1,
+      "smallText": 12,
+      "tapSmall": 2
+    },
+    {
+      "w": 768,
+      "page": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 1,
+      "tapSmall": 4
+    },
+    {
+      "w": 768,
+      "page": "/cart",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 3
+    },
+    {
+      "w": 768,
+      "page": "/checkout",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 3
+    },
+    {
+      "w": 768,
+      "page": "/contact",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 1
+    },
+    {
+      "w": 1024,
+      "page": "/",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 16,
+      "tapSmall": 1
+    },
+    {
+      "w": 1024,
+      "page": "/shop",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": 2,
+      "smallText": 12,
+      "tapSmall": 2
+    },
+    {
+      "w": 1024,
+      "page": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 1,
+      "tapSmall": 4
+    },
+    {
+      "w": 1024,
+      "page": "/cart",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 2
+    },
+    {
+      "w": 1024,
+      "page": "/checkout",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 3
+    },
+    {
+      "w": 1024,
+      "page": "/contact",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 1
+    },
+    {
+      "w": 1280,
+      "page": "/",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 16,
+      "tapSmall": 1
+    },
+    {
+      "w": 1280,
+      "page": "/shop",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": 2,
+      "smallText": 12,
+      "tapSmall": 2
+    },
+    {
+      "w": 1280,
+      "page": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 1,
+      "tapSmall": 4
+    },
+    {
+      "w": 1280,
+      "page": "/cart",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 3
+    },
+    {
+      "w": 1280,
+      "page": "/checkout",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 3
+    },
+    {
+      "w": 1280,
+      "page": "/contact",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 1
+    },
+    {
+      "w": 1440,
+      "page": "/",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 16,
+      "tapSmall": 1
+    },
+    {
+      "w": 1440,
+      "page": "/shop",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": 2,
+      "smallText": 12,
+      "tapSmall": 2
+    },
+    {
+      "w": 1440,
+      "page": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 1,
+      "tapSmall": 4
+    },
+    {
+      "w": 1440,
+      "page": "/cart",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 3
+    },
+    {
+      "w": 1440,
+      "page": "/checkout",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 3
+    },
+    {
+      "w": 1440,
+      "page": "/contact",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 1
+    },
+    {
+      "w": 1920,
+      "page": "/",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 16,
+      "tapSmall": 1
+    },
+    {
+      "w": 1920,
+      "page": "/shop",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": 2,
+      "smallText": 12,
+      "tapSmall": 2
+    },
+    {
+      "w": 1920,
+      "page": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 1,
+      "tapSmall": 4
+    },
+    {
+      "w": 1920,
+      "page": "/cart",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 3
+    },
+    {
+      "w": 1920,
+      "page": "/checkout",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 3
+    },
+    {
+      "w": 1920,
+      "page": "/contact",
+      "overflowX": 0,
+      "offenders": [],
+      "gridCols": null,
+      "smallText": 0,
+      "tapSmall": 1
+    },
+    {
+      "mobile": {
+        "menu": {
+          "links": 6,
+          "focusInside": false
+        },
+        "menuEsc": false,
+        "searchVisible": false,
+        "filterSheet": true
+      }
+    }
+  ],
+  "perf": {
+    "ttfb": 231,
+    "domContentLoaded": 586,
+    "load": 586,
+    "requests": 26,
+    "jsKB": 177,
+    "jsFiles": [
+      "index-A5oflVyk.js"
+    ],
+    "cssKB": 12,
+    "images": 22,
+    "renderBlocking": [
+      "https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600;700;800&",
+      "https://idealpack-store.web.app/assets/index-eSgsA2JP.css"
+    ]
+  }
+}

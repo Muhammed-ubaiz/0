@@ -1,19 +1,27 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Lock, Mail, User } from 'lucide-react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Lock, Mail, Store, User } from 'lucide-react';
+import BusinessFields from '../components/account/BusinessFields';
 import AuthShell, { AuthNotice } from '../components/layout/AuthShell';
 import Button from '../components/ui/Button';
 import Field from '../components/ui/Field';
-import { useAuth } from '../context/AuthContext';
+import Seo from '../components/ui/Seo';
+import { useAuth } from '../context/auth';
+import { businessRules, emptyBusiness, validate } from '../lib/validation';
 
 export default function Register() {
   const { user, register, isAuthConfigured } = useAuth();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
+  // A business account (shop name and address) can buy wholesale packs.
+  const [isBusiness, setIsBusiness] = useState(true);
+  const [business, setBusiness] = useState(emptyBusiness);
+  const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/login" replace />;
+  if (user && !busy) return <Navigate to="/account" replace state={state} />;
 
   const bind = (name) => ({
     value: form[name],
@@ -23,31 +31,73 @@ export default function Register() {
   const submit = async (event) => {
     event.preventDefault();
     setError('');
+    if (isBusiness) {
+      const found = validate(business, businessRules);
+      setErrors(found);
+      if (Object.keys(found).length) {
+        event.currentTarget.elements.namedItem(Object.keys(found)[0])?.focus();
+        return;
+      }
+    }
     setBusy(true);
     try {
-      await register(form.name, form.email, form.password);
-      navigate('/', { replace: true });
+      const details = isBusiness
+        ? {
+            businessName: business.businessName.trim(),
+            contactName: business.contactName.trim() || form.name.trim(),
+            phone: business.phone.trim(),
+            emirate: business.emirate,
+            area: business.area.trim(),
+            address: business.address.trim(),
+          }
+        : null;
+      await register(form.name.trim(), form.email.trim(), form.password, details);
+      navigate(state?.from ?? '/account', { replace: true });
     } catch (err) {
-      setError(err.message);
+      if (err.accountCreated) navigate('/account', { replace: true, state });
+      else setError(err.message);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <AuthShell title="Create your account" intro="Save your details for faster reordering.">
+    <AuthShell title="Create your account" intro="Save your details for faster reordering, and buy wholesale packs with a business account.">
+      <Seo title="Create an account" noindex />
       {!isAuthConfigured && <AuthNotice>Accounts are coming soon. You can still order as a guest in the meantime.</AuthNotice>}
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Full name or business name" icon={User} required autoComplete="name" {...bind('name')} />
+      <form onSubmit={submit} noValidate={isBusiness} className="space-y-4">
+        <Field label="Your name" icon={User} required autoComplete="name" {...bind('name')} />
         <Field label="Email" icon={Mail} type="email" required autoComplete="email" {...bind('email')} />
         <Field label="Password" icon={Lock} type="password" required minLength={6} autoComplete="new-password" {...bind('password')} />
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-md border border-navy/15 p-4 transition-colors hover:border-blue/50">
+          <input type="checkbox" checked={isBusiness} onChange={(event) => setIsBusiness(event.target.checked)} className="mt-1 size-4 accent-blue" />
+          <span>
+            <span className="flex items-center gap-2 text-[14.5px] font-bold text-navy">
+              <Store size={16} className="text-blue" aria-hidden="true" /> Business account
+            </span>
+            <span className="mt-0.5 block text-[13.5px] leading-relaxed text-ink/75">Add your shop details to buy wholesale and bulk packs.</span>
+          </span>
+        </label>
+
+        {isBusiness && (
+          <BusinessFields
+            values={business}
+            errors={errors}
+            onChange={(name, value) => {
+              setBusiness((current) => ({ ...current, [name]: value }));
+              if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }));
+            }}
+          />
+        )}
+
         {error && <p role="alert" className="text-[14px] font-medium text-red">{error}</p>}
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy ? 'Creating account…' : 'Create account'}
         </Button>
       </form>
       <p className="mt-6 text-center text-[14.5px] text-ink/75">
-        Already registered? <Link to="/login" className="font-semibold text-blue hover:text-navy">Sign in</Link>
+        Already registered? <Link to="/login" state={state} className="font-semibold text-blue hover:text-navy">Sign in</Link>
       </p>
     </AuthShell>
   );

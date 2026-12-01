@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+serviceAccountKey.json
+*-service-account*.json
+*.pem
+*.key
+
+# Build output and caches
+dist/
+.firebase/
+__pycache__/
+*.pyc
+*.log
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

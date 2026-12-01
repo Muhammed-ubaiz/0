@@ -6,6 +6,8 @@ import Reveal from '../components/ui/Reveal';
 import { Eyebrow } from '../components/ui/SectionHeading';
 import { contact, whatsappLink } from '../data/site';
 import { categories, products } from '../lib/catalog';
+import { organizationLd } from '../lib/seo';
+import Seo from '../components/ui/Seo';
 
 const STATS = [
   [products.length, 'products in our range'],
@@ -190,6 +192,11 @@ function Closing() {
 export default function About() {
   return (
     <>
+      <Seo
+        title="About us"
+        description={`Ideal Pack supplies ${products.length} food packaging products to restaurants, cafés, caterers and home kitchens across the UAE from our base in Sharjah Industrial Area 12.`}
+        jsonLd={organizationLd()}
+      />
       <Hero />
       <StatsBand />
       <Purpose />

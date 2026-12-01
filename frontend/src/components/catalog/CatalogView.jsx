@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, PackageSearch, Search, SlidersHorizontal, X } from 'lucide-react';
-import { categories, formatAED, products, searchProducts } from '../../lib/catalog';
+import { categories, formatAED, getCategory, products, searchProducts } from '../../lib/catalog';
+import { useDialog } from '../../lib/useDialog';
 import ProductGrid from '../product/ProductGrid';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
@@ -28,6 +29,17 @@ const STEPS = 1000;
 const toPosition = (price) => Math.round(Math.sqrt(Math.min(price, PRICE_CEILING) / PRICE_CEILING) * STEPS);
 const toPrice = (position) => Math.round(PRICE_CEILING * (position / STEPS) ** 2);
 
+/** Price bounds from the URL: negatives count as 0 and a reversed range is swapped. */
+function priceRange(params) {
+  const read = (key) => {
+    const value = parseFloat(params.get(key));
+    return Number.isNaN(value) ? NaN : Math.max(0, value);
+  };
+  const low = read('min');
+  const high = read('max');
+  return low > high ? [high, low] : [low, high];
+}
+
 function PriceSlider({ min, max, update }) {
   const low = min === '' ? 0 : toPosition(Number(min));
   const high = max === '' ? STEPS : toPosition(Number(max));
@@ -50,7 +62,7 @@ function PriceSlider({ min, max, update }) {
         <span className="text-ink/40">–</span>
         <span>{max === '' ? `${formatAED(PRICE_CEILING)}+` : formatAED(highPrice)}</span>
       </div>
-      <div className="price-range relative h-5">
+      <div className="price-range relative h-6">
         <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-mist" aria-hidden="true" />
         <span className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-blue" style={{ left: `${(low / STEPS) * 100}%`, right: `${100 - (high / STEPS) * 100}%` }} aria-hidden="true" />
         <input type="range" min="0" max={STEPS} value={low} onChange={(event) => setLow(Number(event.target.value))} aria-label="Minimum price" aria-valuetext={formatAED(lowPrice)} />
@@ -70,7 +82,7 @@ const PRICE_RANGES = [
 function FilterSection({ title, children }) {
   return (
     <div className="border-t border-navy/10 px-4 py-4 first:border-t-0">
-      <h3 className="mb-2.5 text-[11.5px] font-semibold uppercase tracking-[0.1em] text-ink/55">{title}</h3>
+      <h3 className="mb-2.5 text-[11.5px] font-semibold uppercase tracking-[0.1em] text-ink/70">{title}</h3>
       {children}
     </div>
   );
@@ -86,14 +98,14 @@ function Filters({ params, update, lockedCategory, boxed = false }) {
     `relative flex items-center justify-between gap-2 rounded-lg py-[7px] pl-3 pr-2 text-[13.5px] transition-colors ${
       active ? 'bg-mist font-semibold text-navy before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-blue' : 'text-ink/80 hover:bg-mist/60 hover:text-navy'
     }`;
-  const count = (active) => `shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${active ? 'bg-white text-navy' : 'bg-mist text-ink/60'}`;
+  const count = (active) => `shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${active ? 'bg-white text-navy' : 'bg-mist text-ink/70'}`;
   const priceInput = 'h-10 w-full rounded-lg border border-navy/15 bg-white pl-11 pr-2 text-[13.5px] text-ink placeholder:text-ink/40 hover:border-navy/30 focus:border-blue';
 
   return (
     <div className={boxed ? 'overflow-hidden rounded-xl border border-navy/10 bg-white shadow-card' : ''}>
       {boxed && (
         <div className="flex items-center justify-between border-b border-navy/10 px-4 py-3">
-          <span className="text-[15px] font-bold text-navy">Filters</span>
+          <h2 className="font-sans text-[15px] font-bold tracking-normal text-navy">Filters</h2>
           {(hasPrice || activeCategory) && !lockedCategory && (
             <Link to="/shop" className="text-[12.5px] font-semibold text-blue hover:text-navy">Clear all</Link>
           )}
@@ -121,8 +133,8 @@ function Filters({ params, update, lockedCategory, boxed = false }) {
         <div className="mt-3 grid grid-cols-2 gap-2">
           {[['min', 'Min', min], ['max', 'Max', max]].map(([key, label, value]) => (
             <label key={key} className="relative block">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-ink/45">AED</span>
-              <input type="number" min="0" inputMode="decimal" placeholder={label} aria-label={`${label} price in AED`} className={priceInput} value={value} onChange={(event) => update({ [key]: event.target.value })} />
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-ink/70">AED</span>
+              <input type="number" min="0" inputMode="decimal" placeholder={label} aria-label={`${label} price in AED`} className={priceInput} value={value} onChange={(event) => update({ [key]: event.target.value.replace(/^-+/, '') })} />
             </label>
           ))}
         </div>
@@ -181,7 +193,7 @@ function CatalogSearch({ initial, onSearch, placeholder }) {
       }}
       className="flex h-10 min-w-0 flex-1 items-center rounded-lg border border-navy/15 bg-white pl-3 transition-colors focus-within:border-blue/60 sm:max-w-sm"
     >
-      <Search size={16} className="shrink-0 text-ink/50" aria-hidden="true" />
+      <Search size={16} className="shrink-0 text-ink/70" aria-hidden="true" />
       <input
         type="search"
         value={value}
@@ -191,7 +203,7 @@ function CatalogSearch({ initial, onSearch, placeholder }) {
         className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-[14px] text-ink outline-none placeholder:text-ink/45 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
-        <button type="button" onClick={() => submit('')} aria-label="Clear search" className="mr-1 grid size-8 shrink-0 place-items-center rounded-md text-ink/55 hover:bg-mist hover:text-navy">
+        <button type="button" onClick={() => submit('')} aria-label="Clear search" className="mr-1 grid size-8 shrink-0 place-items-center rounded-md text-ink/70 hover:bg-mist hover:text-navy">
           <X size={15} />
         </button>
       )}
@@ -211,7 +223,7 @@ function Pagination({ page, total, onChange }) {
       </button>
       {pages.map((value, index) => (
         <span key={value} className="flex items-center gap-1">
-          {index > 0 && value - pages[index - 1] > 1 && <span className="px-1 text-ink/50">…</span>}
+          {index > 0 && value - pages[index - 1] > 1 && <span className="px-1 text-ink/70">…</span>}
           <button type="button" aria-current={value === page ? 'page' : undefined} onClick={() => onChange(value)} className={`${cell} ${value === page ? 'bg-navy text-white' : 'text-navy hover:bg-mist'}`}>
             {value}
           </button>
@@ -227,6 +239,7 @@ function Pagination({ page, total, onChange }) {
 export default function CatalogView({ lockedCategory }) {
   const [params, setParams] = useSearchParams();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const closeSheet = useCallback(() => setSheetOpen(false), []);
   const topRef = useRef(null);
 
   const update = (changes, keepPage = false) => {
@@ -237,9 +250,10 @@ export default function CatalogView({ lockedCategory }) {
   };
 
   const q = params.get('q') ?? '';
-  const category = lockedCategory ?? params.get('category');
-  const min = parseFloat(params.get('min'));
-  const max = parseFloat(params.get('max'));
+  // An unknown category in the URL shows everything rather than an unexplained empty list.
+  const requested = lockedCategory ?? params.get('category');
+  const category = requested && getCategory(requested) ? requested : null;
+  const [min, max] = priceRange(params);
   const sort = params.get('sort') ?? 'featured';
 
   const results = useMemo(() => {
@@ -288,7 +302,7 @@ export default function CatalogView({ lockedCategory }) {
 
         {visible.length ? (
           <>
-            <ProductGrid key={`${page}-${sort}-${category}-${q}`} products={visible} columns="lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5" />
+            <ProductGrid key={`${page}-${sort}-${category}-${q}`} products={visible} columns="lg:grid-cols-3 xl:grid-cols-4" />
             <Pagination page={page} total={totalPages} onChange={goToPage} />
           </>
         ) : (
@@ -300,36 +314,44 @@ export default function CatalogView({ lockedCategory }) {
 
       <AnimatePresence>
         {sheetOpen && (
-          <>
-            <motion.div className="fixed inset-0 z-50 bg-navy/55 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheetOpen(false)} />
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Filters"
-              className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col rounded-t-2xl bg-white lg:hidden"
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'tween', duration: 0.26 }}
-            >
-              <div className="flex items-center justify-between border-b border-navy/10 px-5 py-3">
-                <h2 className="text-lg font-bold">Filters</h2>
-                <button type="button" onClick={() => setSheetOpen(false)} aria-label="Close filters" className="grid size-10 place-items-center rounded-md text-navy hover:bg-mist">
-                  <X size={20} />
-                </button>
-              </div>
-              <div className="flex-1 overflow-y-auto p-5">
-                <Filters params={params} update={update} lockedCategory={lockedCategory} />
-              </div>
-              <div className="border-t border-navy/10 p-4">
-                <Button variant="blue" className="w-full" onClick={() => setSheetOpen(false)}>
-                  Show {results.length} products
-                </Button>
-              </div>
-            </motion.div>
-          </>
+          <FilterSheet onClose={closeSheet} count={results.length}>
+            <Filters params={params} update={update} lockedCategory={lockedCategory} />
+          </FilterSheet>
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+function FilterSheet({ onClose, count, children }) {
+  const panel = useDialog(onClose);
+  return (
+    <>
+      <motion.div className="fixed inset-0 z-50 bg-navy/55 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+      <motion.div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Filters"
+        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col rounded-t-2xl bg-white lg:hidden"
+        initial={{ y: '100%' }}
+        animate={{ y: 0 }}
+        exit={{ y: '100%' }}
+        transition={{ type: 'tween', duration: 0.26 }}
+      >
+        <div className="flex items-center justify-between border-b border-navy/10 px-5 py-3">
+          <h2 className="text-lg font-bold">Filters</h2>
+          <button type="button" onClick={onClose} aria-label="Close filters" className="grid size-10 place-items-center rounded-md text-navy hover:bg-mist">
+            <X size={20} />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+        <div className="border-t border-navy/10 p-4">
+          <Button variant="blue" className="w-full" onClick={onClose}>
+            Show {count} products
+          </Button>
+        </div>
+      </motion.div>
+    </>
   );
 }

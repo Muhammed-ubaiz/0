@@ -1,14 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Info, Loader2, Lock, Mail, X } from 'lucide-react';
 import Button from '../components/ui/Button';
-import { useAuth } from '../context/AuthContext';
-
-const PAGE_TITLE = 'Sign in | Ideal Pack';
+import Seo from '../components/ui/Seo';
+import { useAuth } from '../context/auth';
 
 const input =
-  'h-12 w-full rounded-xl border border-navy/15 bg-white pl-11 text-[15px] text-ink shadow-card transition-all placeholder:text-ink/40 hover:border-navy/30 focus:border-blue focus:shadow-[0_0_0_4px_rgb(36_74_145/0.12)] focus:outline-none';
+  'h-12 w-full rounded-xl border border-navy/15 bg-white pl-11 text-[15px] text-ink shadow-card transition-all placeholder:text-ink/40 hover:border-navy/30 focus:border-blue focus:shadow-[0_0_0_4px_rgb(0_84_184/0.12)] focus:outline-none';
 
 const enter = (delay) => ({
   initial: { opacity: 0, y: 14 },
@@ -30,10 +29,10 @@ function Message({ tone, children }) {
 function GoogleMark() {
   return (
     <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden="true">
-      <path fill="#244a91" d="M21.6 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.4a4.6 4.6 0 0 1-2 3.02v2.5h3.23c1.9-1.74 2.97-4.32 2.97-7.33Z" />
-      <path fill="#192957" d="M12 22c2.7 0 4.96-.9 6.62-2.43l-3.23-2.5c-.9.6-2.04.96-3.39.96-2.6 0-4.81-1.76-5.6-4.12H3.07v2.58A10 10 0 0 0 12 22Z" />
-      <path fill="#244a91" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.52H3.07a10 10 0 0 0 0 8.96L6.4 13.9Z" />
-      <path fill="#ed171f" d="M12 5.98c1.47 0 2.79.5 3.83 1.5l2.86-2.86A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.93 5.52L6.4 10.1C7.19 7.74 9.4 5.98 12 5.98Z" />
+      <path fill="#0054b8" d="M21.6 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.4a4.6 4.6 0 0 1-2 3.02v2.5h3.23c1.9-1.74 2.97-4.32 2.97-7.33Z" />
+      <path fill="#08254d" d="M12 22c2.7 0 4.96-.9 6.62-2.43l-3.23-2.5c-.9.6-2.04.96-3.39.96-2.6 0-4.81-1.76-5.6-4.12H3.07v2.58A10 10 0 0 0 12 22Z" />
+      <path fill="#0054b8" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.52H3.07a10 10 0 0 0 0 8.96L6.4 13.9Z" />
+      <path fill="#e51c35" d="M12 5.98c1.47 0 2.79.5 3.83 1.5l2.86-2.86A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.93 5.52L6.4 10.1C7.19 7.74 9.4 5.98 12 5.98Z" />
     </svg>
   );
 }
@@ -48,14 +47,6 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(null);
   const [message, setMessage] = useState(null);
-
-  useEffect(() => {
-    const previous = document.title;
-    document.title = PAGE_TITLE;
-    return () => {
-      document.title = previous;
-    };
-  }, []);
 
   const run = async (kind, action) => {
     setMessage(null);
@@ -98,6 +89,7 @@ export default function Login() {
 
   return (
     <div className="flex min-h-[calc(100vh-170px)] items-center justify-center bg-white px-4 py-10 sm:py-16">
+      <Seo title="Sign in" noindex />
       <motion.section
         initial={{ opacity: 0, y: 18, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -109,18 +101,19 @@ export default function Login() {
           type="button"
           onClick={close}
           aria-label="Close and go back"
-          className="absolute right-3 top-3 grid size-9 place-items-center rounded-full text-ink/55 transition-colors hover:bg-mist hover:text-navy"
+          className="absolute right-3 top-3 grid size-9 place-items-center rounded-full text-ink/70 transition-colors hover:bg-mist hover:text-navy"
         >
           <X size={19} />
         </button>
-        <img src="/logo-original.png" alt="Ideal Pack" className="mx-auto mb-6 h-10 w-auto" />
+        <img src="/logo-original.png" width="303" height="72" alt="Ideal Pack" className="mx-auto mb-6 h-10 w-auto" />
         <div>
           {user ? (
             <motion.div {...enter(0.1)}>
               <h1 id="login-title" className="text-center text-[30px] font-bold leading-[1.1] sm:text-[34px]">Hello, {user.displayName || 'there'}</h1>
               <p className="mt-2 text-center text-[15px] text-ink/70">You’re signed in as {user.email}.</p>
               <div className="mt-8 grid gap-2.5">
-                <Button to="/shop" size="lg" className="rounded-xl">Continue shopping</Button>
+                <Button to="/account" state={{ from: state?.from }} size="lg" className="rounded-xl">My account and shop details</Button>
+                <Button to="/shop" variant="outline" size="lg" className="rounded-xl">Continue shopping</Button>
                 <Button to="/wishlist" variant="outline" size="lg" className="rounded-xl">View wishlist</Button>
                 <Button variant="outline" size="lg" className="rounded-xl" onClick={signOut}>Sign out</Button>
               </div>
@@ -167,7 +160,7 @@ export default function Login() {
                       onClick={() => setShowPassword((current) => !current)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                       aria-pressed={showPassword}
-                      className="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-ink/55 transition-colors hover:bg-mist hover:text-navy"
+                      className="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-ink/70 transition-colors hover:bg-mist hover:text-navy"
                     >
                       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
@@ -199,7 +192,7 @@ export default function Login() {
 
                 {isAuthConfigured && (
                   <>
-                    <div className="flex items-center gap-3 text-[12.5px] text-ink/55" aria-hidden="true">
+                    <div className="flex items-center gap-3 text-[12.5px] text-ink/70" aria-hidden="true">
                       <span className="h-px flex-1 bg-navy/10" />
                       or
                       <span className="h-px flex-1 bg-navy/10" />
@@ -221,7 +214,7 @@ export default function Login() {
                 Don’t have an account?{' '}
                 <Link to="/register" className="font-semibold text-blue hover:text-navy hover:underline">Sign Up</Link>
               </motion.p>
-              <motion.p {...enter(0.3)} className="mt-2 text-center text-[13.5px] text-ink/60">
+              <motion.p {...enter(0.3)} className="mt-2 text-center text-[13.5px] text-ink/70">
                 Just browsing? <Link to="/shop" className="font-medium text-blue hover:underline">Continue as guest</Link>
               </motion.p>
             </>

@@ -1,0 +1,112 @@
+{
+  "headerSearch": {
+    "info": [
+      {
+        "label": "Search products",
+        "inHeader": false,
+        "type": "search"
+      },
+      {
+        "label": "Search products",
+        "inHeader": false,
+        "type": "search"
+      },
+      {
+        "label": "Email address",
+        "inHeader": false,
+        "type": "email"
+      }
+    ],
+    "suggest": {
+      "options": 0,
+      "listbox": false,
+      "productLinks": 0
+    },
+    "after": {
+      "url": "/shop?q=foil",
+      "count": "15 products for “foil”",
+      "scrollY": 4188
+    },
+    "empty": "/",
+    "focusStyle": {
+      "border": "rgb(36, 74, 145)",
+      "shadow": "none"
+    },
+    "blurStyle": {
+      "border": "oklab(0.295442 -0.00490454 -0.0856011 / 0.2)",
+      "shadow": "none"
+    }
+  },
+  "cardAdd": {
+    "labels": [
+      "Under 10",
+      "10 – 50",
+      "50 – 100",
+      "100+",
+      "All products 377",
+      "Aluminium Containers41"
+    ],
+    "click": {
+      "label": "Add 1800 ml Golden Aluminium Rectangular Food Cont",
+      "drawer": "Shopping cart",
+      "drawerText": "Your cart | 1 |  | You’re AED 183.00 away from free delivery |  | 1800 ml Golden Aluminium Rectangular Food Container with Lid – 1 Pc | AED 17.00 |  | AED 17.00 each |  | 1 | Remove |  | You may also need |  | 4000 ml Golden Alumi"
+    },
+    "s1": {
+      "cart": [
+        [
+          "1800-ml-golden-aluminium-rectangular-foo",
+          1,
+          17
+        ]
+      ],
+      "wish": []
+    },
+    "focusInDrawer": false,
+    "escClosed": true,
+    "s2": {
+      "cart": [
+        [
+          "1800-ml-golden-aluminium-rectangular-foo",
+          2,
+          17
+        ]
+      ],
+      "wish": []
+    },
+    "cat": "ok",
+    "home": "ok",
+    "s3": {
+      "cart": [
+        [
+          "1800-ml-golden-aluminium-rectangular-foo",
+          3,
+          17
+        ],
+        [
+          "20-oz-kraft-paper-soup-cups-with-lids-50",
+          1,
+          377.06
+        ]
+      ],
+      "wish": []
+    },
+    "wishButtons": [
+      "Remove from wishlist",
+      "Quick view: 20 oz Kraft Paper Soup Cups ",
+      "Add 20 oz Kraft Paper Soup Cups with Lid"
+    ],
+    "pdpQty": {
+      "before": "1",
+      "after": "3"
+    },
+    "pdpText": "Home\nKraft Products\n20 oz Kraft Paper Soup Cups with Lids – 500 Pack Wholesale\nKRAFT PRODUCTS\n20 oz Kraft Paper Soup Cups with Lids – 500 Pack Wholesale\nAED 377.06\nPrice includes 5% VAT\n3\nAdd to Cart\nBuy now\nAsk on WhatsApp\nDelivery across all 7 emirates. Free over AED 200.\nPay by cash on delivery or bank transfer.\nNeed cartons? Ask our team for wholesale pricing.\nSpecifications\nSKU\nIP-20-OZ-KR\nCategory\nKraft Products\nCapacity\n20 oz\nBrand\nIdeal Pack\nDescription\n\n20 oz Kraft Paper Soup Cups with Lids – 500 Pack Wholesale. Premium food-grade packaging solution by Ideal Pack, designed for restaurants, catering, cafes, and household food storage across UAE.\n\nMORE IN THIS RANGE\n\nYou may also need\nAll Kraft Products\nQuick view\n\nKraft Products\n\n30 oz Kraft Paper Soup Cups with Lids – 500 Pack Wholesale\n\nAED 424.46\n\nAdd\nQuick view\n\nKraft Products\n\nIdeal Pack Kraft Gift Paper Bags( pack of 10)\n\nA",
+    "missing": "Product not found\n\nThis product may no longer be available.\n\nBack to shop",
+    "missingCat": "Category not found\n\nThis category may have moved. Browse the full range instead.\n\nAll categories"
+  },
+  "orderBody": {
+    "body": "{\"items\":[{\"id\":\"a\",\"handle\":\"20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale\",\"title\":\"Tampered title\",\"price\":0.01,\"image\":\"\",\"category\":\"kraft-products\",\"quantity\":5}],\"customer\":{\"name\":\"Audit\",\"email\":\"audit@example.com\",\"phone\":\"+971500000000\"},\"shippingAddress\":{\"emirate\":\"Dubai\",\"city\":\"Dubai\",\"address\":\"Test address 1\",\"buildingVilla\":\"\"},\"paymentMethod\":\"cash_on_delivery\",\"totalAmount\":15.05,\"notes\":\"\"}",
+    "confirm": "Thank you for your order |  | We’ve received it and will contact you at +971500000000 to arrange delivery. |  | Order number | IP-TEST-000 | Total | AED 15.05 | Confirm on WhatsApp | Continue shopping",
+    "realDouble": 1,
+    "doubleEnter": 1
+  }
+}

@@ -2,11 +2,14 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import PageIntro from '../components/ui/PageIntro';
 import Reveal from '../components/ui/Reveal';
+import Seo from '../components/ui/Seo';
+import { breadcrumbLd } from '../lib/seo';
 import { categoriesBySize, imageUrl } from '../lib/catalog';
 
 export default function CategoriesPage() {
   return (
     <>
+      <Seo title="All packaging categories" description={`Browse all ${categoriesBySize.length} packaging ranges: aluminium, black base, kraft, clear containers, paper products, cups, cleaning tools and more.`} jsonLd={breadcrumbLd([{ label: 'Home', to: '/' }, { label: 'Categories', to: '/categories' }])} />
       <PageIntro title="All categories" intro="Choose a range to see every size and pack available." crumbs={[{ label: 'Categories' }]} />
       <div className="shell grid gap-4 py-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 lg:py-14">
         {categoriesBySize.map((category, index) => (

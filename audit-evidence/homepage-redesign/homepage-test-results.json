@@ -1,0 +1,160 @@
+{
+  "load": {
+    "h1": [
+      "Ideal Pack: packaging supplies for businesses across the UAE"
+    ],
+    "title": "Ideal Pack | Food Packaging Supplies in the UAE",
+    "first": {
+      "title": "Premium Packaging for Modern Businesses",
+      "label": "1 of 2"
+    }
+  },
+  "slider": {
+    "start": "Premium Packaging for Modern Businesses",
+    "after5s": "Bulk Packaging Supplies at Wholesale Prices",
+    "after10s": "Premium Packaging for Modern Businesses",
+    "hoverPaused": true,
+    "arrows": {
+      "changedOnNext": true,
+      "backOnPrevious": true
+    },
+    "dots": 2,
+    "dot2": "2 of 2",
+    "dot1": "1 of 2",
+    "pauseButton": {
+      "held": true,
+      "label": "Play slideshow"
+    },
+    "keyboardArrow": true,
+    "swipeLeft": {
+      "from": "Premium Packaging for Modern Businesses",
+      "to": "Bulk Packaging Supplies at Wholesale Prices"
+    },
+    "swipeRight": "Premium Packaging for Modern Businesses",
+    "mobileHeroHeight": 440,
+    "mobileHeroFits": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "desktopHeroHeight": 500
+  },
+  "links": {
+    "internal": 56,
+    "broken": [],
+    "external": [
+      "tel:+97165642072",
+      "https://wa.me/971549910027?text=Hello%20Ideal%20Pack%2C%20I%",
+      "https://www.instagram.com/idealpack.uae/",
+      "https://www.facebook.com/profile.php?id=100092517775347",
+      "https://www.youtube.com/@idealpack2589",
+      "mailto:Info@idealpackstore.com",
+      "https://www.google.com/maps/search/?api=1&query=Sharjah+Indu"
+    ]
+  },
+  "buttons": {
+    "tabs": [
+      "All",
+      "Paper Products",
+      "Aluminium Containers",
+      "Plastic Products",
+      "Eco-Friendly Products"
+    ],
+    "tabFilter": {
+      "want": "Paper Products",
+      "allMatch": true,
+      "count": 3
+    },
+    "add": {
+      "drawer": "Shopping cart"
+    },
+    "cart": 1,
+    "wish": "true",
+    "headerWishCount": "1 Saved Wishlist",
+    "quickView": true,
+    "quickViewClosed": true,
+    "suggestions": 6,
+    "activeOption": "_r_2_-1",
+    "enterOpens": "/product/kraft-paper-noodle-bowl-with-lid",
+    "mega": {
+      "open": "true",
+      "links": 17
+    },
+    "newsletterInvalid": "Please enter a valid email address.",
+    "newsletterSent": {
+      "body": "{\"type\":\"newsletter\",\"email\":\"audit@example.com\"}",
+      "status": " Thanks, you’re on the list."
+    }
+  },
+  "layout": {
+    "320": {
+      "overflow": 0,
+      "hero": 440,
+      "cardHeights": [
+        333
+      ]
+    },
+    "375": {
+      "overflow": 0,
+      "hero": 440,
+      "cardHeights": [
+        360
+      ]
+    },
+    "390": {
+      "overflow": 0,
+      "hero": 440,
+      "cardHeights": [
+        368
+      ]
+    },
+    "430": {
+      "overflow": 0,
+      "hero": 440,
+      "cardHeights": [
+        388
+      ]
+    },
+    "768": {
+      "overflow": 0,
+      "hero": 460,
+      "cardHeights": [
+        428
+      ]
+    },
+    "1024": {
+      "overflow": 0,
+      "hero": 500,
+      "cardHeights": [
+        427
+      ]
+    },
+    "1280": {
+      "overflow": 0,
+      "hero": 500,
+      "cardHeights": [
+        491
+      ]
+    },
+    "1440": {
+      "overflow": 0,
+      "hero": 500,
+      "cardHeights": [
+        511
+      ]
+    },
+    "1920": {
+      "overflow": 0,
+      "hero": 500,
+      "cardHeights": [
+        511
+      ]
+    },
+    "desktopHeight": 7900,
+    "mobileHeight": 12126
+  },
+  "console": [],
+  "failed": [],
+  "badStatus": []
+}

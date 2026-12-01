@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { ClipboardList, ExternalLink, Inbox, LayoutDashboard, Lock, Package, Search } from 'lucide-react';
 import CategoryBars from '../../components/admin/CategoryBars';
-import { useAuth } from '../../context/AuthContext';
+import Seo from '../../components/ui/Seo';
+import { useAuth } from '../../context/auth';
 import { api } from '../../lib/api';
 import { categories, categoryName, formatAED, imageUrl, products, searchProducts } from '../../lib/catalog';
 
@@ -202,10 +203,11 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-mist lg:grid lg:grid-cols-[240px_1fr]">
+      <Seo title="Admin" noindex />
       <aside className="on-dark bg-navy text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         <div className="flex items-center justify-between p-4 lg:block lg:p-5">
           <span className="inline-block rounded-md bg-white px-2.5 py-1.5">
-            <img src="/logo-original.png" alt="Ideal Pack" className="h-7 w-auto" />
+            <img src="/logo-original.png" width="303" height="72" alt="Ideal Pack" className="h-7 w-auto" />
           </span>
           <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-white/70 lg:mt-3">Admin</p>
         </div>

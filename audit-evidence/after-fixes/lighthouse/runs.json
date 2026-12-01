@@ -1,0 +1,338 @@
+{
+  "cat-mobile-1": {
+    "url": "http://localhost:5050/category/kraft-products",
+    "formFactor": "mobile",
+    "fetchTime": "2026-11-26T06:59:51.352Z",
+    "benchmarkIndex": 2229,
+    "scores": {
+      "performance": 95,
+      "accessibility": 98,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "2.2 s",
+    "LCP": "2.2 s",
+    "TBT": "160 ms",
+    "CLS": "0"
+  },
+  "cat-mobile-2": {
+    "url": "http://localhost:5050/category/kraft-products",
+    "formFactor": "mobile",
+    "fetchTime": "2026-11-26T07:02:47.223Z",
+    "benchmarkIndex": 2206,
+    "scores": {
+      "performance": 94,
+      "accessibility": 98,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "2.2 s",
+    "LCP": "2.2 s",
+    "TBT": "170 ms",
+    "CLS": "0"
+  },
+  "cat-mobile-3": {
+    "url": "http://localhost:5050/category/kraft-products",
+    "formFactor": "mobile",
+    "fetchTime": "2026-11-26T07:05:41.580Z",
+    "benchmarkIndex": 2231,
+    "scores": {
+      "performance": 94,
+      "accessibility": 98,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "2.1 s",
+    "LCP": "2.1 s",
+    "TBT": "180 ms",
+    "CLS": "0"
+  },
+  "home-desktop-1": {
+    "url": "http://localhost:5050/",
+    "formFactor": "desktop",
+    "fetchTime": "2026-11-26T07:00:15.462Z",
+    "benchmarkIndex": 2240,
+    "scores": {
+      "performance": 99,
+      "accessibility": 96,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "0.7 s",
+    "LCP": "0.8 s",
+    "TBT": "30 ms",
+    "CLS": "0.001"
+  },
+  "home-desktop-2": {
+    "url": "http://localhost:5050/",
+    "formFactor": "desktop",
+    "fetchTime": "2026-11-26T07:03:10.902Z",
+    "benchmarkIndex": 2293,
+    "scores": {
+      "performance": 100,
+      "accessibility": 96,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "0.6 s",
+    "LCP": "0.6 s",
+    "TBT": "40 ms",
+    "CLS": "0.001"
+  },
+  "home-desktop-3": {
+    "url": "http://localhost:5050/",
+    "formFactor": "desktop",
+    "fetchTime": "2026-11-26T07:06:05.700Z",
+    "benchmarkIndex": 2269,
+    "scores": {
+      "performance": 98,
+      "accessibility": 96,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "0.8 s",
+    "LCP": "1.0 s",
+    "TBT": "30 ms",
+    "CLS": "0.001"
+  },
+  "home-mobile-1": {
+    "url": "http://localhost:5050/",
+    "formFactor": "mobile",
+    "fetchTime": "2026-11-26T06:58:36.238Z",
+    "benchmarkIndex": 2188,
+    "scores": {
+      "performance": 78,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "3.2 s",
+    "LCP": "3.8 s",
+    "TBT": "250 ms",
+    "CLS": "0"
+  },
+  "home-mobile-2": {
+    "url": "http://localhost:5050/",
+    "formFactor": "mobile",
+    "fetchTime": "2026-11-26T07:01:33.717Z",
+    "benchmarkIndex": 2169,
+    "scores": {
+      "performance": 78,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "2.9 s",
+    "LCP": "3.8 s",
+    "TBT": "270 ms",
+    "CLS": "0"
+  },
+  "home-mobile-3": {
+    "url": "http://localhost:5050/",
+    "formFactor": "mobile",
+    "fetchTime": "2026-11-26T07:04:28.382Z",
+    "benchmarkIndex": 2006,
+    "scores": {
+      "performance": 78,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "2.4 s",
+    "LCP": "3.5 s",
+    "TBT": "390 ms",
+    "CLS": "0"
+  },
+  "pdp-desktop-1": {
+    "url": "http://localhost:5050/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+    "formFactor": "desktop",
+    "fetchTime": "2026-11-26T07:01:14.220Z",
+    "benchmarkIndex": 2221,
+    "scores": {
+      "performance": 97,
+      "accessibility": 96,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "0.8 s",
+    "LCP": "1.1 s",
+    "TBT": "30 ms",
+    "CLS": "0"
+  },
+  "pdp-desktop-2": {
+    "url": "http://localhost:5050/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+    "formFactor": "desktop",
+    "fetchTime": "2026-11-26T07:04:09.194Z",
+    "benchmarkIndex": 2302,
+    "scores": {
+      "performance": 98,
+      "accessibility": 96,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "0.7 s",
+    "LCP": "1.1 s",
+    "TBT": "10 ms",
+    "CLS": "0"
+  },
+  "pdp-desktop-3": {
+    "url": "http://localhost:5050/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+    "formFactor": "desktop",
+    "fetchTime": "2026-11-26T07:07:04.569Z",
+    "benchmarkIndex": 2135,
+    "scores": {
+      "performance": 98,
+      "accessibility": 96,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "0.8 s",
+    "LCP": "1.0 s",
+    "TBT": "0 ms",
+    "CLS": "0"
+  },
+  "pdp-mobile-1": {
+    "url": "http://localhost:5050/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+    "formFactor": "mobile",
+    "fetchTime": "2026-11-26T06:59:32.258Z",
+    "benchmarkIndex": 2220,
+    "scores": {
+      "performance": 86,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "2.2 s",
+    "LCP": "3.3 s",
+    "TBT": "230 ms",
+    "CLS": "0"
+  },
+  "pdp-mobile-2": {
+    "url": "http://localhost:5050/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+    "formFactor": "mobile",
+    "fetchTime": "2026-11-26T07:02:28.926Z",
+    "benchmarkIndex": 2159,
+    "scores": {
+      "performance": 91,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "2.2 s",
+    "LCP": "2.9 s",
+    "TBT": "150 ms",
+    "CLS": "0"
+  },
+  "pdp-mobile-3": {
+    "url": "http://localhost:5050/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+    "formFactor": "mobile",
+    "fetchTime": "2026-11-26T07:05:23.096Z",
+    "benchmarkIndex": 2167,
+    "scores": {
+      "performance": 79,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "2.1 s",
+    "LCP": "4.3 s",
+    "TBT": "240 ms",
+    "CLS": "0"
+  },
+  "shop-desktop-1": {
+    "url": "http://localhost:5050/shop",
+    "formFactor": "desktop",
+    "fetchTime": "2026-11-26T07:00:44.670Z",
+    "benchmarkIndex": 2174,
+    "scores": {
+      "performance": 97,
+      "accessibility": 96,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "0.9 s",
+    "LCP": "1.1 s",
+    "TBT": "50 ms",
+    "CLS": "0.001"
+  },
+  "shop-desktop-2": {
+    "url": "http://localhost:5050/shop",
+    "formFactor": "desktop",
+    "fetchTime": "2026-11-26T07:03:39.949Z",
+    "benchmarkIndex": 2194,
+    "scores": {
+      "performance": 99,
+      "accessibility": 96,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "0.5 s",
+    "LCP": "0.9 s",
+    "TBT": "50 ms",
+    "CLS": "0.001"
+  },
+  "shop-desktop-3": {
+    "url": "http://localhost:5050/shop",
+    "formFactor": "desktop",
+    "fetchTime": "2026-11-26T07:06:35.176Z",
+    "benchmarkIndex": 2286,
+    "scores": {
+      "performance": 96,
+      "accessibility": 96,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "0.9 s",
+    "LCP": "1.1 s",
+    "TBT": "80 ms",
+    "CLS": "0.004"
+  },
+  "shop-mobile-1": {
+    "url": "http://localhost:5050/shop",
+    "formFactor": "mobile",
+    "fetchTime": "2026-11-26T06:59:04.246Z",
+    "benchmarkIndex": 2276,
+    "scores": {
+      "performance": 78,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "2.9 s",
+    "LCP": "3.6 s",
+    "TBT": "310 ms",
+    "CLS": "0.001"
+  },
+  "shop-mobile-2": {
+    "url": "http://localhost:5050/shop",
+    "formFactor": "mobile",
+    "fetchTime": "2026-11-26T07:02:00.880Z",
+    "benchmarkIndex": 2163,
+    "scores": {
+      "performance": 76,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "3.1 s",
+    "LCP": "3.8 s",
+    "TBT": "310 ms",
+    "CLS": "0.002"
+  },
+  "shop-mobile-3": {
+    "url": "http://localhost:5050/shop",
+    "formFactor": "mobile",
+    "fetchTime": "2026-11-26T07:04:55.319Z",
+    "benchmarkIndex": 2159,
+    "scores": {
+      "performance": 75,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "FCP": "3.2 s",
+    "LCP": "3.9 s",
+    "TBT": "320 ms",
+    "CLS": "0.001"
+  }
+}

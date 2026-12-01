@@ -3,7 +3,8 @@ import ProductGrid from '../components/product/ProductGrid';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
 import PageIntro from '../components/ui/PageIntro';
-import { useWishlist } from '../context/CartContext';
+import Seo from '../components/ui/Seo';
+import { useWishlist } from '../context/cart';
 import { getProduct } from '../lib/catalog';
 
 export default function Wishlist() {
@@ -12,6 +13,7 @@ export default function Wishlist() {
 
   return (
     <>
+      <Seo title="Your wishlist" noindex />
       <PageIntro title="Your wishlist" intro={items.length ? `${items.length} saved ${items.length === 1 ? 'product' : 'products'}.` : undefined} crumbs={[{ label: 'Wishlist' }]} />
       {items.length ? (
         <div className="shell py-10 lg:py-14">

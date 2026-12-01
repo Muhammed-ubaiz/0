@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isAuthConfigured, loadAuthSdk } from '../firebase';
-
-const AuthContext = createContext(null);
+import { api } from '../lib/api';
+import { AuthContext } from './auth';
 
 const MESSAGES = {
   'auth/invalid-credential': 'That email and password do not match.',
@@ -14,6 +14,8 @@ const MESSAGES = {
   'auth/network-request-failed': 'We could not reach the server. Check your connection and try again.',
   'auth/popup-closed-by-user': 'Google sign-in was closed before it finished.',
   'auth/popup-blocked': 'Your browser blocked the Google sign-in window. Please allow pop-ups and try again.',
+  'auth/operation-not-allowed': 'Sign-in with email is not switched on yet. Please contact us to place your order.',
+  'auth/configuration-not-found': 'Sign-in with email is not switched on yet. Please contact us to place your order.',
 };
 
 const friendly = (error) => new Error(MESSAGES[error.code] || 'Something went wrong. Please try again.');
@@ -24,9 +26,14 @@ async function requireSdk() {
   return sdk;
 }
 
+// No business details loaded (signed out, or not fetched yet).
+const NO_ACCOUNT = { status: 'none', profile: null, wholesale: false };
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(isAuthConfigured);
+  // The signed-in customer's business details, which unlock wholesale products.
+  const [account, setAccount] = useState(NO_ACCOUNT);
 
   useEffect(() => {
     let unsubscribe = () => {};
@@ -44,11 +51,34 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  const loadAccount = useCallback(async (current) => {
+    if (!current) {
+      setAccount(NO_ACCOUNT);
+      return;
+    }
+    setAccount((previous) => ({ ...previous, status: 'loading' }));
+    try {
+      const data = await api('/api/account', { token: await current.getIdToken() });
+      setAccount({ status: 'ready', profile: data.profile, wholesale: Boolean(data.wholesale) });
+    } catch {
+      setAccount({ status: 'error', profile: null, wholesale: false });
+    }
+  }, []);
+
+  useEffect(() => {
+    // Reacting to sign-in and sign-out: the account is fetched for whoever is signed in.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadAccount(user);
+  }, [user, loadAccount]);
+
   const value = useMemo(
     () => ({
       user,
       loading,
       isAuthConfigured,
+      account,
+      // True when the signed-in customer has a business account with a shop address.
+      canBuyWholesale: Boolean(user && account.wholesale),
       // "Remember me" keeps the session after the browser closes; otherwise it lasts for this tab session.
       async signIn(email, password, remember = true) {
         const sdk = await requireSdk();
@@ -76,15 +106,34 @@ export function AuthProvider({ children }) {
           throw friendly(error);
         }
       },
-      async register(name, email, password) {
+      /** Creates the account, then saves the business details when they were given. */
+      async register(name, email, password, business) {
         const sdk = await requireSdk();
+        let created;
         try {
-          const result = await sdk.createUserWithEmailAndPassword(sdk.auth, email, password);
-          await sdk.updateProfile(result.user, { displayName: name });
-          await sdk.sendEmailVerification(result.user);
+          created = await sdk.createUserWithEmailAndPassword(sdk.auth, email, password);
+          await sdk.updateProfile(created.user, { displayName: name });
+          await sdk.sendEmailVerification(created.user);
         } catch (error) {
           throw friendly(error);
         }
+        if (business) {
+          try {
+            const data = await api('/api/account', { method: 'PUT', token: await created.user.getIdToken(), body: business });
+            setAccount({ status: 'ready', profile: data.profile, wholesale: Boolean(data.wholesale) });
+          } catch (error) {
+            const failure = new Error(`Your account was created, but we couldn’t save your shop details${error.message ? `: ${error.message}` : ''}. You can add them from your account page.`);
+            failure.accountCreated = true;
+            throw failure;
+          }
+        }
+      },
+      /** Saves or updates the signed-in customer's business details. */
+      async saveBusiness(details) {
+        if (!user) throw new Error('Please sign in first.');
+        const data = await api('/api/account', { method: 'PUT', token: await user.getIdToken(), body: details });
+        setAccount({ status: 'ready', profile: data.profile, wholesale: Boolean(data.wholesale) });
+        return data.profile;
       },
       async signOut() {
         const sdk = await requireSdk();
@@ -92,10 +141,8 @@ export function AuthProvider({ children }) {
       },
       getToken: () => user?.getIdToken() ?? Promise.resolve(null),
     }),
-    [user, loading],
+    [user, loading, account],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
-export const useAuth = () => useContext(AuthContext);

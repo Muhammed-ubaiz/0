@@ -1,15 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Check, Heart, ShoppingBag, X } from 'lucide-react';
-import { useCart, useWishlist } from '../../context/CartContext';
+import { useAuth } from '../../context/auth';
+import { useCart, useWishlist } from '../../context/cart';
+import { isWholesale } from '../../lib/wholesale';
+import WholesaleLock from './WholesaleLock';
 import { categoryName, discountPercent, formatAED, imageUrl, productSpecs } from '../../lib/catalog';
+import { useDialog } from '../../lib/useDialog';
 import QuantityStepper from '../ui/QuantityStepper';
 
 /** A product preview dialog: photos, price, quantity and add to cart, without leaving the page. */
 export default function QuickView({ product, onClose }) {
   const { addToCart } = useCart();
+  const { canBuyWholesale } = useAuth();
+  const locked = isWholesale(product) && !canBuyWholesale;
   const { toggleWishlist, isInWishlist } = useWishlist();
   const photos = product.images?.length ? product.images.slice(0, 5) : [product.image];
   const [photo, setPhoto] = useState(0);
@@ -21,16 +27,7 @@ export default function QuickView({ product, onClose }) {
   const saved = isInWishlist(product.handle);
   const facts = [specs.capacity, specs.size && `${specs.size}`, specs.pieces > 1 && `${specs.pieces} pcs`].filter(Boolean);
 
-  useEffect(() => {
-    const onKey = (event) => event.key === 'Escape' && onClose();
-    const { overflow } = document.body.style;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = overflow;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [onClose]);
+  const panel = useDialog(onClose);
 
   const handleAdd = () => {
     addToCart(product, quantity);
@@ -42,6 +39,7 @@ export default function QuickView({ product, onClose }) {
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6">
       <motion.div className="absolute inset-0 bg-navy/55 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
       <motion.div
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={`Quick view: ${product.title}`}
@@ -85,11 +83,11 @@ export default function QuickView({ product, onClose }) {
             <span className={`font-display text-[28px] font-bold ${off ? 'text-red' : 'text-navy'}`}>{formatAED(product.price)}</span>
             {off > 0 && (
               <>
-                <s className="text-[15px] text-ink/50">{formatAED(product.compare_at_price)}</s>
+                <s className="text-[15px] text-ink/70">{formatAED(product.compare_at_price)}</s>
                 <span className="rounded bg-red px-2 py-0.5 text-[11.5px] font-semibold text-white">{off}% off</span>
               </>
             )}
-            {specs.pricePerPiece && <span className="font-mono text-[12px] text-ink/60">{formatAED(specs.pricePerPiece)}/pc</span>}
+            {specs.pricePerPiece && <span className="font-mono text-[12px] text-ink/70">{formatAED(specs.pricePerPiece)}/pc</span>}
           </div>
 
           {facts.length > 0 && (
@@ -104,11 +102,17 @@ export default function QuickView({ product, onClose }) {
 
           <div className="mt-auto pt-6">
             <div className="flex flex-wrap items-center gap-2.5">
-              <QuantityStepper value={quantity} onChange={setQuantity} />
-              <button type="button" onClick={handleAdd} disabled={product.in_stock === false} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-red px-5 text-[14px] font-semibold text-white transition-colors hover:bg-navy disabled:opacity-50">
-                {added ? <Check size={17} /> : <ShoppingBag size={17} />}
-                {product.in_stock === false ? 'Out of stock' : added ? 'Added to cart' : 'Add to cart'}
-              </button>
+              {locked ? (
+                <WholesaleLock className="flex-1" onClick={onClose} />
+              ) : (
+                <>
+                  <QuantityStepper value={quantity} onChange={setQuantity} />
+                  <button type="button" onClick={handleAdd} disabled={product.in_stock === false} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-red px-5 text-[14px] font-semibold text-white transition-colors hover:bg-navy disabled:opacity-50">
+                    {added ? <Check size={17} /> : <ShoppingBag size={17} />}
+                    {product.in_stock === false ? 'Out of stock' : added ? 'Added to cart' : 'Add to cart'}
+                  </button>
+                </>
+              )}
               <button type="button" onClick={() => toggleWishlist(product)} aria-pressed={saved} aria-label={saved ? 'Remove from wishlist' : 'Add to wishlist'} className="grid size-11 place-items-center rounded-md border border-navy/20 text-navy transition-colors hover:border-navy">
                 <Heart size={18} className={saved ? 'fill-red text-red' : ''} />
               </button>

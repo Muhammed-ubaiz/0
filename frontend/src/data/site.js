@@ -1,5 +1,12 @@
 // Business details and homepage content. Edit here, not in components.
 
+// The public address of the store, used for canonical links, the sitemap and
+// social previews. Change VITE_SITE_URL when the custom domain goes live.
+export const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://idealpack-store.web.app').replace(/\/$/, '');
+export const SITE_NAME = 'Ideal Pack';
+export const DEFAULT_DESCRIPTION =
+  'Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.';
+
 export const contact = {
   phone: '+971 6 564 2072',
   phoneHref: 'tel:+97165642072',

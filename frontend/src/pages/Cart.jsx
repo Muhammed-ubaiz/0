@@ -8,7 +8,8 @@ import EmptyState from '../components/ui/EmptyState';
 import Field from '../components/ui/Field';
 import PageIntro from '../components/ui/PageIntro';
 import QuantityStepper from '../components/ui/QuantityStepper';
-import { useCart } from '../context/CartContext';
+import Seo from '../components/ui/Seo';
+import { useCart } from '../context/cart';
 import { formatAED, imageUrl } from '../lib/catalog';
 
 export default function Cart() {
@@ -18,6 +19,7 @@ export default function Cart() {
   if (!cart.length) {
     return (
       <>
+        <Seo title="Your cart" noindex />
         <PageIntro title="Your cart" crumbs={[{ label: 'Cart' }]} />
         <EmptyState icon={ShoppingBag} title="Your cart is empty" text="Browse the range and add what your kitchen needs.">
           <Button to="/shop">Start shopping</Button>
@@ -28,6 +30,7 @@ export default function Cart() {
 
   return (
     <>
+      <Seo title="Your cart" noindex />
       <PageIntro title="Your cart" intro={`${totalItems} ${totalItems === 1 ? 'item' : 'items'} ready for checkout.`} crumbs={[{ label: 'Cart' }]} />
       <div className="shell grid items-start gap-8 py-8 lg:grid-cols-[1fr_380px] lg:py-12">
         <div>

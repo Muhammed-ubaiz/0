@@ -1,26 +1,31 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
+import ErrorBoundary from './components/layout/ErrorBoundary';
+import StoreLayout from './components/layout/StoreLayout';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
-import StoreLayout from './components/layout/StoreLayout';
-import About from './pages/About';
-import Cart from './pages/Cart';
-import CategoriesPage from './pages/Categories';
 import CategoryPage from './pages/Category';
-import Checkout from './pages/Checkout';
-import Contact from './pages/Contact';
 import Home from './pages/Home';
-import Login from './pages/Login';
-import NotFound from './pages/NotFound';
 import ProductDetails from './pages/ProductDetails';
-import Register from './pages/Register';
 import Shop from './pages/Shop';
-import Wishlist from './pages/Wishlist';
 
+// Pages people land on from search load with the app; the rest load on first visit.
+const About = lazy(() => import('./pages/About'));
+const Account = lazy(() => import('./pages/Account'));
+const Cart = lazy(() => import('./pages/Cart'));
+const CategoriesPage = lazy(() => import('./pages/Categories'));
+const Checkout = lazy(() => import('./pages/Checkout'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Login = lazy(() => import('./pages/Login'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const Policy = lazy(() => import('./pages/Policy'));
+const Register = lazy(() => import('./pages/Register'));
+const Wishlist = lazy(() => import('./pages/Wishlist'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 
-// Keeps links from the current Shopify-style URLs working.
+// Keeps links from the current Shopify-style URLs working. Firebase Hosting
+// also redirects these with a 301 (firebase.json) so search engines update.
 function LegacyProduct() {
   const { handle } = useParams();
   return <Navigate to={`/product/${handle}`} replace />;
@@ -31,43 +36,54 @@ function LegacyCollection() {
   return <Navigate to={handle === 'all' ? '/shop' : `/category/${handle}`} replace />;
 }
 
+// A full screen tall, so the footer stays out of view (no layout shift) while a page loads.
+const PageFallback = () => <div className="min-h-screen" aria-busy="true" />;
+
+function Pages() {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary resetKey={pathname}>
+      <Suspense fallback={<PageFallback />}>
+        <Routes>
+          <Route element={<StoreLayout />}>
+            <Route index element={<Home />} />
+            <Route path="shop" element={<Shop />} />
+            <Route path="categories" element={<CategoriesPage />} />
+            <Route path="category/:handle" element={<CategoryPage />} />
+            <Route path="product/:handle" element={<ProductDetails />} />
+            <Route path="wishlist" element={<Wishlist />} />
+            <Route path="cart" element={<Cart />} />
+            <Route path="checkout" element={<Checkout />} />
+            <Route path="login" element={<Login />} />
+            <Route path="register" element={<Register />} />
+            <Route path="account" element={<Account />} />
+            <Route path="about" element={<About />} />
+            <Route path="contact" element={<Contact />} />
+            <Route path="privacy-policy" element={<Policy key="privacy-policy" slug="privacy-policy" />} />
+            <Route path="terms" element={<Policy key="terms" slug="terms" />} />
+            <Route path="refund-policy" element={<Policy key="refund-policy" slug="refund-policy" />} />
+
+            <Route path="products" element={<Navigate to="/shop" replace />} />
+            <Route path="products/:handle" element={<LegacyProduct />} />
+            <Route path="collections/:handle" element={<LegacyCollection />} />
+            <Route path="about-us" element={<Navigate to="/about" replace />} />
+            <Route path="contact-us" element={<Navigate to="/contact" replace />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+          <Route path="admin" element={<AdminDashboard />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
+
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AuthProvider>
         <CartProvider>
           <BrowserRouter>
-            <Routes>
-              <Route element={<StoreLayout />}>
-                <Route index element={<Home />} />
-                <Route path="shop" element={<Shop />} />
-                <Route path="categories" element={<CategoriesPage />} />
-                <Route path="category/:handle" element={<CategoryPage />} />
-                <Route path="product/:handle" element={<ProductDetails />} />
-                <Route path="wishlist" element={<Wishlist />} />
-                <Route path="cart" element={<Cart />} />
-                <Route path="checkout" element={<Checkout />} />
-                <Route path="login" element={<Login />} />
-                <Route path="register" element={<Register />} />
-                <Route path="about" element={<About />} />
-                <Route path="contact" element={<Contact />} />
-
-                <Route path="products" element={<Navigate to="/shop" replace />} />
-                <Route path="products/:handle" element={<LegacyProduct />} />
-                <Route path="collections/:handle" element={<LegacyCollection />} />
-                <Route path="about-us" element={<Navigate to="/about" replace />} />
-                <Route path="contact-us" element={<Navigate to="/contact" replace />} />
-                <Route path="*" element={<NotFound />} />
-              </Route>
-              <Route
-                path="admin"
-                element={
-                  <Suspense fallback={<div className="min-h-screen bg-mist" />}>
-                    <AdminDashboard />
-                  </Suspense>
-                }
-              />
-            </Routes>
+            <Pages />
           </BrowserRouter>
         </CartProvider>
       </AuthProvider>

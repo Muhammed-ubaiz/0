@@ -1,0 +1,24 @@
+{
+  "url": "https://idealpack-store.web.app/shop",
+  "fetchTime": "2026-11-25T06:31:41.772Z",
+  "formFactor": "mobile",
+  "scores": {
+    "performance": 67,
+    "accessibility": 96,
+    "best-practices": 100,
+    "seo": 92
+  },
+  "metrics": {
+    "first-contentful-paint": "2.8 s",
+    "largest-contentful-paint": "4.0 s",
+    "total-blocking-time": "470 ms",
+    "cumulative-layout-shift": "0.096",
+    "speed-index": "3.6 s",
+    "interactive": "4.5 s",
+    "unused-javascript": "Est savings of 55 KiB",
+    "render-blocking-resources": "Est savings of 900 ms",
+    "uses-responsive-images": "Est savings of 187 KiB",
+    "uses-long-cache-ttl": "3 resources found",
+    "total-byte-weight": "Total size was 600 KiB"
+  }
+}

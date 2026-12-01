@@ -1,15 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
-import { formatAED, imageUrl, products, searchProducts } from '../../lib/catalog';
+import { categoryName, formatAED, imageUrl, products, searchProducts } from '../../lib/catalog';
 
-export default function SearchBox({ className = '' }) {
+/**
+ * Product search with live suggestions (autocomplete). Arrow keys move through
+ * the suggestions, Enter opens the highlighted product or searches the shop.
+ */
+export default function SearchBox({ className = '', size = 'md' }) {
   const [query, setQuery] = useState('');
   const [openOn, setOpenOn] = useState(null);
+  const [active, setActive] = useState(-1);
   const box = useRef(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const open = openOn === pathname;
+  const listId = useId();
+  const open = openOn === pathname && Boolean(query.trim());
   const setOpen = (next) => setOpenOn(next ? pathname : null);
 
   const suggestions = useMemo(() => searchProducts(query, 6), [query]);
@@ -22,55 +28,104 @@ export default function SearchBox({ className = '' }) {
     return () => document.removeEventListener('pointerdown', onDown);
   }, []);
 
-  const submit = (event) => {
-    event.preventDefault();
-    if (!query.trim()) return;
+  const go = (to) => {
     setOpen(false);
-    navigate(`/shop?q=${encodeURIComponent(query.trim())}`);
+    setActive(-1);
+    navigate(to);
   };
+
+  const submit = (event) => {
+    event?.preventDefault();
+    if (active >= 0 && suggestions[active]) return go(`/product/${suggestions[active].handle}`);
+    if (query.trim()) go(`/shop?q=${encodeURIComponent(query.trim())}`);
+  };
+
+  const onKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      setOpen(false);
+      setActive(-1);
+    } else if (event.key === 'ArrowDown' && suggestions.length) {
+      event.preventDefault();
+      setOpen(true);
+      setActive((current) => (current + 1) % suggestions.length);
+    } else if (event.key === 'ArrowUp' && suggestions.length) {
+      event.preventDefault();
+      setActive((current) => (current <= 0 ? suggestions.length - 1 : current - 1));
+    }
+  };
+
+  const large = size === 'lg';
 
   return (
     <div ref={box} className={`relative ${className}`}>
-      <form role="search" onSubmit={submit} className="flex h-11 items-center rounded-md border border-navy/20 bg-white transition-colors focus-within:border-blue">
+      <form
+        role="search"
+        onSubmit={submit}
+        className={`flex items-center rounded-md border border-navy/15 bg-white transition-colors hover:border-navy/30 focus-within:border-blue focus-within:ring-2 focus-within:ring-blue/15 ${large ? 'h-12' : 'h-11'}`}
+      >
+        <Search size={18} className="ml-3.5 shrink-0 text-ink/50" aria-hidden="true" />
         <input
           type="search"
           value={query}
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
           onChange={(event) => {
             setQuery(event.target.value);
+            setActive(-1);
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
-          onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}
+          onKeyDown={onKeyDown}
           placeholder={`Search ${products.length} products, sizes, materials`}
           aria-label="Search products"
-          className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-[14.5px] outline-none placeholder:text-ink/50"
+          className="h-full min-w-0 flex-1 bg-transparent px-3 text-[15px] outline-none placeholder:text-ink/50 [&::-webkit-search-cancel-button]:hidden"
         />
-        <button type="submit" aria-label="Search" className="m-1 grid size-9 shrink-0 place-items-center rounded-[5px] bg-navy text-white transition-colors hover:bg-blue">
-          <Search size={17} />
+        <button
+          type="submit"
+          className={`m-1 flex shrink-0 items-center justify-center gap-2 rounded-[5px] bg-blue font-semibold text-white transition-colors hover:bg-navy ${large ? 'h-10 px-5 text-[14px]' : 'size-9'}`}
+        >
+          {large ? 'Search' : <Search size={17} aria-hidden="true" />}
+          {!large && <span className="sr-only">Search</span>}
         </button>
       </form>
 
-      {open && query.trim() && (
-        <div className="absolute inset-x-0 top-full z-50 mt-1.5 overflow-hidden rounded-lg border border-navy/12 bg-white shadow-panel">
+      {open && (
+        <div className="absolute inset-x-0 top-full z-50 mt-1.5 overflow-hidden rounded-md border border-navy/12 bg-white shadow-panel">
           {suggestions.length ? (
             <>
-              <ul>
-                {suggestions.map((product) => (
-                  <li key={product.handle}>
-                    <Link to={`/product/${product.handle}`} className="flex items-center gap-3 px-3 py-2 hover:bg-mist">
-                      <img src={imageUrl(product.image, 96)} alt="" className="size-11 shrink-0 object-contain" />
-                      <span className="line-clamp-1 flex-1 text-[13.5px] text-navy">{product.title}</span>
-                      <span className="shrink-0 font-mono text-[12px] text-ink/70">{formatAED(product.price)}</span>
-                    </Link>
+              <p className="border-b border-navy/8 px-4 py-2 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink/70">Products</p>
+              <ul id={listId} role="listbox" aria-label="Suggested products">
+                {suggestions.map((product, index) => (
+                  <li
+                    key={product.handle}
+                    id={`${listId}-${index}`}
+                    role="option"
+                    aria-selected={index === active}
+                    onPointerDown={(event) => event.preventDefault()}
+                    onClick={() => go(`/product/${product.handle}`)}
+                    onMouseEnter={() => setActive(index)}
+                    className={`flex cursor-pointer items-center gap-3 px-4 py-2 ${index === active ? 'bg-mist' : ''}`}
+                  >
+                    <img src={imageUrl(product.image, 96)} alt="" width="44" height="44" className="size-11 shrink-0 object-contain photo-clean" />
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-1 text-[13.5px] font-semibold text-navy">{product.title}</span>
+                      <span className="block text-[12px] text-ink/70">{categoryName(product.category)}</span>
+                    </span>
+                    <span className="shrink-0 font-mono text-[13px] font-semibold text-navy">{formatAED(product.price)}</span>
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={submit} className="w-full border-t border-navy/10 px-3 py-2.5 text-left text-[13px] font-semibold text-blue hover:bg-mist">
+              <button type="button" onClick={() => go(`/shop?q=${encodeURIComponent(query.trim())}`)} className="w-full border-t border-navy/10 px-4 py-3 text-left text-[13.5px] font-semibold text-blue hover:bg-mist">
                 See all results for “{query.trim()}”
               </button>
             </>
           ) : (
-            <p className="px-4 py-4 text-[13.5px] text-ink/70">No products match “{query.trim()}”. Try a size or material, such as 500 ml or kraft.</p>
+            <p id={listId} className="px-4 py-4 text-[13.5px] text-ink/70">
+              No products match “{query.trim()}”. Try a size or material, such as 500 ml or kraft.
+            </p>
           )}
         </div>
       )}

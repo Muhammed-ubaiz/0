@@ -9,6 +9,9 @@ import { Eyebrow } from '../components/ui/SectionHeading';
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import { contact, whatsappLink } from '../data/site';
 import { api } from '../lib/api';
+import { breadcrumbLd } from '../lib/seo';
+import { rules, validate } from '../lib/validation';
+import Seo from '../components/ui/Seo';
 
 const TYPES = [
   ['contact', 'General question'],
@@ -43,7 +46,7 @@ function Channels() {
             <span className="grid size-11 place-items-center rounded-xl bg-mist text-blue transition-colors duration-300 group-hover:bg-blue group-hover:text-white">
               <Icon size={20} aria-hidden="true" />
             </span>
-            <span className="mt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink/55 sm:mt-4 sm:text-[12px]">{label}</span>
+            <span className="mt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink/70 sm:mt-4 sm:text-[12px]">{label}</span>
             <span className="mt-1 text-[13.5px] font-semibold text-navy [overflow-wrap:anywhere] sm:text-[15.5px]">{value}</span>
             <span className="mt-auto inline-flex items-center gap-1 pt-3 text-[13px] font-semibold text-blue sm:pt-4 sm:text-[13.5px]">
               {action} <ArrowUpRight size={15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
@@ -55,29 +58,63 @@ function Channels() {
   );
 }
 
+const CHECKS = { name: rules.name, email: rules.email, phone: rules.phone, message: rules.message };
+const FIELD_ORDER = ['name', 'email', 'phone', 'message'];
+
+function enquiryMessage(form) {
+  const topic = TYPES.find(([value]) => value === form.type)?.[1] ?? 'Question';
+  return [
+    `Hello Ideal Pack, ${topic.toLowerCase()} enquiry:`,
+    '',
+    form.message.trim(),
+    '',
+    `Name: ${form.name.trim()}`,
+    form.business.trim() && `Business: ${form.business.trim()}`,
+    `Phone: ${form.phone.trim()}`,
+    `Email: ${form.email.trim()}`,
+  ]
+    .filter((line) => line !== false)
+    .join('\n');
+}
+
 function EnquiryForm({ initialType }) {
   const [form, setForm] = useState({ type: initialType, name: '', business: '', email: '', phone: '', message: '' });
+  const [errors, setErrors] = useState({});
   const [state, setState] = useState('idle');
   const isWholesale = form.type === 'wholesale';
 
   const bind = (name) => ({
+    name,
     value: form[name],
-    onChange: (event) => setForm((current) => ({ ...current, [name]: event.target.value })),
+    error: errors[name],
+    onChange: (event) => {
+      const { value } = event.target;
+      setForm((current) => ({ ...current, [name]: value }));
+      if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }));
+    },
   });
 
   const submit = async (event) => {
     event.preventDefault();
+    if (state === 'sending') return;
+    const found = validate(form, CHECKS);
+    setErrors(found);
+    const first = FIELD_ORDER.find((name) => found[name]);
+    if (first) {
+      event.currentTarget.elements.namedItem(first)?.focus();
+      return;
+    }
     setState('sending');
     try {
       await api('/api/inquiries', {
         method: 'POST',
         body: {
           type: form.type,
-          name: form.name,
-          email: form.email,
-          phone: form.phone,
-          message: form.message,
-          details: { business: form.business },
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          message: form.message.trim(),
+          details: { business: form.business.trim() },
         },
       });
       setState('done');
@@ -102,7 +139,7 @@ function EnquiryForm({ initialType }) {
   }
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} noValidate>
       <h2 className="text-2xl font-bold sm:text-[28px]">Send us a message</h2>
       <p className="mt-1.5 text-[15px] text-ink/70">Choose a topic and we’ll make sure the right person replies.</p>
 
@@ -128,11 +165,12 @@ function EnquiryForm({ initialType }) {
         <Field label="Your name" required autoComplete="name" {...bind('name')} />
         <Field label="Business name" autoComplete="organization" {...bind('business')} />
         <Field label="Email" type="email" required autoComplete="email" icon={Mail} {...bind('email')} />
-        <Field label="Phone" type="tel" required autoComplete="tel" placeholder="+971" icon={Phone} {...bind('phone')} />
+        <Field label="Phone" type="tel" required autoComplete="tel" inputMode="tel" placeholder="050 123 4567" icon={Phone} {...bind('phone')} />
         <Field
           as="textarea"
           label="Message"
           required
+          maxLength={2000}
           className="sm:col-span-2"
           placeholder={isWholesale ? 'Products, sizes and monthly quantities' : 'How can we help?'}
           {...bind('message')}
@@ -140,9 +178,18 @@ function EnquiryForm({ initialType }) {
       </div>
 
       {state === 'error' && (
-        <p role="alert" className="mt-4 rounded-xl border border-red/30 px-4 py-3 text-[14px] font-medium text-red">
-          We couldn’t send your message. Please try again or reach us on WhatsApp.
-        </p>
+        <div role="alert" className="mt-4 rounded-xl border border-red/30 px-4 py-3 text-[14px]">
+          <p className="font-semibold text-red">We couldn’t send your message online.</p>
+          <p className="mt-1 text-ink/80">Send the same message on WhatsApp and our team will reply there.</p>
+          <a
+            href={whatsappLink(enquiryMessage(form))}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex h-11 items-center gap-2 rounded-lg bg-whatsapp px-4 text-[14px] font-bold text-white transition-colors hover:bg-whatsapp-dark"
+          >
+            <WhatsAppIcon size={20} /> Send on WhatsApp
+          </a>
+        </div>
       )}
 
       <button
@@ -193,6 +240,16 @@ export default function Contact() {
 
   return (
     <>
+      <Seo
+        title={isWholesale ? 'Wholesale packaging enquiry' : 'Contact us'}
+        path={isWholesale ? '/contact?type=wholesale' : '/contact'}
+        description={
+          isWholesale
+            ? 'Ask Ideal Pack for carton and wholesale pricing on food containers, foil, cups and bags for your restaurant, café or catering business in the UAE.'
+            : `Call ${contact.phone}, WhatsApp ${contact.whatsapp} or send us a message. Ideal Pack, Sharjah Industrial Area 12, delivering packaging across the UAE.`
+        }
+        jsonLd={breadcrumbLd([{ label: 'Home', to: '/' }, { label: 'Contact', to: '/contact' }])}
+      />
       <section className="bg-white">
         <div className="shell pb-28 pt-8 lg:pb-32 lg:pt-10">
           <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Contact' }]} />

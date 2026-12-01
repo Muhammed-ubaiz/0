@@ -6,15 +6,61 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "redirects": [
+      { "source": "/products", "destination": "/shop", "type": 301 },
+      { "source": "/products/:handle", "destination": "/product/:handle", "type": 301 },
+      { "source": "/collections/all", "destination": "/shop", "type": 301 },
+      { "source": "/collections/:handle", "destination": "/category/:handle", "type": 301 },
+      { "source": "/pages/about-us", "destination": "/about", "type": 301 },
+      { "source": "/pages/contact", "destination": "/contact", "type": 301 },
+      { "source": "/about-us", "destination": "/about", "type": 301 },
+      { "source": "/contact-us", "destination": "/contact", "type": 301 }
+    ],
     "rewrites": [
       {
         "source": "**",
         "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          { "key": "X-Content-Type-Options", "value": "nosniff" },
+          { "key": "X-Frame-Options", "value": "DENY" },
+          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+          { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=()" },
+          {
+            "key": "Content-Security-Policy",
+            "value": "default-src 'self'; script-src 'self' https://apis.google.com;style-src 'self' 'unsafe-inline';font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://cdn.shopify.com https://idealpackstore.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com; frame-src https://idealpack-store.firebaseapp.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+          }
+        ]
+      },
+      {
+        "source": "/assets/**",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      },
+      {
+        "source": "**/*.@(png|svg|ico|webp)",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+      },
+      {
+        "source": "**/!(*.*)",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
+        "source": "/",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
     ]
   },
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
+  },
+  "emulators": {
+    "hosting": { "port": 5050 },
+    "auth": { "port": 9099 },
+    "ui": { "enabled": false }
   }
 }

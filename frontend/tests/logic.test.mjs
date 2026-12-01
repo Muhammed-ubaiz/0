@@ -1,0 +1,89 @@
+// Unit tests for the store's pure logic. Run with: npm test
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { MAX_QUANTITY, cleanCart, cleanQuantity, cleanWishlist, deliveryFor, totalsFor } from '../src/lib/pricing.js';
+import { decodeEntities } from '../src/lib/text.js';
+import { isEmail, isUaePhone, rules, validate } from '../src/lib/validation.js';
+
+const catalogue = new Map([
+  ['cup', { handle: 'cup', title: 'Paper Cup', price: 8, image: 'a.png', category: 'paper' }],
+  ['tray', { handle: 'tray', title: 'Foil Tray', price: 120.5, image: 'b.png', category: 'foil' }],
+]);
+const lookup = (handle) => catalogue.get(handle);
+
+test('delivery is AED 15 below AED 200 and free from AED 200', () => {
+  assert.equal(deliveryFor(0), 0);
+  assert.equal(deliveryFor(16), 15);
+  assert.equal(deliveryFor(199.99), 15);
+  assert.equal(deliveryFor(200), 0);
+  assert.equal(deliveryFor(771.12), 0);
+});
+
+test('totals add delivery and avoid floating-point noise', () => {
+  const totals = totalsFor([{ price: 0.1, quantity: 3 }, { price: 8, quantity: 2 }]);
+  assert.deepEqual(totals, { subtotal: 16.3, delivery: 15, total: 31.3, items: 5, toFreeDelivery: 183.7 });
+});
+
+test('quantities are whole numbers from 1 to the maximum', () => {
+  assert.equal(cleanQuantity(3), 3);
+  assert.equal(cleanQuantity('2'), 2);
+  assert.equal(cleanQuantity(2.9), 2);
+  assert.equal(cleanQuantity(0), 0);
+  assert.equal(cleanQuantity(-4), 0);
+  assert.equal(cleanQuantity('abc'), 0);
+  assert.equal(cleanQuantity(1e9), MAX_QUANTITY);
+});
+
+test('a saved cart is rebuilt from the catalogue, so edited prices are ignored', () => {
+  const saved = [
+    { handle: 'cup', title: 'Tampered', price: 0.01, quantity: 5 },
+    { handle: 'cup', quantity: 2 },
+    { handle: 'tray', price: 10, quantity: -4 },
+    { handle: 'gone', price: 1, quantity: 1 },
+    null,
+    'junk',
+  ];
+  const cart = cleanCart(saved, lookup);
+  assert.equal(cart.length, 1);
+  assert.equal(cart[0].title, 'Paper Cup');
+  assert.equal(cart[0].price, 8);
+  assert.equal(cart[0].quantity, 7);
+  assert.ok(totalsFor(cart).total > 0);
+  assert.deepEqual(cleanCart('{not an array', lookup), []);
+});
+
+test('the wishlist keeps known products once', () => {
+  const list = cleanWishlist([{ handle: 'cup' }, { handle: 'cup' }, { handle: 'gone' }], lookup);
+  assert.deepEqual(list.map((item) => item.handle), ['cup']);
+});
+
+test('HTML entities from the Shopify export are decoded', () => {
+  assert.equal(decodeEntities('Hot &amp; Cold'), 'Hot & Cold');
+  assert.equal(decodeEntities('A &amp;amp; B'), 'A & B');
+  assert.equal(decodeEntities('5&quot; &#215; 3&#x2033;'), '5" × 3″');
+  assert.equal(decodeEntities('no entities'), 'no entities');
+  assert.equal(decodeEntities('&unknown; stays'), '&unknown; stays');
+});
+
+test('no product title still contains an HTML entity after decoding', () => {
+  const products = JSON.parse(readFileSync(new URL('../src/data/products.json', import.meta.url), 'utf8'));
+  const left = products.map((product) => decodeEntities(product.title)).filter((title) => /&(#\d+|#x[0-9a-f]+|[a-z]+);/i.test(title));
+  assert.deepEqual(left, []);
+});
+
+test('UAE phone numbers', () => {
+  for (const ok of ['0501234567', '050 123 4567', '+971 50 123 4567', '00971501234567', '+971-6-564-2072', '065642072', '(04) 123 4567']) assert.ok(isUaePhone(ok), ok);
+  for (const bad of ['abc', '1', '+971', '050123', '+44 20 7946 0958', '0591234567', '0501234567890']) assert.ok(!isUaePhone(bad), bad);
+});
+
+test('email addresses', () => {
+  for (const ok of ['a@b.co', 'name.surname@company.ae', 'x+tag@mail.example.com']) assert.ok(isEmail(ok), ok);
+  for (const bad of ['not-an-email', 'a@b', 'a@b.', '@b.com', 'a b@c.com', '']) assert.ok(!isEmail(bad), bad);
+});
+
+test('checkout rules reject blank and whitespace-only fields', () => {
+  const errors = validate({ name: '   ', email: 'a@b', phone: 'abc', address: '    ' }, { name: rules.name, email: rules.email, phone: rules.phone, address: rules.address });
+  assert.deepEqual(Object.keys(errors).sort(), ['address', 'email', 'name', 'phone']);
+  assert.deepEqual(validate({ name: 'Sara', email: 'sara@cafe.ae', phone: '050 123 4567', address: 'Street 12, Al Nahda' }, { name: rules.name, email: rules.email, phone: rules.phone, address: rules.address }), {});
+});

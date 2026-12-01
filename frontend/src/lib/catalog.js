@@ -121,6 +121,23 @@ export const bestSellers = () =>
     ? fromHandles(bestSellerHandles)
     : pickAcross(['paper-products', 'aluminium-products', 'plastic-products', 'eco-friendly-products'], 10, 3);
 
+// When a product's photos were uploaded to the store (the "v" timestamp Shopify adds
+// to every file URL). It is the closest thing the catalogue has to a "date added".
+const uploadedAt = (product) =>
+  Math.max(0, ...(product.images ?? [product.image]).map((url) => Number(/[?&]v=(\d+)/.exec(url ?? '')?.[1] ?? 0)));
+
+/** Most recently added products, newest first. */
+export const newArrivals = (count = 8) => [...products].sort((a, b) => uploadedAt(b) - uploadedAt(a)).slice(0, count);
+
+export const hasBestSellerData = bestSellerHandles.length > 0;
+
+/** One specific photo of a product, for hand-picked compositions such as the hero. */
+export function productPhoto(handle, index = 0, width = 600) {
+  const product = getProduct(handle);
+  const src = product?.images?.[index] ?? product?.image;
+  return src ? imageUrl(src, width) : '';
+}
+
 /** Genuine reductions first; otherwise the lowest priced everyday items. */
 export function specialOffers(count = 4) {
   const reduced = products.filter((product) => discountPercent(product) > 0);

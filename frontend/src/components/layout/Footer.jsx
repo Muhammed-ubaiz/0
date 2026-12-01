@@ -1,27 +1,105 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { Banknote, Building2, Check, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { contact, social, whatsappLink } from '../../data/site';
+import { api } from '../../lib/api';
 import { categoriesBySize } from '../../lib/catalog';
+import { isEmail } from '../../lib/validation';
+import SocialIcon from '../ui/SocialIcon';
 
-const COMPANY = [
-  { label: 'About us', to: '/about' },
-  { label: 'Contact', to: '/contact' },
+const SUPPORT = [
+  { label: 'Contact us', to: '/contact' },
   { label: 'Wholesale enquiry', to: '/contact?type=wholesale' },
-];
-
-const CUSTOMER = [
-  { label: 'Shop all', to: '/shop' },
-  { label: 'My account', to: '/login' },
+  { label: 'My account', to: '/account' },
   { label: 'Wishlist', to: '/wishlist' },
   { label: 'Cart', to: '/cart' },
+  { label: 'About Ideal Pack', to: '/about' },
+];
+
+const LEGAL = [
+  { label: 'Privacy Policy', to: '/privacy-policy' },
+  { label: 'Terms and Conditions', to: '/terms' },
+  { label: 'Return & Refund Policy', to: '/refund-policy' },
+];
+
+// Only the payment methods the store accepts today.
+const PAYMENTS = [
+  { label: 'Cash on delivery', icon: Banknote },
+  { label: 'Bank transfer', icon: Building2 },
 ];
 
 function Column({ title, children }) {
   return (
     <div>
-      <h3 className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-white/70">{title}</h3>
+      <h2 className="text-[12px] font-bold uppercase tracking-[0.12em] text-white/60">{title}</h2>
       <ul className="mt-4 space-y-2.5 text-[14px]">{children}</ul>
     </div>
+  );
+}
+
+function NewsletterSignup() {
+  const [email, setEmail] = useState('');
+  const [state, setState] = useState('idle');
+  const [error, setError] = useState('');
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!isEmail(email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    setError('');
+    setState('sending');
+    try {
+      await api('/api/inquiries', { method: 'POST', body: { type: 'newsletter', email: email.trim() } });
+      setState('done');
+    } catch {
+      setState('error');
+    }
+  };
+
+  if (state === 'done') {
+    return (
+      <p role="status" className="flex items-center gap-2 text-[15px] font-semibold text-white">
+        <Check size={18} aria-hidden="true" /> Thanks, you’re on the list.
+      </p>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="w-full max-w-md">
+      <div className="flex gap-2">
+        <label htmlFor="footer-newsletter" className="sr-only">Email address</label>
+        <input
+          id="footer-newsletter"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={email}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setError('');
+          }}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || state === 'error' ? 'footer-newsletter-message' : undefined}
+          placeholder="you@business.ae"
+          className="h-12 min-w-0 flex-1 rounded-md border border-white/20 bg-white/5 px-4 text-[15px] text-white outline-none transition-colors placeholder:text-white/50 focus:border-white"
+        />
+        <button type="submit" disabled={state === 'sending'} className="h-12 shrink-0 rounded-md bg-white px-5 text-[14px] font-bold text-navy transition-colors hover:bg-mist disabled:opacity-60">
+          {state === 'sending' ? 'Joining…' : 'Subscribe'}
+        </button>
+      </div>
+      {(error || state === 'error') && (
+        <p id="footer-newsletter-message" role="alert" className="mt-2 text-[13.5px] text-white/85">
+          {error || (
+            <>
+              We couldn’t sign you up online. Email{' '}
+              <a href={`mailto:${contact.email}?subject=Newsletter`} className="font-semibold underline">{contact.email}</a> and we’ll add you.
+            </>
+          )}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -30,40 +108,61 @@ export default function Footer() {
 
   return (
     <footer className="on-dark bg-navy text-white">
-      <div className="shell grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr] lg:py-16">
+      <div className="border-b border-white/10">
+        <div className="shell flex flex-col gap-6 py-10 lg:flex-row lg:items-center lg:justify-between lg:py-12">
+          <div className="max-w-xl">
+            <h2 className="text-[24px] font-extrabold leading-tight tracking-[-0.02em] text-white sm:text-[28px]">New ranges and price updates, first.</h2>
+            <p className="mt-2 text-[15px] text-white/75">One short email when we add new packaging or change prices. Unsubscribe any time.</p>
+          </div>
+          <NewsletterSignup />
+        </div>
+      </div>
+
+      <div className="shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr] lg:py-14">
         <div>
           <span className="inline-block rounded-md bg-white px-3 py-2">
-            <img src="/logo-original.png" alt="Ideal Pack" className="h-9 w-auto" />
+            <img src="/logo-original.png" width="303" height="72" alt="Ideal Pack" className="h-9 w-auto" loading="lazy" />
           </span>
-          <p className="mt-5 max-w-xs text-[14.5px] leading-relaxed text-white/80">
-            Food packaging, foil, paper and cleaning supplies for kitchens and homes across the UAE, from our base in Sharjah.
+          <p className="mt-5 max-w-xs text-[14.5px] leading-relaxed text-white/75">
+            Food packaging, foil, paper, cleaning and storage supplies for businesses and homes across the UAE, from our base in Sharjah.
           </p>
-          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[14px] font-semibold">
+          <ul className="mt-5 flex gap-2" aria-label="Social media">
             {social.map((item) => (
-              <a key={item.label} href={item.href} target="_blank" rel="noreferrer" className="text-white/80 hover:text-white link-underline">
-                {item.label}
-              </a>
+              <li key={item.label}>
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Ideal Pack on ${item.label}`}
+                  className="grid size-10 place-items-center rounded-md border border-white/15 text-white/85 transition-colors hover:border-white hover:bg-white hover:text-navy"
+                >
+                  <SocialIcon name={item.label} />
+                </a>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
 
-        <Column title="Top categories">
-          {categoriesBySize.slice(0, 6).map((category) => (
+        <Column title="Categories">
+          {categoriesBySize.slice(0, 7).map((category) => (
             <li key={category.handle}>
               <Link to={`/category/${category.handle}`} className="text-white/80 hover:text-white link-underline">{category.name}</Link>
             </li>
           ))}
+          <li>
+            <Link to="/categories" className="font-semibold text-white hover:underline">All categories</Link>
+          </li>
         </Column>
 
-        <Column title="Store">
-          {[...CUSTOMER, ...COMPANY].map((item) => (
-            <li key={item.label}>
+        <Column title="Customer support">
+          {SUPPORT.map((item) => (
+            <li key={item.to}>
               <Link to={item.to} className="text-white/80 hover:text-white link-underline">{item.label}</Link>
             </li>
           ))}
         </Column>
 
-        <Column title="Get in touch">
+        <Column title="Contact">
           <li>
             <a href={contact.phoneHref} className={contactRow}><Phone size={16} className="mt-0.5 shrink-0" aria-hidden="true" /><span className="link-underline">{contact.phone}</span></a>
           </li>
@@ -81,10 +180,28 @@ export default function Footer() {
         </Column>
       </div>
 
-      <div className="border-t border-white/15">
-        <div className="shell flex flex-wrap justify-between gap-2 py-5 text-[13px] text-white/70">
-          <p>© {new Date().getFullYear()} Ideal Pack. All rights reserved.</p>
-          <p className="font-mono text-[12px]">Ideas for better packing</p>
+      <div className="border-t border-white/10">
+        <div className="shell flex flex-col gap-4 py-6 text-[13px] text-white/70 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <p>© {new Date().getFullYear()} Ideal Pack. All rights reserved.</p>
+            <nav aria-label="Legal">
+              <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                {LEGAL.map((item) => (
+                  <li key={item.to}>
+                    <Link to={item.to} className="text-white/80 hover:text-white link-underline">{item.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-white/60">We accept</span>
+            {PAYMENTS.map(({ label, icon: Icon }) => (
+              <span key={label} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 text-[12.5px] font-semibold text-white/90">
+                <Icon size={15} aria-hidden="true" /> {label}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
     </footer>

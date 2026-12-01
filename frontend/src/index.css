@@ -5,24 +5,26 @@
    for example border-navy/10. */
 @theme {
   --color-*: initial;
-  --color-navy: #192957;
-  --color-blue: #244a91;
-  --color-red: #ed171f;
+  --color-navy: #08254d; /* dark navy: footer, dark bands, headings */
+  --color-blue: #0054b8; /* primary blue: buttons, links, active states */
+  --color-red: #e51c35; /* accent red: offers and important highlights only (white text 4.6:1) */
   --color-white: #ffffff;
-  --color-mist: #f4f5f7; /* neutral near-white for small fills; large areas are white */
-  --color-ink: #19233a;
+  --color-mist: #f5f8fc; /* light background for alternate sections and tiles */
+  --color-ink: #0f1f38;
   /* WhatsApp brand green: used only for the WhatsApp chat button. */
   --color-whatsapp: #25d366;
   --color-whatsapp-dark: #1da851;
 
   --font-*: initial;
-  --font-display: "Schibsted Grotesk", "Instrument Sans", system-ui, sans-serif;
-  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  /* One typeface, Manrope, for the whole site. "font-mono" keeps its role for prices,
+     counts and labels but uses Manrope with tabular figures (see the base layer). */
+  --font-display: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --shadow-card: 0 1px 2px rgb(25 41 87 / 0.05);
-  --shadow-lift: 0 18px 40px -18px rgb(25 41 87 / 0.32);
-  --shadow-panel: 0 24px 60px -20px rgb(25 41 87 / 0.38);
+  --shadow-card: 0 1px 2px rgb(8 37 77 / 0.05);
+  --shadow-lift: 0 18px 40px -18px rgb(8 37 77 / 0.32);
+  --shadow-panel: 0 24px 60px -20px rgb(8 37 77 / 0.38);
 }
 
 @utility shell {
@@ -102,22 +104,22 @@
   }
   .price-range input[type='range']::-webkit-slider-thumb {
     appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: var(--color-white);
+    border: 2px solid var(--color-blue);
+    box-shadow: 0 2px 6px rgb(8 37 77 / 0.25);
+    cursor: grab;
+    pointer-events: auto;
+  }
+  .price-range input[type='range']::-moz-range-thumb {
     width: 20px;
     height: 20px;
     border-radius: 9999px;
     background: var(--color-white);
     border: 2px solid var(--color-blue);
-    box-shadow: 0 2px 6px rgb(25 41 87 / 0.25);
-    cursor: grab;
-    pointer-events: auto;
-  }
-  .price-range input[type='range']::-moz-range-thumb {
-    width: 16px;
-    height: 16px;
-    border-radius: 9999px;
-    background: var(--color-white);
-    border: 2px solid var(--color-blue);
-    box-shadow: 0 2px 6px rgb(25 41 87 / 0.25);
+    box-shadow: 0 2px 6px rgb(8 37 77 / 0.25);
     cursor: grab;
     pointer-events: auto;
   }
@@ -172,6 +174,10 @@
     color: var(--color-navy);
     letter-spacing: -0.02em;
     text-wrap: balance;
+  }
+
+  .font-mono {
+    font-variant-numeric: tabular-nums;
   }
 
   button, select, [role="button"] {

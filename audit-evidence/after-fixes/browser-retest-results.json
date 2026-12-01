@@ -1,0 +1,762 @@
+{
+  "routes": [
+    {
+      "route": "/",
+      "final": "/",
+      "title": "Ideal Pack | Food Packaging Supplies in the UAE",
+      "description": "377 food packaging products, from aluminium containers and foil to kraft bowls, paper cups and black base boxes. Delivered across all 7 emirates from Sharjah.",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/",
+      "ogTitle": "Ideal Pack | Food Packaging Supplies in the UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [
+        "Organization"
+      ],
+      "h1": [
+        "Packaging that works as hard as your kitchen."
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/shop",
+      "final": "/shop",
+      "title": "Shop all packaging | Ideal Pack UAE",
+      "description": "Shop all 377 food packaging products: aluminium containers, foil, black base boxes, kraft bowls, paper cups and more. Search by size and filter by price.",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/shop",
+      "ogTitle": "Shop all packaging | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [
+        "BreadcrumbList"
+      ],
+      "h1": [
+        "Every pack your kitchen needs, in one shop."
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/categories",
+      "final": "/categories",
+      "title": "All packaging categories | Ideal Pack UAE",
+      "description": "Browse all 12 packaging ranges: aluminium, black base, kraft, clear containers, paper products, cups, cleaning tools and more.",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/categories",
+      "ogTitle": "All packaging categories | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [
+        "BreadcrumbList"
+      ],
+      "h1": [
+        "All categories"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/category/kraft-products",
+      "final": "/category/kraft-products",
+      "title": "Kraft Products | Wholesale & retail packaging | Ideal Pack UAE",
+      "description": "Shop 21 kraft products from AED 4.50. Food-grade packaging with delivery across all 7 emirates. Free delivery on orders over AED 200.",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/category/kraft-products",
+      "ogTitle": "Kraft Products | Wholesale & retail packaging | Ideal Pack UAE",
+      "ogImage": "https://cdn.shopify.com/s/files/1/0978/4895/1101/files/p99_a8d6da7b-d0b3-46fd-bec1-ea8e595a594d.png?v=1785323506&width=1200",
+      "jsonLd": [
+        "BreadcrumbList",
+        "ItemList"
+      ],
+      "h1": [
+        "Kraft Products"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "final": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "title": "20 oz Kraft Paper Soup Cups with Lids | Ideal Pack UAE",
+      "description": "20 oz Kraft Paper Soup Cups with Lids, AED 377.06 incl. VAT. 20 oz Kraft Paper Soup Cups with Lids – 500 Pack Wholesale. Premium food-grade packaging solution…",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "ogTitle": "20 oz Kraft Paper Soup Cups with Lids | Ideal Pack UAE",
+      "ogImage": "https://cdn.shopify.com/s/files/1/0978/4895/1101/files/p99_a8d6da7b-d0b3-46fd-bec1-ea8e595a594d.png?v=1785323506&width=1200",
+      "jsonLd": [
+        "Product",
+        "BreadcrumbList"
+      ],
+      "h1": [
+        "20 oz Kraft Paper Soup Cups with Lids – 500 Pack Wholesale"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/product/350ml-plastic-squeeze-bottle-with-precision-nozzle-cap-transparent-measuring-dispenser-for-oil-sauce-ketchup-vinegar-dressing-leakproof-food-grade-kitchen-bottle-for-cooking-storage",
+      "final": "/product/350ml-plastic-squeeze-bottle-with-precision-nozzle-cap-transparent-measuring-dispenser-for-oil-sauce-ketchup-vinegar-dressing-leakproof-food-grade-kitchen-bottle-for-cooking-storage",
+      "title": "350ml Plastic Squeeze Bottle with Precision Nozzle Cap | Ideal Pack UAE",
+      "description": "350ml Plastic Squeeze Bottle with Precision Nozzle Cap, AED 16.00 incl. VAT. 350ml Plastic Squeeze Bottle with Precision Nozzle Cap – Transparent Measuring…",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/product/350ml-plastic-squeeze-bottle-with-precision-nozzle-cap-transparent-measuring-dispenser-for-oil-sauce-ketchup-vinegar-dressing-leakproof-food-grade-kitchen-bottle-for-cooking-storage",
+      "ogTitle": "350ml Plastic Squeeze Bottle with Precision Nozzle Cap | Ideal Pack UAE",
+      "ogImage": "https://cdn.shopify.com/s/files/1/0978/4895/1101/files/WhatsAppImage2026-04-01at11.47.16AM.jpg?v=1775139849&width=1200",
+      "jsonLd": [
+        "Product",
+        "BreadcrumbList"
+      ],
+      "h1": [
+        "350ml Plastic Squeeze Bottle with Precision Nozzle Cap – Tra"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/wishlist",
+      "final": "/wishlist",
+      "title": "Your wishlist | Ideal Pack UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "robots": "noindex, follow",
+      "canonical": "https://idealpack-store.web.app/wishlist",
+      "ogTitle": "Your wishlist | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [],
+      "h1": [
+        "Your wishlist"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/cart",
+      "final": "/cart",
+      "title": "Your cart | Ideal Pack UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "robots": "noindex, follow",
+      "canonical": "https://idealpack-store.web.app/cart",
+      "ogTitle": "Your cart | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [],
+      "h1": [
+        "Your cart"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/login",
+      "final": "/login",
+      "title": "Sign in | Ideal Pack UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "robots": "noindex, follow",
+      "canonical": "https://idealpack-store.web.app/login",
+      "ogTitle": "Sign in | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [],
+      "h1": [
+        "Sign In"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/register",
+      "final": "/register",
+      "title": "Create an account | Ideal Pack UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "robots": "noindex, follow",
+      "canonical": "https://idealpack-store.web.app/register",
+      "ogTitle": "Create an account | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [],
+      "h1": [
+        "Create your account"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/about",
+      "final": "/about",
+      "title": "About us | Ideal Pack UAE",
+      "description": "Ideal Pack supplies 377 food packaging products to restaurants, cafés, caterers and home kitchens across the UAE from our base in Sharjah Industrial Area 12.",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/about",
+      "ogTitle": "About us | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [
+        "Organization"
+      ],
+      "h1": [
+        "We make packing simple for UAE kitchens."
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/contact",
+      "final": "/contact",
+      "title": "Contact us | Ideal Pack UAE",
+      "description": "Call +971 6 564 2072, WhatsApp +971 54 991 0027 or send us a message. Ideal Pack, Sharjah Industrial Area 12, delivering packaging across the UAE.",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/contact",
+      "ogTitle": "Contact us | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [
+        "BreadcrumbList"
+      ],
+      "h1": [
+        "Let’s talk packaging."
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/contact?type=wholesale",
+      "final": "/contact?type=wholesale",
+      "title": "Wholesale packaging enquiry | Ideal Pack UAE",
+      "description": "Ask Ideal Pack for carton and wholesale pricing on food containers, foil, cups and bags for your restaurant, café or catering business in the UAE.",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/contact?type=wholesale",
+      "ogTitle": "Wholesale packaging enquiry | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [
+        "BreadcrumbList"
+      ],
+      "h1": [
+        "Let’s talk carton pricing."
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/privacy-policy",
+      "final": "/privacy-policy",
+      "title": "Privacy Policy | Ideal Pack UAE",
+      "description": "How Ideal Pack collects, uses and protects the personal information you share when you order or contact us.",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/privacy-policy",
+      "ogTitle": "Privacy Policy | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [
+        "BreadcrumbList"
+      ],
+      "h1": [
+        "Privacy Policy"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/terms",
+      "final": "/terms",
+      "title": "Terms and Conditions | Ideal Pack UAE",
+      "description": "The terms that apply when you buy packaging from the Ideal Pack online store.",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/terms",
+      "ogTitle": "Terms and Conditions | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [
+        "BreadcrumbList"
+      ],
+      "h1": [
+        "Terms and Conditions"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/refund-policy",
+      "final": "/refund-policy",
+      "title": "Return & Refund Policy | Ideal Pack UAE",
+      "description": "What to do if your Ideal Pack order arrives damaged, incomplete or incorrect, and how refunds work.",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/refund-policy",
+      "ogTitle": "Return & Refund Policy | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [
+        "BreadcrumbList"
+      ],
+      "h1": [
+        "Return & Refund Policy"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/admin",
+      "final": "/login",
+      "title": "Sign in | Ideal Pack UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "robots": "noindex, follow",
+      "canonical": "https://idealpack-store.web.app/login",
+      "ogTitle": "Sign in | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [],
+      "h1": [
+        "Sign In"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/no-such-page",
+      "final": "/no-such-page",
+      "title": "Page not found | Ideal Pack UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "robots": "noindex, follow",
+      "canonical": "https://idealpack-store.web.app/no-such-page",
+      "ogTitle": "Page not found | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [],
+      "h1": [
+        "Page not found"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/product/no-such-product",
+      "final": "/product/no-such-product",
+      "title": "Product not found | Ideal Pack UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "robots": "noindex, follow",
+      "canonical": "https://idealpack-store.web.app/product/no-such-product",
+      "ogTitle": "Product not found | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [],
+      "h1": [
+        "Product not found"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/category/no-such-category",
+      "final": "/category/no-such-category",
+      "title": "Category not found | Ideal Pack UAE",
+      "description": "Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah.",
+      "robots": "noindex, follow",
+      "canonical": "https://idealpack-store.web.app/category/no-such-category",
+      "ogTitle": "Category not found | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [],
+      "h1": [
+        "Category not found"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/products",
+      "final": "/shop",
+      "title": "Shop all packaging | Ideal Pack UAE",
+      "description": "Shop all 377 food packaging products: aluminium containers, foil, black base boxes, kraft bowls, paper cups and more. Search by size and filter by price.",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/shop",
+      "ogTitle": "Shop all packaging | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [
+        "BreadcrumbList"
+      ],
+      "h1": [
+        "Every pack your kitchen needs, in one shop."
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/products/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "final": "/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "title": "20 oz Kraft Paper Soup Cups with Lids | Ideal Pack UAE",
+      "description": "20 oz Kraft Paper Soup Cups with Lids, AED 377.06 incl. VAT. 20 oz Kraft Paper Soup Cups with Lids – 500 Pack Wholesale. Premium food-grade packaging solution…",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+      "ogTitle": "20 oz Kraft Paper Soup Cups with Lids | Ideal Pack UAE",
+      "ogImage": "https://cdn.shopify.com/s/files/1/0978/4895/1101/files/p99_a8d6da7b-d0b3-46fd-bec1-ea8e595a594d.png?v=1785323506&width=1200",
+      "jsonLd": [
+        "Product",
+        "BreadcrumbList"
+      ],
+      "h1": [
+        "20 oz Kraft Paper Soup Cups with Lids – 500 Pack Wholesale"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/collections/all",
+      "final": "/shop",
+      "title": "Shop all packaging | Ideal Pack UAE",
+      "description": "Shop all 377 food packaging products: aluminium containers, foil, black base boxes, kraft bowls, paper cups and more. Search by size and filter by price.",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/shop",
+      "ogTitle": "Shop all packaging | Ideal Pack UAE",
+      "ogImage": "https://idealpack-store.web.app/logo.png",
+      "jsonLd": [
+        "BreadcrumbList"
+      ],
+      "h1": [
+        "Every pack your kitchen needs, in one shop."
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    },
+    {
+      "route": "/collections/kraft-products",
+      "final": "/category/kraft-products",
+      "title": "Kraft Products | Wholesale & retail packaging | Ideal Pack UAE",
+      "description": "Shop 21 kraft products from AED 4.50. Food-grade packaging with delivery across all 7 emirates. Free delivery on orders over AED 200.",
+      "robots": null,
+      "canonical": "https://idealpack-store.web.app/category/kraft-products",
+      "ogTitle": "Kraft Products | Wholesale & retail packaging | Ideal Pack UAE",
+      "ogImage": "https://cdn.shopify.com/s/files/1/0978/4895/1101/files/p99_a8d6da7b-d0b3-46fd-bec1-ea8e595a594d.png?v=1785323506&width=1200",
+      "jsonLd": [
+        "BreadcrumbList",
+        "ItemList"
+      ],
+      "h1": [
+        "Kraft Products"
+      ],
+      "headingSkips": 0,
+      "broken": 0,
+      "overflowX": 0,
+      "rawEntities": 0,
+      "skipLink": true,
+      "console": [],
+      "failed": [],
+      "badStatus": []
+    }
+  ],
+  "links": {
+    "count": 16,
+    "broken": [],
+    "legal": [
+      "/privacy-policy",
+      "/terms",
+      "/refund-policy"
+    ]
+  },
+  "searchFilters": {
+    "valid": {
+      "count": "22 products for “paper cup”",
+      "injected": false
+    },
+    "partial": {
+      "count": "42 products for “alum”",
+      "injected": false
+    },
+    "units": {
+      "count": "7 products for “500ml”",
+      "injected": false
+    },
+    "none": {
+      "count": "0 products for “zzqqxx”",
+      "injected": false
+    },
+    "xss": {
+      "count": "0 products for “<img src=x onerror=alert(1)>”",
+      "injected": false
+    },
+    "ampersand": {
+      "count": "3 products for “hot & cold”",
+      "injected": false
+    },
+    "reversedRange": "284 products",
+    "reversedRangeExpected": 284,
+    "negativeMin": "58 products",
+    "negativeMinExpected": 58,
+    "unknownCategory": "377 products",
+    "combined": {
+      "url": "?category=kraft-products&min=5&max=20",
+      "count": "14 products",
+      "expected": 14
+    },
+    "typedNegative": "?category=kraft-products&min=7&max=20",
+    "price-asc": true,
+    "price-desc": true,
+    "title-asc": true
+  },
+  "cartWishlist": {
+    "wishAdd": "Remove from wishlist",
+    "wishPersist": 1,
+    "cardAdd": {
+      "drawer": "Shopping cart",
+      "focusInside": true,
+      "focused": "Close cart"
+    },
+    "tabStaysInDrawer": true,
+    "escCloses": true,
+    "focusReturned": "BODY",
+    "bodyScrollRestored": "",
+    "afterPdp": {
+      "cart": [
+        [
+          "1-5-litre-skippar-plastic-storage-contai",
+          1,
+          16
+        ],
+        [
+          "20-oz-kraft-paper-soup-cups-with-lids-50",
+          2,
+          377.06
+        ]
+      ],
+      "wish": [
+        "1-5-litre-skippar-plastic-storage-contai"
+      ]
+    },
+    "afterInc": [
+      2,
+      2
+    ],
+    "afterDec": [
+      1,
+      2
+    ],
+    "summary": "Subtotal | AED 770.12 | UAE delivery | Free | Total | AED 770.12 |  | Includes 5% VAT of AED 36.67 |  | Proceed to checkout | Continue shopping",
+    "afterReload": 2,
+    "tampered": {
+      "storage": {
+        "cart": [
+          [
+            "20-oz-kraft-paper-soup-cups-with-lids-50",
+            999,
+            377.06
+          ]
+        ],
+        "wish": [
+          "1-5-litre-skippar-plastic-storage-contai"
+        ]
+      },
+      "summary": "Subtotal | AED 376,682.94 | UAE delivery | Free | Total | AED 376,682.94 |  | Includes 5% VAT of AED 17,937.28 |  | Proceed to checkout | Continue s",
+      "plusDisabledAtMax": true
+    }
+  },
+  "checkoutProdBuild": {
+    "emptySubmit": {
+      "errors": [
+        "firstName",
+        "email",
+        "phone",
+        "address"
+      ],
+      "focused": "firstName",
+      "requests": 0
+    },
+    "badValues": {
+      "messages": [
+        "firstName: Please enter your name.",
+        "email: Please enter a valid email address, like name@company.com.",
+        "phone: Please enter a UAE phone number, like 050 123 4567 or +971 50 123 4567.",
+        "address: Please enter your street address."
+      ],
+      "requests": 0
+    },
+    "noApiFallback": {
+      "requests": 0,
+      "alert": "We couldn’t place your order online, and you have not been charged. |  | Send the same order to us on WhatsApp and our team will confirm it with you. |  | Send order on WhatsApp",
+      "whatsappMessage": "Hello Ideal Pack, I would like to place this order:\n\n• 1 × 20 oz Kraft Paper Soup Cups with Lids – 500 Pack Wholesale (AED 377.06)\n\nTotal: AED 377.06 (incl. delivery and VAT)\nPayment: Cash on delivery\n\nName: Audit Test\nPhone: 050 123 4567\nEmail: audit@example.com\nAddress: Test street 1, Al Nahda, Dubai",
+      "cartKept": 1
+    },
+    "legalLinks": [
+      "/terms",
+      "/refund-policy"
+    ],
+    "vatLine": "Includes 5% VAT of AED 17.96"
+  },
+  "contactProdBuild": {
+    "emptyErrors": [
+      "name",
+      "email",
+      "phone",
+      "message"
+    ],
+    "badPhone": [
+      "phone"
+    ],
+    "fallback": {
+      "text": "We couldn’t send your message online. |  | Send the same message on WhatsApp and our team will reply there. |  | Send on WhatsApp",
+      "whatsapp": true
+    }
+  },
+  "mobileA11y": {
+    "menuOpen": {
+      "open": true,
+      "focusInside": true
+    },
+    "menuEscCloses": true,
+    "focusBackOnMenuButton": "Open menu",
+    "filterSheet": {
+      "open": true,
+      "focusInside": true
+    },
+    "filterEscCloses": true,
+    "maxOverflowByWidth": {
+      "320": 0,
+      "375": 0,
+      "390": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0,
+      "1280": 0,
+      "1440": 0,
+      "1920": 0
+    },
+    "firstTab": {
+      "text": "Skip to content",
+      "visible": true
+    }
+  },
+  "quickViewDialog": {
+    "open": true,
+    "focusInside": true,
+    "title": "Quick view: 1800 ml Golden Aluminium Rectangular Food Container with L",
+    "escCloses": true
+  },
+  "e2eCheckout": {
+    "summaryShown": "Order summary | Subtotal | AED 754.12 | UAE delivery | Free | Total | AED 754.12 |  | Includes 5% VAT of AED 35.91 |  | 2 × 20 oz Kraft Paper Soup Cups with Lids – 500 Pack ",
+    "postsSent": 1,
+    "requestBody": "{\"items\":[{\"handle\":\"20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale\",\"quantity\":2}],\"customer\":{\"name\":\"Audit Test\",\"email\":\"audit@example.com\",\"phone\":\"050 123 4567\"},\"shippingAddress\":{\"emirate\":\"Dubai\",\"city\":\"Dubai\",\"address\":\"Test street 1\",\"buildingVilla\":\"\"},\"paymentMethod\":\"cash_on_delivery\",\"expectedTotal\":754.12,\"notes\":\"\"}",
+    "confirmation": "Thank you for your order |  | We’ve received it and will contact you at 050 123 4567 to arrange delivery. |  | Order number | IP-261126-EBFABCF6B7 | Total | AED 754.12 | Confirm on WhatsApp | Continue shopping",
+    "cartCleared": true
+  }
+}

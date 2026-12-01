@@ -1,0 +1,24 @@
+{
+  "url": "https://idealpack-store.web.app/product/20-oz-kraft-paper-soup-cups-with-lids-500-pack-wholesale",
+  "fetchTime": "2026-11-25T06:32:52.623Z",
+  "formFactor": "mobile",
+  "scores": {
+    "performance": 88,
+    "accessibility": 96,
+    "best-practices": 100,
+    "seo": 92
+  },
+  "metrics": {
+    "first-contentful-paint": "2.4 s",
+    "largest-contentful-paint": "3.4 s",
+    "total-blocking-time": "90 ms",
+    "cumulative-layout-shift": "0",
+    "speed-index": "2.4 s",
+    "interactive": "3.6 s",
+    "unused-javascript": "Est savings of 62 KiB",
+    "render-blocking-resources": "Est savings of 600 ms",
+    "uses-responsive-images": "Est savings of 33 KiB",
+    "uses-long-cache-ttl": "3 resources found",
+    "total-byte-weight": "Total size was 388 KiB"
+  }
+}

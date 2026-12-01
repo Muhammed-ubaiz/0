@@ -2,12 +2,13 @@ import { useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Lock, Minus, Plus, ShoppingBag, Truck, X } from 'lucide-react';
-import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/auth';
+import { useCart } from '../../context/cart';
+import { isWholesale } from '../../lib/wholesale';
 import { formatAED, getProduct, inCategory } from '../../lib/catalog';
+import { useDialog } from '../../lib/useDialog';
 import ProductThumb from '../product/ProductThumb';
 import Button from '../ui/Button';
-
-const SHIPPING_FEE = 15;
 
 function DeliveryProgress() {
   const { subtotal, freeShippingThreshold, amountToFreeShipping } = useCart();
@@ -42,7 +43,7 @@ function DeliveryProgress() {
 }
 
 function CartLine({ item }) {
-  const { updateQuantity, removeFromCart } = useCart();
+  const { updateQuantity, removeFromCart, maxQuantity } = useCart();
   const stepper = 'grid size-8 place-items-center text-navy transition-colors hover:bg-mist disabled:opacity-35';
 
   return (
@@ -57,18 +58,18 @@ function CartLine({ item }) {
           </Link>
           <span className="shrink-0 font-display text-[15px] font-bold text-navy">{formatAED(item.price * item.quantity)}</span>
         </div>
-        <p className="mt-0.5 text-[12.5px] text-ink/60">{formatAED(item.price)} each</p>
+        <p className="mt-0.5 text-[12.5px] text-ink/70">{formatAED(item.price)} each</p>
         <div className="mt-auto flex items-center justify-between pt-2.5">
           <div className="inline-flex items-center overflow-hidden rounded-full border border-navy/15 bg-white">
             <button type="button" className={stepper} onClick={() => updateQuantity(item.handle, -1)} disabled={item.quantity <= 1} aria-label={`Decrease ${item.title}`}>
               <Minus size={14} />
             </button>
             <span className="min-w-7 text-center text-[13.5px] font-semibold text-navy" aria-live="polite">{item.quantity}</span>
-            <button type="button" className={stepper} onClick={() => updateQuantity(item.handle, 1)} aria-label={`Increase ${item.title}`}>
+            <button type="button" className={stepper} onClick={() => updateQuantity(item.handle, 1)} disabled={item.quantity >= maxQuantity} aria-label={`Increase ${item.title}`}>
               <Plus size={14} />
             </button>
           </div>
-          <button type="button" onClick={() => removeFromCart(item.handle)} className="text-[12.5px] font-medium text-ink/55 underline-offset-2 hover:text-navy hover:underline">
+          <button type="button" onClick={() => removeFromCart(item.handle)} className="text-[12.5px] font-medium text-ink/70 underline-offset-2 hover:text-navy hover:underline">
             Remove
           </button>
         </div>
@@ -79,12 +80,15 @@ function CartLine({ item }) {
 
 function Suggestions() {
   const { cart, addToCart } = useCart();
+  const { canBuyWholesale } = useAuth();
   const items = useMemo(() => {
     const last = getProduct(cart[cart.length - 1]?.handle);
     if (!last) return [];
     const inCart = new Set(cart.map((item) => item.handle));
-    return inCategory(last.category).filter((product) => !inCart.has(product.handle)).slice(0, 3);
-  }, [cart]);
+    return inCategory(last.category)
+      .filter((product) => !inCart.has(product.handle) && (canBuyWholesale || !isWholesale(product)))
+      .slice(0, 3);
+  }, [cart, canBuyWholesale]);
 
   if (!items.length) return null;
 
@@ -110,21 +114,15 @@ function Suggestions() {
 }
 
 export default function CartDrawer() {
-  const { cart, isCartOpen, setIsCartOpen, subtotal, totalItems, freeShippingThreshold } = useCart();
+  const { cart, isCartOpen, setIsCartOpen, subtotal, totalItems, shipping, total } = useCart();
   const { pathname } = useLocation();
   const close = () => setIsCartOpen(false);
-  const shipping = subtotal >= freeShippingThreshold ? 0 : SHIPPING_FEE;
 
   useEffect(() => {
     setIsCartOpen(false);
   }, [pathname, setIsCartOpen]);
 
-  useEffect(() => {
-    if (!isCartOpen) return undefined;
-    const onKey = (event) => event.key === 'Escape' && setIsCartOpen(false);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isCartOpen, setIsCartOpen]);
+  const panel = useDialog(close, isCartOpen);
 
   return (
     <AnimatePresence>
@@ -132,6 +130,7 @@ export default function CartDrawer() {
         <>
           <motion.div className="fixed inset-0 z-50 bg-navy/45 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close} />
           <motion.aside
+            ref={panel}
             role="dialog"
             aria-modal="true"
             aria-label="Shopping cart"
@@ -185,8 +184,8 @@ export default function CartDrawer() {
                       <dd className="font-semibold text-navy">{shipping ? formatAED(shipping) : 'Free'}</dd>
                     </div>
                     <div className="flex items-baseline justify-between border-t border-dashed border-navy/15 pt-2.5">
-                      <dt className="font-semibold text-navy">Total <span className="text-[12px] font-normal text-ink/55">VAT included</span></dt>
-                      <dd className="font-display text-[22px] font-bold text-navy">{formatAED(subtotal + shipping)}</dd>
+                      <dt className="font-semibold text-navy">Total <span className="text-[12px] font-normal text-ink/70">VAT included</span></dt>
+                      <dd className="font-display text-[22px] font-bold text-navy">{formatAED(total)}</dd>
                     </div>
                   </dl>
                   <Button to="/checkout" variant="red" size="lg" className="group mt-4 w-full rounded-xl">

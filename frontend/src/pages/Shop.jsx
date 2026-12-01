@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import CatalogView from '../components/catalog/CatalogView';
-import { CategoryStrip } from '../components/home/Hero';
-import Newsletter from '../components/home/Newsletter';
+import CategoryStrip from '../components/shop/CategoryStrip';
 import ShopBenefits from '../components/shop/ShopBenefits';
-import ShopCategories from '../components/shop/ShopCategories';
 import ShopFeatured from '../components/shop/ShopFeatured';
 import ShopHero from '../components/shop/ShopHero';
 import ShopPromo from '../components/shop/ShopPromo';
 import { Breadcrumbs } from '../components/ui/PageIntro';
 import { Eyebrow } from '../components/ui/SectionHeading';
+import Seo from '../components/ui/Seo';
 import { products } from '../lib/catalog';
+import { breadcrumbLd } from '../lib/seo';
 
 export default function Shop() {
   const [params, setParams] = useSearchParams();
@@ -45,12 +45,18 @@ export default function Shop() {
 
   return (
     <>
+      <Seo
+        title="Shop all packaging"
+        path="/shop"
+        noindex={Boolean(q)}
+        description={`Shop all ${products.length} food packaging products: aluminium containers, foil, black base boxes, kraft bowls, paper cups and more. Search by size and filter by price.`}
+        jsonLd={breadcrumbLd([{ label: 'Home', to: '/' }, { label: 'Shop', to: '/shop' }])}
+      />
       <div className="shell-wide pt-6">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Shop' }]} />
       </div>
       <ShopHero onShop={() => scrollToList()} />
       <CategoryStrip />
-      <ShopCategories />
       <ShopFeatured />
       <ShopPromo onShop={shopWith} />
 
@@ -68,7 +74,6 @@ export default function Shop() {
       </section>
 
       <ShopBenefits />
-      <Newsletter variant="feature" />
     </>
   );
 }

@@ -1,29 +1,33 @@
 rules_version = '2';
+
+// The website reads its catalogue from the build, and orders and enquiries are
+// written by the backend with the Admin SDK, which bypasses these rules.
+// Browsers therefore need no direct access to customer data at all.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Products and Categories are readable by anyone
+    // Public catalogue data (read-only).
     match /products/{productId} {
       allow read: if true;
-      allow write: if false; // Admin only via Admin SDK
+      allow write: if false;
     }
-    
+
     match /categories/{categoryId} {
       allow read: if true;
-      allow write: if false; // Admin only via Admin SDK
+      allow write: if false;
     }
-    
-    // Customers can place orders
+
+    // Orders and enquiries contain personal data: backend only.
     match /orders/{orderId} {
-      allow create: if true;
-      allow read: if true;
-      allow update, delete: if false;
+      allow read, write: if false;
     }
-    
-    // Inquiries (Contact, Customization, Wholesale)
+
     match /inquiries/{inquiryId} {
-      allow create: if true;
-      allow read: if false;
-      allow update, delete: if false;
+      allow read, write: if false;
+    }
+
+    // Anything not listed above is closed.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

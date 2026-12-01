@@ -25,7 +25,7 @@ export default function ShopHero({ onShop }) {
   return (
     <section className="relative overflow-hidden bg-white lg:flex lg:min-h-[calc(100svh-210px)] lg:items-center">
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(25_41_87/0.09)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,#000_30%,transparent_75%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(8_37_77/0.09)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,#000_30%,transparent_75%)]"
         aria-hidden="true"
       />
 
@@ -37,14 +37,14 @@ export default function ShopHero({ onShop }) {
           Free UAE delivery on orders over AED 200
         </motion.p>
 
-        <motion.h1 {...enter(0.06)} className="mx-auto mt-5 max-w-4xl text-[40px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-[54px] lg:text-[64px]">
+        <h1 className="mx-auto mt-5 max-w-4xl text-[40px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-[54px] lg:text-[64px]">
           Every pack your kitchen needs, in{' '}
           <span className="relative inline-block text-blue">
             one shop
             <span className="absolute -bottom-1 left-0 h-[5px] w-full rounded-full bg-red sm:-bottom-2 sm:h-[6px]" aria-hidden="true" />
           </span>
           .
-        </motion.h1>
+        </h1>
 
         <motion.p {...enter(0.12)} className="mx-auto mt-4 max-w-2xl text-[16.5px] leading-relaxed text-ink/70 sm:text-[17px]">
           {products.length} products across {categories.length} categories, from {formatAED(LOWEST_PRICE)} a pack. Search by name, size or material.
@@ -74,7 +74,7 @@ export default function ShopHero({ onShop }) {
         </motion.form>
 
         <motion.div {...enter(0.22)} className="mt-3 flex flex-wrap items-center justify-center gap-2 text-[13.5px]">
-          <span className="text-ink/55">Popular:</span>
+          <span className="text-ink/70">Popular:</span>
           {POPULAR.map((term) => (
             <button key={term} type="button" onClick={() => go(term)} className="rounded-full px-2.5 py-1 font-medium text-navy underline-offset-4 transition-colors hover:bg-navy/5 hover:underline">
               {term}

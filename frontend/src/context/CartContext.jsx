@@ -1,156 +1,115 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getProduct } from '../lib/catalog';
+import { isWholesale } from '../lib/wholesale';
+import { useAuth } from './auth';
+import { FREE_DELIVERY_FROM, MAX_QUANTITY, cartLine, cleanCart, cleanQuantity, cleanWishlist, totalsFor } from '../lib/pricing';
+import { CartContext, WishlistContext } from './cart';
 
-const CartContext = createContext();
-const WishlistContext = createContext();
+const CART_KEY = 'idealpack_cart';
+const WISHLIST_KEY = 'idealpack_wishlist';
 
-export const CartProvider = ({ children }) => {
-  // Cart state persisted to localStorage
-  const [cart, setCart] = useState(() => {
-    try {
-      const saved = localStorage.getItem('idealpack_cart');
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
+// Saved data is rebuilt from the catalogue, so edited or stale storage can't set prices.
+function load(key, clean) {
+  try {
+    return clean(JSON.parse(localStorage.getItem(key) ?? '[]'), getProduct);
+  } catch {
+    return [];
+  }
+}
 
-  // Wishlist state persisted to localStorage
-  const [wishlist, setWishlist] = useState(() => {
-    try {
-      const saved = localStorage.getItem('idealpack_wishlist');
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage can be full or blocked (private mode); the cart still works for this visit.
+  }
+}
 
+export function CartProvider({ children }) {
+  const [cart, setCart] = useState(() => load(CART_KEY, cleanCart));
+  const [wishlist, setWishlist] = useState(() => load(WISHLIST_KEY, cleanWishlist));
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const { canBuyWholesale } = useAuth();
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('idealpack_cart', JSON.stringify(cart));
-    } catch (e) {
-      console.error('Failed to save cart to localStorage', e);
-    }
-  }, [cart]);
+  useEffect(() => save(CART_KEY, cart), [cart]);
+  useEffect(() => save(WISHLIST_KEY, wishlist), [wishlist]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('idealpack_wishlist', JSON.stringify(wishlist));
-    } catch (e) {
-      console.error('Failed to save wishlist to localStorage', e);
-    }
-  }, [wishlist]);
-
-  // Cart operations
-  const addToCart = (product, quantity = 1) => {
-    setCart(prev => {
-      const existing = prev.find(item => item.handle === product.handle);
-      if (existing) {
-        return prev.map(item =>
-          item.handle === product.handle
-            ? { ...item, quantity: item.quantity + quantity }
-            : item
-        );
-      }
-      return [
-        ...prev,
-        {
-          id: product.id || product.handle,
-          handle: product.handle,
-          title: product.title,
-          price: product.price,
-          image: product.image || (product.images && product.images[0]) || '',
-          category: product.category,
-          quantity
-        }
-      ];
+  const addToCart = useCallback((product, quantity = 1) => {
+    const known = getProduct(product?.handle);
+    const amount = cleanQuantity(quantity);
+    if (!known || !amount) return false;
+    // Wholesale packs need a signed-in business account; the server checks this again at checkout.
+    if (isWholesale(known) && !canBuyWholesale) return false;
+    setCart((current) => {
+      const existing = current.find((item) => item.handle === known.handle);
+      if (!existing) return [...current, cartLine(known, amount)];
+      return current.map((item) => (item.handle === known.handle ? { ...item, quantity: Math.min(MAX_QUANTITY, item.quantity + amount) } : item));
     });
     setIsCartOpen(true);
-  };
+    return true;
+  }, [canBuyWholesale]);
 
-  const removeFromCart = (handle) => {
-    setCart(prev => prev.filter(item => item.handle !== handle));
-  };
+  const removeFromCart = useCallback((handle) => {
+    setCart((current) => current.filter((item) => item.handle !== handle));
+  }, []);
 
-  const updateQuantity = (handle, delta) => {
-    setCart(prev =>
-      prev
-        .map(item => {
-          if (item.handle === handle) {
-            const newQty = item.quantity + delta;
-            return newQty > 0 ? { ...item, quantity: newQty } : null;
-          }
-          return item;
-        })
-        .filter(Boolean)
-      );
-  };
+  const updateQuantity = useCallback((handle, delta) => {
+    setCart((current) =>
+      current.flatMap((item) => {
+        if (item.handle !== handle) return [item];
+        const next = item.quantity + delta;
+        return next > 0 ? [{ ...item, quantity: Math.min(MAX_QUANTITY, next) }] : [];
+      }),
+    );
+  }, []);
 
-  const clearCart = () => {
-    setCart([]);
-  };
+  const clearCart = useCallback(() => setCart([]), []);
 
-  // Wishlist operations
-  const toggleWishlist = (product) => {
-    setWishlist(prev => {
-      const exists = prev.some(item => item.handle === product.handle);
-      if (exists) {
-        return prev.filter(item => item.handle !== product.handle);
-      } else {
-        return [
-          ...prev,
-          {
-            handle: product.handle,
-            title: product.title,
-            price: product.price,
-            image: product.image || (product.images && product.images[0]) || '',
-            category: product.category
-          }
-        ];
-      }
-    });
-  };
+  const toggleWishlist = useCallback((product) => {
+    const known = getProduct(product?.handle);
+    if (!known) return;
+    setWishlist((current) =>
+      current.some((item) => item.handle === known.handle)
+        ? current.filter((item) => item.handle !== known.handle)
+        : [...current, ...cleanWishlist([known], getProduct)],
+    );
+  }, []);
 
-  const isInWishlist = (handle) => {
-    return wishlist.some(item => item.handle === handle);
-  };
+  const cartValue = useMemo(() => {
+    const totals = totalsFor(cart);
+    return {
+      cart,
+      addToCart,
+      removeFromCart,
+      updateQuantity,
+      clearCart,
+      isCartOpen,
+      setIsCartOpen,
+      totalItems: totals.items,
+      subtotal: totals.subtotal,
+      shipping: totals.delivery,
+      total: totals.total,
+      freeShippingThreshold: FREE_DELIVERY_FROM,
+      amountToFreeShipping: totals.toFreeDelivery,
+      maxQuantity: MAX_QUANTITY,
+      // True when the cart holds wholesale packs (checkout then needs a business account).
+      hasWholesale: cart.some((item) => isWholesale(item)),
+    };
+  }, [cart, isCartOpen, addToCart, removeFromCart, updateQuantity, clearCart]);
 
-  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const freeShippingThreshold = 200; // AED 200 for free delivery in UAE
-  const amountToFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
+  const wishlistValue = useMemo(
+    () => ({
+      wishlist,
+      toggleWishlist,
+      isInWishlist: (handle) => wishlist.some((item) => item.handle === handle),
+      wishlistCount: wishlist.length,
+    }),
+    [wishlist, toggleWishlist],
+  );
 
   return (
-    <CartContext.Provider
-      value={{
-        cart,
-        addToCart,
-        removeFromCart,
-        updateQuantity,
-        clearCart,
-        isCartOpen,
-        setIsCartOpen,
-        totalItems,
-        subtotal,
-        freeShippingThreshold,
-        amountToFreeShipping
-      }}
-    >
-      <WishlistContext.Provider
-        value={{
-          wishlist,
-          toggleWishlist,
-          isInWishlist,
-          wishlistCount: wishlist.length
-        }}
-      >
-        {children}
-      </WishlistContext.Provider>
+    <CartContext.Provider value={cartValue}>
+      <WishlistContext.Provider value={wishlistValue}>{children}</WishlistContext.Provider>
     </CartContext.Provider>
   );
-};
-
-export const useCart = () => useContext(CartContext);
-export const useWishlist = () => useContext(WishlistContext);
-export { WishlistContext };
+}

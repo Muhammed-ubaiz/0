@@ -1,0 +1,194 @@
+# Ideal Pack Store: Final Audit Report (after fixes)
+
+| | |
+|---|---|
+| **Date** | 26 November 2026 |
+| **Site** | https://idealpack-store.firebaseapp.com (same site as https://idealpack-store.web.app) |
+| **Baseline** | `ECOMMERCE_AUDIT_REPORT.md` (25 Nov 2026), 161 tests on the live site |
+| **What was tested after the fixes** | The new production build, served locally by the Firebase Hosting emulator, plus the dev server against the local backend for end-to-end checkout. **Nothing has been deployed or pushed yet.** |
+| **Test tools** | Headless Chrome over the DevTools Protocol (Playwright-style scripted flows), Lighthouse 12.6.1, Node's built-in test runner, `curl`, ESLint, the Vite production build, `npm audit` |
+
+## Production readiness: **Ready to deploy as a storefront with WhatsApp ordering. Not yet ready for online ordering.**
+
+All code-level issues from the audit that could be fixed without business decisions or paid services are fixed and verified. The site can go live once you approve, but:
+
+- **Online orders still need the backend deployed.** The order API (`backend/`) is not hosted anywhere. The new production build no longer calls `localhost`. When the API is unavailable, checkout and the contact form offer **"Send order on WhatsApp"** with the full order filled in, so customers can still buy. Real online orders need the backend on Cloud Run or Cloud Functions (Firebase Blaze plan) and `VITE_API_URL` set.
+- **The legal pages are drafts.** They are written from how the store works today, but you must confirm the return window (7 days), the damage-report window (48 hours) and the refund timing (14 days) before launch.
+
+---
+
+## 1. Scores
+
+| Score | Before (25 Nov, live site) | After (26 Nov, new build) | Basis |
+|---|---|---|---|
+| **Performance** | 74 | **88** | Lighthouse median of 3 runs per page, mobile weighted 2:1. Mobile mean 84 (Home 78, Shop 76, Product 86, Category 94); desktop mean 98 (Home 99, Shop 97, Product 98) |
+| **SEO** | 27 | **92** | Lighthouse SEO 100 on all 7 measured page/device pairs; titles, descriptions, canonical, Open Graph, JSON-LD, sitemap and robots all present. Points off for no prerendering, a soft 404 status, and the custom domain not connected |
+| **UI/UX** | 71 | **89** | Brand kept (white base, navy/blue dominant, red only for calls to action and accents). Fixed: `&amp;` titles, low-contrast text, a hidden floating button over checkout, field error messages, legal pages. Remaining: WhatsApp button contrast (your decision), "Accounts coming soon" |
+| **Functionality** | 40 | **80** | Every browsing, cart, wishlist and checkout flow passes; end-to-end order verified against the local backend. Capped because online ordering on the live site needs the backend deployed |
+| Accessibility | 75 | **97** | Lighthouse 100 on mobile, 96 on desktop (the WhatsApp button only); keyboard, dialog and skip-link tests pass |
+| Security | 33 | **84** | Server-side pricing and validation, rate limits, limited CORS, closed endpoints, locked rules file, security headers configured. Remaining: rules and headers not yet deployed, Firebase SDK advisories |
+| **Overall** | 30 | **88** | Mean of the six scores above |
+
+**How the scores were set:**
+- **Performance** is the measured Lighthouse result, with no adjustment.
+- **The other scores** start from the share of that area's checks that passed. Points come off for each remaining issue in proportion to its severity, as listed in section 4.
+- **Untested items are never counted as passed.**
+
+### Lighthouse detail
+
+The runs used the production build on the Hosting emulator. Lighthouse's CPU benchmark was between 2,006 and 2,302 for every run, so all runs are comparable.
+
+| Page | Mobile Performance | Mobile LCP | Desktop Performance | Accessibility (m/d) | Best practices | SEO |
+|---|---|---|---|---|---|---|
+| Home `/` | 78 / 78 / 78 | 3.5–3.8 s | 98 / 99 / 100 | 100 / 96 | 100 | 100 |
+| Shop `/shop` | 75 / 76 / 78 | 3.6–3.9 s | 96 / 97 / 99 | 100 / 96 | 100 | 100 |
+| Product `/product/20-oz-kraft-…` | 79 / 86 / 91 | 2.9–4.3 s | 97 / 98 / 98 | 100 / 96 | 100 | 100 |
+| Category `/category/kraft-products` | 94 / 94 / 95 | 2.1–2.2 s | not run | 98 / — | 100 | 100 |
+
+CLS (layout shift) was 0 to 0.004 on every run; it was 0.21 on the product page and 0.09 on Shop before the fixes.
+
+**The "above 90" target:**
+- **Met:** all desktop pages, mobile Category, and mobile Product in one of three runs.
+- **Not met:** mobile Home and mobile Shop (76–78).
+- **Why:** this is a client-rendered app. On Lighthouse's simulated slow 4G, the browser must download and run about 200 KB (gzipped) of JavaScript before the hero heading can appear.
+- **What would close the gap** is pre-rendering the HTML at build time (see R-05). That is a build-architecture change, so I did not make it without asking.
+
+---
+
+## 2. Issues fixed and verified
+
+Every row was verified after the change, by the browser re-test (`audit-evidence/after-fixes/browser-retest-results.json`), the API test, unit tests, or Lighthouse. The IDs refer to the 25 Nov report.
+
+### Ordering and checkout
+
+| ID | Issue | Fix | Verified |
+|---|---|---|---|
+| F-48, F-55, T-10 | Live build called `http://localhost:5000`, so every order and enquiry failed | A production build never calls localhost. With no API configured, or when the API can't be reached, checkout and contact show **Send on WhatsApp** with the full order or message filled in; the cart is kept | Production build: 0 API requests, the WhatsApp link carries items, total, payment method, name, phone, email and address |
+| SEC-09, B-04 | Server trusted browser prices and totals | `backend/lib/orders.js` prices every line from the catalogue, adds delivery (AED 15 under AED 200) and returns the totals; the browser now sends only handle and quantity | A tampered order (AED 0.01 × 2) was saved at AED 377.06 × 2 = AED 754.12; the E2E request body has no prices |
+| SEC-10, F-40, F-41 | No quantity or price checks; a negative cart total was possible | The cart is rebuilt from the catalogue on load; quantities are whole numbers from 1 to 999 on the client and server; + is disabled at 999 | A tampered cart (price 0.01, quantity −4, quantity 5000) became 1 line at the catalogue price, quantity 999; server returns 400 for −4 and 100000 |
+| F-53 | Order IDs could collide and overwrite orders | Random 40-bit IDs (`IP-YYMMDD-XXXXXXXXXX`) saved with `create()`, which can never overwrite | Unit test plus API test |
+| F-51 | Possible duplicate orders | Submit guard in the page, plus an `Idempotency-Key` header: a repeated submit returns the same order | 3 rapid clicks gave 1 request; a repeated key returned 200 with the same order number |
+| F-45, F-46, F-47, F-56, SEC-15 | Phone `abc`, spaces-only names and `a@b` accepted | Shared validators (UAE mobile and landline, real email, trimmed text) on checkout, the contact form and the server, with inline messages and focus on the first error | Browser: 4 inline errors, 0 requests sent. API: 400 with a clear message for each case |
+| T-11 | Orders silently kept in memory | Production returns 503 instead of pretending to save; memory fallback is development-only and logged | Code plus log (`[Memory] … (development)`) |
+| SEC-07, SEC-08 | Public order lookup, open seed endpoint | `GET /api/orders/:id` removed; `/api/seed` requires an admin | 404 and 401 |
+| SEC-16 | CORS open to every site; no rate limits | CORS limited to the store's own sites; 10 orders and 5 enquiries per 10 minutes per IP; 50 KB body limit; JSON errors for malformed requests | Foreign origin gets no CORS header; enquiry limit returned 429 on the 5th request; 413 for oversized and 400 for malformed bodies |
+| B-02 | VAT shown only as "Included" | Summary shows "Includes 5% VAT of AED x"; the server stores `vatIncluded` | Browser: "Includes 5% VAT of AED 17.96" |
+| SEC-17 | No legal pages | New `/privacy-policy`, `/terms` and `/refund-policy` pages, linked in the footer and on checkout (**drafts: owner must review**) | Pages render, are linked, and are in the sitemap |
+
+### SEO
+
+| ID | Issue | Fix | Verified |
+|---|---|---|---|
+| S-01, S-02 | Same title and description on every page | `Seo` component sets the title, description, canonical and Open Graph per page | Every distinct page has its own title; Lighthouse SEO 100 |
+| S-04 | No structured data | JSON-LD: Organization (home, about), Product with an AED Offer and BreadcrumbList (products), BreadcrumbList with ItemList (categories), BreadcrumbList (shop, contact, policies) | Read back from the rendered page |
+| S-06, S-07 | No robots.txt or sitemap | Generated before every build: 397 URLs, with private pages disallowed | Served as `text/plain` and `application/xml` |
+| S-08, S-09 | No canonical or Open Graph tags | Per page, plus static defaults in `index.html` for crawlers that don't run JavaScript | Read back from every route |
+| S-10 (partly) | Not-found pages indexable | `noindex` and a real H1 on not-found, cart, wishlist, checkout, login, register and admin pages | `robots: noindex, follow` on those routes |
+
+### Accessibility
+
+| ID | Issue | Fix | Verified |
+|---|---|---|---|
+| A-06, M-03 | Dialogs didn't move focus or trap Tab; mobile menu ignored Escape | Shared `useDialog` hook for the cart drawer, quick view, mobile menu and filter sheet: focus moves in, Tab is trapped, Escape closes, focus returns | Drawer: focus inside, 25 Tabs stayed inside, Escape closed it; the menu returned focus to "Open menu" |
+| A-07 | Contrast failures (red buttons 4.43:1, grey text 4.24:1) | Brand red deepened one shade, `#ED171F` to `#E8161E` (4.60:1, looks the same); small grey text raised to 70% ink | Lighthouse colour-contrast passes on mobile |
+| A-08, A-09, A-05 | Label mismatches, skipped heading levels, no skip link | Visible text used as accessible names; footer and filter headings fixed; "Skip to content" link added | 0 heading skips on 24 routes; first Tab reaches the skip link |
+| M-08 | Price slider targets were 20 px | 24 px | Code |
+
+### UI/UX and data
+
+| ID | Issue | Fix | Verified |
+|---|---|---|---|
+| U-05 | 52 titles showed `&amp;` | Entities decoded when the catalogue loads (frontend and backend) | 0 raw entities on 24 routes; unit test checks all 377 titles; search "hot & cold" finds 3 |
+| F-21, F-22, F-23 | Reversed price range, negative minimum, unknown category | Range swapped, negatives treated as 0, unknown category shows all | 284 = 284, 58 = 58, unknown category shows 377 |
+| U-13 | Hero heading faded in from invisible (delayed LCP) | Heading visible on first paint; the smaller elements still animate | LCP element paints with the page |
+| new | Floating WhatsApp button covered the checkout summary buttons on desktop | Hidden on `/checkout`, which has its own WhatsApp ordering button | Code (screenshot `v2-checkout-whatsapp.png` was taken before this fix) |
+| T-06 | No error boundary | App-level and page-level error boundaries with Reload and WhatsApp options; navigating clears the error | Code |
+
+### Performance
+
+| ID | Issue | Fix | Verified |
+|---|---|---|---|
+| P-02, P-05 | Google Fonts stylesheet blocked rendering for about 1 s | `@font-face` rules moved into the app CSS (font files still on Google's server); the two brand fonts are preloaded | Render-blocking request removed; CLS 0 |
+| P-04 | One 933 KB bundle | Pages people rarely land on load on demand; unused and duplicate catalogue fields left out of the bundle | Main bundle 663 KB (183 KB gzipped), down from 933 KB (217 KB gzipped); 11 pages load on demand |
+| new | Product page layout shift 0.21 (lazy page pushed the footer) | Product and category pages load with the app; loading placeholder is a full screen tall | CLS 0 |
+| P-08 | No responsive images | Product cards use `srcset` (240–640 px) and `sizes` | Code |
+| P-06 | Assets cached for 1 hour | `firebase.json`: `/assets/**` cached 1 year, immutable; HTML `no-cache` | **Not verifiable until deployed** (see 3.2) |
+
+### Security and repository
+
+| ID | Issue | Fix | Verified |
+|---|---|---|---|
+| SEC-04 | Repository rules allowed public reads of orders | `firestore.rules`: orders and enquiries closed to browsers; catalogue read-only; everything else denied | File reviewed. The live rules already deny all browser access (tested 25 Nov) |
+| SEC-18 | No security headers | `firebase.json`: CSP, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy | **Not verifiable until deployed** (see 3.2) |
+| S-14 | Old Shopify URLs only redirected by JavaScript | `firebase.json` 301 redirects for `/products/*`, `/collections/*`, `/pages/*`, `/about-us`, `/contact-us` | **Not verifiable until deployed**; the in-app redirects still work |
+| SEC-13 | No root `.gitignore`; `.env` not ignored | Root `.gitignore` covers `.env*`, keys, `node_modules`, `dist`, `.firebase`, `__pycache__` | File. Untracking `backend/node_modules` and the other junk happens in the commit (needs your approval) |
+| T-04, T-05 | 8 lint errors, no tests | Lint clean (contexts split into hook and provider files); 18 unit tests (10 frontend, 8 backend) with Node's built-in runner, no new packages | `npm run lint` clean; `npm test` 10/10 and 8/8 |
+| dev | `node --watch` restarted the backend mid-request when `node_modules` changed | Watch limited to the backend's own source files | No restarts during the API test |
+
+---
+
+## 3. Results of every test run
+
+| Check | Result |
+|---|---|
+| `npm run build` (frontend) | Passes. Generates 397 sitemap URLs. One size warning remains for the 663 KB main chunk |
+| `npx eslint .` (frontend) | 0 errors, 0 warnings |
+| `npm test` (frontend) | 10 / 10 pass |
+| `npm test` (backend) | 8 / 8 pass. One test was corrected: it expected the numeric string `"3"` to be rejected, which the server reasonably accepts |
+| Browser re-test, 24 routes | 0 console errors, 0 failed requests, 0 broken images, 0 horizontal overflow, one H1 per page |
+| Browser re-test, flows | Search (6 queries), filters (7 cases), sorting (3), wishlist, cart (add from card, quick view, product page; + / −; reload; tampered storage), checkout (empty, invalid, fallback), contact (empty, invalid, fallback), dialogs (4), skip link, 9 widths × 6 pages: all pass |
+| End-to-end checkout (dev site + local backend, memory storage) | 3 rapid clicks gave 1 request with no prices in it, and the confirmation showed order `IP-261126-…` with the server total of AED 754.12; the cart cleared |
+| API test (`apitest.mjs`, plus 2 CORS checks with `curl`) | 20 + 2 checks pass (see the table in section 2) |
+| `npm audit --omit=dev` | Frontend: 4 high (`@grpc/grpc-js` ≤ 1.13.5, inside `firebase`; Node-only, not in the browser bundle). Backend: 8 moderate (`uuid`, inside `firebase-admin`). Not fixed: the only fix is a breaking major update |
+
+**No test was skipped or faked.** During testing, no order or enquiry reached Firestore: the machine has no Google credentials, the backend log shows every write failing over to development memory, and the live site was not touched.
+
+### 3.2 What can only be verified after deploying
+
+The local Firebase server (firebase-tools 15.34.1) does not apply `redirects` or `headers`. I confirmed this with a one-line test config that also got neither. These four items are configured but **unverified until deployed**:
+
+1. Security headers, including the CSP. **Watch the browser console after deploying:** if the CSP blocks something, remove or adjust that header.
+2. Cache headers.
+3. The 301 redirects.
+4. The new `firestore.rules`.
+
+---
+
+## 4. Remaining issues
+
+| # | Issue | Severity | Why it is not fixed | What's needed |
+|---|---|---|---|---|
+| R-01 | **Order API not deployed**, so the live site takes orders through WhatsApp, not online | High | Needs the Firebase Blaze plan or Cloud Run, a service account, and your approval to deploy | Deploy `backend/` (Cloud Run, or Functions with a Hosting rewrite `/api/** → api`), set `NODE_ENV=production`, set `VITE_API_URL`, rebuild |
+| R-02 | **Policy pages are drafts** | High | They contain business terms only you can confirm | Review `frontend/src/data/policies.js` (return window 7 days, damage reports 48 hours, refunds 14 days) |
+| R-03 | **Custom domain** `idealpackstore.com` still serves Shopify | High | DNS change and the Shopify switch-over are business decisions | Connect the domain in Firebase Hosting; set `VITE_SITE_URL` and rebuild (it updates canonical tags and the sitemap) |
+| R-04 | **Product images load from the Shopify store's CDN** | High | Downloading 377 sets of images into the project needs your approval | Copy the images to Firebase Storage or Hosting before Shopify is closed |
+| R-05 | Mobile Performance 76–78 on Home and Shop (target 90) | Medium | Needs pre-rendering (static HTML at build time): an architecture change | Pre-render the main routes at build (e.g. `vite-plugin-ssg` or a Puppeteer step), and/or self-host the fonts and slim down animation code |
+| R-06 | No stock levels or out-of-stock handling | High | No stock data exists | Add stock to the catalogue and Firestore; decrement it in the order transaction |
+| R-07 | No order confirmation emails, invoice or TRN, or order tracking | Medium | Needs an email provider and your TRN | Firebase "Trigger Email" or SendGrid; a PDF tax invoice with TRN |
+| R-08 | Customer accounts not enabled ("coming soon") | Medium | Needs Firebase Auth web keys and enabling Auth | Set `VITE_FIREBASE_API_KEY` and `VITE_FIREBASE_APP_ID`, or hide the account links |
+| R-09 | Floating WhatsApp button: white on WhatsApp green is 1.98:1 contrast | Low | You asked for the original WhatsApp green | If you agree, use navy text (7.9:1) and keep the green |
+| R-10 | Unknown URLs return HTTP 200 (soft 404) | Low | Needs pre-rendering (same as R-05) | Not-found pages are now `noindex`, which avoids the SEO harm |
+| R-11 | Firebase SDK advisories (`npm audit`) | Low | Fix requires breaking major updates | Update `firebase` and `firebase-admin` when new versions resolve them |
+| R-12 | No online card payments | Info | Business decision | Telr, PayTabs, Network International or Stripe with server-side verification, if wanted |
+
+---
+
+## 5. Changed files
+
+- **Frontend:**
+  - `src/App.jsx`, `main.jsx`, `index.html`, `index.css`, `vite.config.js`, `package.json`
+  - Most components and pages (`Seo` added to each page, accessibility and contrast fixes)
+  - New: `lib/{useDialog,pricing,validation,text,seo}.js`, `components/ui/Seo.jsx`, `components/layout/ErrorBoundary.jsx`, `context/{cart,auth}.js`, `data/policies.js`, `pages/Policy.jsx`, `fonts.css`, `scripts/generate-seo-files.mjs`, `tests/logic.test.mjs`, `public/{robots.txt,sitemap.xml}`
+- **Backend:** `server.js`, `package.json`, `.env.example`; new `lib/orders.js`, `lib/text.js`, `tests/orders.test.mjs`
+- **Root:** `firebase.json`, `firestore.rules`; new `.gitignore`
+- **Evidence:** `audit-evidence/after-fixes/` (browser re-test results, Lighthouse runs, screenshots, test scripts)
+
+## 6. Next steps (need your approval)
+
+1. **Review the diff and the policy text** (R-02).
+2. **Commit and push to GitHub.** The commit should also untrack `backend/node_modules`, `.firebase/` and `__pycache__/` now that they are ignored.
+3. **Deploy:**
+   - Hosting: `firebase deploy --only hosting`.
+   - Firestore rules: `firebase deploy --only firestore:rules`.
+   - Then verify the headers, redirects and CSP on the live site (section 3.2).
+4. **Decide on R-01:** the backend hosting (Blaze plan), R-03 and R-04.
