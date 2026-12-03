@@ -12,7 +12,7 @@ import BusinessFields from '../account/BusinessFields';
 import Field from '../ui/Field';
 
 const WHOLESALE_COUNT = products.filter(isWholesale).length;
-const SHOP_WHOLESALE = '/shop?q=wholesale';
+const SHOP_WHOLESALE = '/wholesale';
 
 const trimmedBusiness = (values, fallbackName = '') => ({
   businessName: values.businessName.trim(),
@@ -35,7 +35,7 @@ function ErrorText({ children }) {
 
 function SubmitButton({ busy, children }) {
   return (
-    <button type="submit" disabled={busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-blue text-[15px] font-bold text-white transition-colors hover:bg-navy disabled:opacity-60">
+    <button type="submit" disabled={busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-brand text-[15px] font-bold text-white transition-colors hover:bg-navy disabled:opacity-60">
       {busy && <Loader2 size={17} className="animate-spin" aria-hidden="true" />}
       {children}
     </button>
@@ -136,7 +136,7 @@ function RegisterForm({ onDone }) {
         <Field label="Email" icon={Mail} type="email" inputMode="email" required autoComplete="email" {...bind('email')} />
         <Field label="Password" icon={Lock} type="password" required autoComplete="new-password" {...bind('password')} />
       </div>
-      <p className="border-t border-navy/10 pt-3 text-[12px] font-bold uppercase tracking-[0.08em] text-ink/70">Shop details</p>
+      <p className="border-t border-line pt-3 text-[12px] font-bold uppercase tracking-[0.08em] text-ink/70">Shop details</p>
       <BusinessFields
         compact
         values={business}
@@ -225,7 +225,7 @@ export default function WholesaleModal({ onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="wholesale-title"
-        className={`relative max-h-[94vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-panel sm:rounded-xl ${step === 'register' || step === 'details' ? 'max-w-3xl' : 'max-w-md'}`}
+        className={`relative max-h-[94vh] w-full overflow-y-auto rounded-t-lg bg-white shadow-panel sm:rounded-md ${step === 'register' || step === 'details' ? 'max-w-3xl' : 'max-w-md'}`}
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 16 }}
@@ -276,10 +276,10 @@ export default function WholesaleModal({ onClose }) {
             )}
             {step === 'ready' && (
               <div className="space-y-3">
-                <p className="flex items-center gap-2 rounded-md bg-[#eaf2fb] px-4 py-3 text-[14px] font-semibold text-blue">
+                <p className="flex items-center gap-2 rounded-md bg-sky px-4 py-3 text-[14px] font-semibold text-blue">
                   <BadgeCheck size={18} aria-hidden="true" /> Signed in as {user?.email}
                 </p>
-                <button type="button" onClick={finish} className="group flex h-12 w-full items-center justify-center gap-2 rounded-md bg-blue text-[15px] font-bold text-white transition-colors hover:bg-navy">
+                <button type="button" onClick={finish} className="group flex h-12 w-full items-center justify-center gap-2 rounded-md bg-brand text-[15px] font-bold text-white transition-colors hover:bg-navy">
                   Shop {WHOLESALE_COUNT} wholesale packs <ArrowRight size={17} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                 </button>
               </div>

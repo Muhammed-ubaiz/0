@@ -19,7 +19,7 @@ const formatDate = (value) => new Date(value).toLocaleString('en-AE', { dateStyl
 
 function Stat({ label, value, note }) {
   return (
-    <div className="rounded-[10px] border border-navy/12 bg-white p-5">
+    <div className="rounded-md border border-line bg-white p-5">
       <p className="text-[13px] text-ink/70">{label}</p>
       <p className="mt-1.5 font-display text-3xl font-bold text-navy">{value}</p>
       {note && <p className="mt-1 text-[12.5px] text-ink/65">{note}</p>}
@@ -29,7 +29,7 @@ function Stat({ label, value, note }) {
 
 function Locked() {
   return (
-    <div className="rounded-[10px] border border-navy/12 bg-white px-6 py-16 text-center">
+    <div className="rounded-md border border-line bg-white px-6 py-16 text-center">
       <Lock size={26} className="mx-auto text-blue" aria-hidden="true" />
       <h2 className="mt-4 text-xl font-bold">Sign in as an admin to see this</h2>
       <p className="mx-auto mt-1.5 max-w-md text-[14.5px] text-ink/70">Customer orders and enquiries are private and only load for approved admin accounts.</p>
@@ -38,7 +38,7 @@ function Locked() {
 }
 
 function Empty({ text }) {
-  return <p className="rounded-[10px] border border-navy/12 bg-white px-6 py-16 text-center text-[15px] text-ink/70">{text}</p>;
+  return <p className="rounded-md border border-line bg-white px-6 py-16 text-center text-[15px] text-ink/70">{text}</p>;
 }
 
 const th = 'whitespace-nowrap px-4 py-3 text-left font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-blue';
@@ -46,12 +46,12 @@ const td = 'px-4 py-3 align-middle';
 
 function Table({ head, children }) {
   return (
-    <div className="overflow-x-auto rounded-[10px] border border-navy/12 bg-white">
+    <div className="overflow-x-auto rounded-md border border-line bg-white">
       <table className="w-full min-w-[640px] text-[14px]">
-        <thead className="border-b border-navy/12 bg-mist">
+        <thead className="border-b border-line bg-mist">
           <tr>{head.map((label) => <th key={label} className={th}>{label}</th>)}</tr>
         </thead>
-        <tbody className="divide-y divide-navy/8">{children}</tbody>
+        <tbody className="divide-y divide-line">{children}</tbody>
       </table>
     </div>
   );
@@ -70,7 +70,7 @@ function Overview({ orders, canRead }) {
         <Stat label="Orders" value={canRead ? orders.length : '—'} note={canRead ? 'Most recent 200' : 'Admin sign-in required'} />
         <Stat label="Order value" value={canRead ? formatAED(revenue) : '—'} note={canRead ? 'Across these orders' : 'Admin sign-in required'} />
       </div>
-      <div className="rounded-[10px] border border-navy/12 bg-white p-5 lg:p-6">
+      <div className="rounded-md border border-line bg-white p-5 lg:p-6">
         <CategoryBars />
       </div>
     </div>

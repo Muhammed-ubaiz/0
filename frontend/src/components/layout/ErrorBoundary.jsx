@@ -30,7 +30,7 @@ export default class ErrorBoundary extends Component {
         <h1 className="text-2xl font-bold">Something went wrong</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-ink/70">This page didn’t load properly. Reloading usually fixes it, or message us and we’ll help.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={() => window.location.reload()} className="inline-flex h-11 items-center gap-2 rounded-md bg-blue px-5 text-sm font-semibold text-white hover:bg-navy">
+          <button type="button" onClick={() => window.location.reload()} className="inline-flex h-11 items-center gap-2 rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-navy">
             <RefreshCw size={16} aria-hidden="true" /> Reload page
           </button>
           <a href={whatsappLink('Hello Ideal Pack, a page on your website did not load for me.')} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center rounded-md border border-navy/25 px-5 text-sm font-semibold text-navy hover:bg-mist">

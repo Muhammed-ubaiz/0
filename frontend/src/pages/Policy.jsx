@@ -30,7 +30,7 @@ export default function Policy({ slug }) {
             </section>
           ))}
         </article>
-        <nav aria-label="Store policies" className="h-fit rounded-[10px] border border-navy/12 p-5 lg:sticky lg:top-28">
+        <nav aria-label="Store policies" className="h-fit rounded-md border border-line p-5 lg:sticky lg:top-36">
           <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-ink/70">Policies</p>
           <ul className="mt-3 space-y-2">
             {LINKS.map(([to, label]) => (

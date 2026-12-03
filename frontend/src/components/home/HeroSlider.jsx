@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { heroImage, heroSlides } from '../../data/hero';
 
-const INTERVAL = 5000;
+const INTERVAL = 5500;
 const SWIPE = 50; // px a finger must travel to change slide
 const PHONE = '(max-width: 767px)';
 const LAPTOP = '(max-width: 1280px)';
@@ -42,7 +42,7 @@ function Slide({ slide, index, total, eager }) {
   });
 
   return (
-    <div role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${total}`} className={`absolute inset-0 ${dark ? 'on-dark bg-navy' : 'bg-[#e6eef8]'}`}>
+    <div role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${total}`} className={`absolute inset-0 ${dark ? 'on-dark bg-navy' : 'bg-sky'}`}>
       <Photo image={slide.image} eager={eager} />
 
       {/* Keeps text readable where it overlaps the photo: from the top on phones, from the left on larger screens. */}
@@ -50,40 +50,42 @@ function Slide({ slide, index, total, eager }) {
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 ${
           dark
-            ? 'bg-[linear-gradient(180deg,rgb(8_37_77/0.92)_0%,rgb(8_37_77/0.6)_42%,transparent_62%)] md:bg-[linear-gradient(90deg,rgb(8_37_77/0.85)_0%,rgb(8_37_77/0.45)_42%,transparent_62%)]'
+            ? 'bg-[linear-gradient(180deg,rgb(0_35_77/0.92)_0%,rgb(0_35_77/0.6)_42%,transparent_62%)] md:bg-[linear-gradient(90deg,rgb(0_35_77/0.85)_0%,rgb(0_35_77/0.45)_42%,transparent_62%)]'
             : 'bg-[linear-gradient(180deg,rgb(236_243_251/0.95)_0%,rgb(236_243_251/0.7)_42%,transparent_62%)] md:bg-[linear-gradient(90deg,rgb(236_243_251/0.9)_0%,rgb(236_243_251/0.5)_40%,transparent_60%)]'
         }`}
       />
 
-      <div className="shell relative flex h-full flex-col pb-8 pt-7 md:justify-center md:py-10">
+      <div className="shell relative flex h-full flex-col pb-14 pt-7 md:justify-center md:px-16 md:py-10 lg:px-20">
         <div className="max-w-[560px] md:max-w-[50%] lg:max-w-[560px]">
           <motion.p {...rise(0)} className={`text-[11.5px] font-bold uppercase tracking-[0.16em] sm:text-[12.5px] ${dark ? 'text-white/80' : 'text-blue'}`}>
             {slide.eyebrow}
           </motion.p>
-          <h2 className={`mt-2.5 text-[30px] font-extrabold leading-[1.06] tracking-[-0.035em] sm:mt-3 sm:text-[40px] md:text-[36px] lg:text-[52px] xl:text-[58px] ${dark ? 'text-white' : 'text-navy'}`}>
+          <h2 className={`mt-2.5 text-[29px] font-extrabold leading-[1.08] tracking-[-0.03em] sm:mt-3 sm:text-[38px] md:text-[34px] lg:text-[44px] xl:text-[50px] ${dark ? 'text-white' : 'text-navy'}`}>
             {slide.title}
           </h2>
-          <motion.p {...rise(0.08)} className={`mt-3 max-w-[470px] text-[15px] leading-relaxed sm:mt-4 sm:text-[17px] lg:text-[18px] ${dark ? 'text-white/85' : 'text-ink/80'}`}>
+          <motion.p {...rise(0.08)} className={`mt-3 max-w-[470px] text-[15px] leading-relaxed sm:mt-4 sm:text-[17px] ${dark ? 'text-white/85' : 'text-ink/80'}`}>
             {slide.text}
           </motion.p>
-          <motion.div {...rise(0.14)} className="mt-5 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">
+          <motion.div {...rise(0.14)} className="mt-5 flex flex-wrap gap-2.5 sm:mt-7 sm:gap-3">
             <Link
               to={slide.primary.to}
-              className={`group inline-flex h-11 items-center gap-2 rounded-md px-5 text-[14px] font-bold shadow-[0_10px_24px_-14px_rgb(8_37_77/0.8)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 sm:h-[52px] sm:px-7 sm:text-[15px] ${
-                dark ? 'bg-white text-navy hover:bg-mist' : 'bg-blue text-white hover:bg-navy'
+              className={`group inline-flex h-11 items-center gap-2 rounded-md px-5 text-[14px] font-bold shadow-[0_10px_24px_-14px_rgb(0_35_77/0.8)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 sm:h-12 sm:px-7 sm:text-[15px] ${
+                dark ? 'bg-white text-brand hover:bg-sky' : 'bg-brand text-white hover:bg-navy'
               }`}
             >
               {slide.primary.label}
               <ArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
             </Link>
-            <Link
-              to={slide.secondary.to}
-              className={`inline-flex h-11 items-center rounded-md border px-5 text-[14px] font-bold transition-colors duration-200 sm:h-[52px] sm:px-7 sm:text-[15px] ${
-                dark ? 'border-white/45 bg-white/5 text-white backdrop-blur-[2px] hover:border-white hover:bg-white/15' : 'border-navy/25 bg-white/70 text-navy hover:border-navy hover:bg-white'
-              }`}
-            >
-              {slide.secondary.label}
-            </Link>
+            {slide.secondary && (
+              <Link
+                to={slide.secondary.to}
+                className={`inline-flex h-11 items-center rounded-md border px-5 text-[14px] font-bold transition-colors duration-200 sm:h-12 sm:px-7 sm:text-[15px] ${
+                  dark ? 'border-white/45 bg-white/5 text-white backdrop-blur-[2px] hover:border-white hover:bg-white/15' : 'border-navy/25 bg-white/70 text-navy hover:border-navy hover:bg-white'
+                }`}
+              >
+                {slide.secondary.label}
+              </Link>
+            )}
           </motion.div>
         </div>
       </div>
@@ -141,7 +143,7 @@ export default function HeroSlider() {
     <section
       aria-roledescription="carousel"
       aria-label="Featured"
-      className="relative h-[540px] touch-pan-y select-none overflow-hidden bg-navy sm:h-[520px] lg:h-[560px] xl:h-[600px]"
+      className="relative h-[500px] touch-pan-y select-none overflow-hidden bg-navy sm:h-[480px] md:h-[420px] lg:h-[460px] xl:h-[480px]"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
@@ -170,6 +172,38 @@ export default function HeroSlider() {
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {total > 1 && (
+        <>
+          {['previous', 'next'].map((direction) => (
+            <button
+              key={direction}
+              type="button"
+              onClick={direction === 'next' ? next : previous}
+              aria-label={`${direction === 'next' ? 'Next' : 'Previous'} slide`}
+              className={`absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-white/85 text-brand shadow-lift backdrop-blur-sm transition-colors hover:bg-white md:grid ${
+                direction === 'next' ? 'right-4 lg:right-6' : 'left-4 lg:left-6'
+              }`}
+            >
+              {direction === 'next' ? <ChevronRight size={22} /> : <ChevronLeft size={22} />}
+            </button>
+          ))}
+          <div className="absolute inset-x-0 bottom-4 z-10 flex justify-center gap-2" role="group" aria-label="Choose slide">
+            {heroSlides.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setCurrent(index)}
+                aria-label={`Show slide ${index + 1}: ${item.title}`}
+                aria-current={index === current ? 'true' : undefined}
+                className="grid h-6 place-items-center px-0.5"
+              >
+                <span className={`block h-1.5 rounded-full transition-all duration-300 ${index === current ? 'w-8 bg-red' : 'w-4 bg-white/80 ring-1 ring-navy/20'}`} />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 }

@@ -43,7 +43,7 @@ export default function QuickView({ product, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-label={`Quick view: ${product.title}`}
-        className="relative grid max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-2xl bg-white shadow-panel sm:rounded-2xl md:grid-cols-[1.05fr_1fr]"
+        className="relative grid max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-lg bg-white shadow-panel sm:rounded-lg md:grid-cols-[1.05fr_1fr]"
         initial={{ opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -53,8 +53,8 @@ export default function QuickView({ product, onClose }) {
           <X size={18} />
         </button>
 
-        <div className="border-b border-navy/10 p-5 md:border-b-0 md:border-r">
-          <div className="grid aspect-square place-items-center overflow-hidden rounded-xl bg-white">
+        <div className="border-b border-line p-5 md:border-b-0 md:border-r">
+          <div className="grid aspect-square place-items-center overflow-hidden rounded-md bg-white">
             <img key={photo} src={imageUrl(photos[photo], 700)} alt={product.title} className="size-[88%] object-contain photo-clean" />
           </div>
           {photos.length > 1 && (
@@ -66,7 +66,7 @@ export default function QuickView({ product, onClose }) {
                   onClick={() => setPhoto(index)}
                   aria-label={`Photo ${index + 1}`}
                   aria-pressed={photo === index}
-                  className={`grid size-14 place-items-center overflow-hidden rounded-lg border bg-white transition-colors ${photo === index ? 'border-navy' : 'border-navy/12 hover:border-blue/50'}`}
+                  className={`grid size-14 place-items-center overflow-hidden rounded-lg border bg-white transition-colors ${photo === index ? 'border-navy' : 'border-line hover:border-blue/50'}`}
                 >
                   <img src={imageUrl(src, 120)} alt="" className="size-[85%] object-contain photo-clean" />
                 </button>
@@ -93,7 +93,7 @@ export default function QuickView({ product, onClose }) {
           {facts.length > 0 && (
             <ul className="mt-4 flex flex-wrap gap-1.5">
               {facts.map((fact) => (
-                <li key={fact} className="rounded-full border border-navy/12 px-2.5 py-1 text-[12px] font-medium text-navy">{fact}</li>
+                <li key={fact} className="rounded-full border border-line px-2.5 py-1 text-[12px] font-medium text-navy">{fact}</li>
               ))}
             </ul>
           )}

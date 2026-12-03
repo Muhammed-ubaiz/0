@@ -7,7 +7,7 @@ import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
 
 const input =
-  'h-12 w-full rounded-xl border border-navy/15 bg-white pl-11 text-[15px] text-ink shadow-card transition-all placeholder:text-ink/40 hover:border-navy/30 focus:border-blue focus:shadow-[0_0_0_4px_rgb(0_84_184/0.12)] focus:outline-none';
+  'h-12 w-full rounded-md border border-navy/15 bg-white pl-11 text-[15px] text-ink shadow-card transition-all placeholder:text-ink/40 hover:border-navy/30 focus:border-blue focus:shadow-[0_0_0_4px_rgb(0_84_184/0.12)] focus:outline-none';
 
 const enter = (delay) => ({
   initial: { opacity: 0, y: 14 },
@@ -19,7 +19,7 @@ function Message({ tone, children }) {
   const Icon = tone === 'error' ? AlertCircle : tone === 'success' ? CheckCircle2 : Info;
   const colour = tone === 'error' ? 'border-red/30 text-red' : 'border-blue/20 bg-mist text-navy';
   return (
-    <p role={tone === 'error' ? 'alert' : 'status'} className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-[13.5px] font-medium leading-snug ${colour}`}>
+    <p role={tone === 'error' ? 'alert' : 'status'} className={`flex items-start gap-2.5 rounded-md border px-3.5 py-3 text-[13.5px] font-medium leading-snug ${colour}`}>
       <Icon size={17} className="mt-px shrink-0" aria-hidden="true" />
       {children}
     </p>
@@ -95,7 +95,7 @@ export default function Login() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.4, ease: [0.2, 0.7, 0.2, 1] }}
         aria-labelledby="login-title"
-        className="relative w-full max-w-[440px] rounded-2xl border border-navy/10 bg-white px-6 py-8 shadow-panel sm:px-10 sm:py-10"
+        className="relative w-full max-w-[440px] rounded-lg border border-line bg-white px-6 py-8 shadow-panel sm:px-10 sm:py-10"
       >
         <button
           type="button"
@@ -112,10 +112,10 @@ export default function Login() {
               <h1 id="login-title" className="text-center text-[30px] font-bold leading-[1.1] sm:text-[34px]">Hello, {user.displayName || 'there'}</h1>
               <p className="mt-2 text-center text-[15px] text-ink/70">You’re signed in as {user.email}.</p>
               <div className="mt-8 grid gap-2.5">
-                <Button to="/account" state={{ from: state?.from }} size="lg" className="rounded-xl">My account and shop details</Button>
-                <Button to="/shop" variant="outline" size="lg" className="rounded-xl">Continue shopping</Button>
-                <Button to="/wishlist" variant="outline" size="lg" className="rounded-xl">View wishlist</Button>
-                <Button variant="outline" size="lg" className="rounded-xl" onClick={signOut}>Sign out</Button>
+                <Button to="/account" state={{ from: state?.from }} size="lg" className="rounded-md">My account and shop details</Button>
+                <Button to="/shop" variant="outline" size="lg" className="rounded-md">Continue shopping</Button>
+                <Button to="/wishlist" variant="outline" size="lg" className="rounded-md">View wishlist</Button>
+                <Button variant="outline" size="lg" className="rounded-md" onClick={signOut}>Sign out</Button>
               </div>
             </motion.div>
           ) : (
@@ -177,7 +177,7 @@ export default function Login() {
                 <button
                   type="submit"
                   disabled={busy !== null}
-                  className="group flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-blue text-[15.5px] font-semibold text-white shadow-lift transition-all duration-200 hover:-translate-y-0.5 hover:bg-navy active:translate-y-0 disabled:translate-y-0 disabled:opacity-70"
+                  className="group flex h-13 w-full items-center justify-center gap-2 rounded-md bg-brand text-[15.5px] font-semibold text-white shadow-lift transition-all duration-200 hover:-translate-y-0.5 hover:bg-navy active:translate-y-0 disabled:translate-y-0 disabled:opacity-70"
                 >
                   {busy === 'password' ? (
                     <>
@@ -201,7 +201,7 @@ export default function Login() {
                       type="button"
                       onClick={google}
                       disabled={busy !== null}
-                      className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-navy/15 bg-white text-[14.5px] font-semibold text-navy shadow-card transition-colors hover:border-navy/35 hover:bg-mist disabled:opacity-70"
+                      className="flex h-12 w-full items-center justify-center gap-2.5 rounded-md border border-navy/15 bg-white text-[14.5px] font-semibold text-navy shadow-card transition-colors hover:border-navy/35 hover:bg-mist disabled:opacity-70"
                     >
                       {busy === 'google' ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <GoogleMark />}
                       Continue with Google

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#08254d" />
+    <meta name="theme-color" content="#003b80" />
     <!-- Defaults for crawlers that don't run JavaScript; each page sets its own when it loads. -->
     <title>Ideal Pack | Food Packaging Supplies in the UAE</title>
     <meta name="description" content="Ideal Pack Store: food containers, aluminium foil, black base boxes, paper bags and eco-friendly packaging, delivered across the UAE from Sharjah." />
@@ -17,9 +17,11 @@
     <meta name="twitter:card" content="summary" />
     <!-- Product photos are served from Shopify's image server; connect early. -->
     <link rel="preconnect" href="https://cdn.shopify.com" />
-    <!-- The brand font (Manrope) starts downloading with the page, so text doesn't re-wrap when it arrives.
-         Its @font-face rules are in src/fonts.css. -->
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/manrope/v23/xn7gYHE41ni1AdIRggexSg.woff2" />
+    <!-- Brand font: Plus Jakarta Sans. Loaded without blocking the first paint; text shows in the system font until it arrives. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap" /></noscript>
   </head>
   <body>
     <div id="root"></div>

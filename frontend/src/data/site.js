@@ -26,12 +26,16 @@ export const social = [
 export const whatsappLink = (message) =>
   `https://wa.me/${contact.whatsappNumber}?text=${encodeURIComponent(message)}`;
 
+// Main navigation bar, after the "All categories" menu.
 export const nav = [
   { label: 'Home', to: '/' },
   { label: 'Shop', to: '/shop' },
-  { label: 'Categories', to: '/categories', mega: true },
-  { label: 'About', to: '/about' },
-  { label: 'Contact', to: '/contact' },
+  { label: 'Wholesale', to: '/wholesale' },
+  { label: 'Retail', to: '/retail' },
+  { label: 'New Arrivals', to: '/new-arrivals' },
+  { label: 'Special Offers', to: '/offers', accent: true },
+  { label: 'About Us', to: '/about' },
+  { label: 'Contact Us', to: '/contact' },
 ];
 
 export const announcements = [

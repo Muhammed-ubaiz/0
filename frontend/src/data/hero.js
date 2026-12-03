@@ -5,34 +5,34 @@
 //   <name>-mobile.webp 768 × 1000 phones (products in the lower half, space for text above)
 // To replace a photo, overwrite those three files with the same names and sizes.
 
+// Homepage slides are retail only; the wholesale page has its own banner (pages/Wholesale.jsx).
 export const heroSlides = [
   {
-    id: 'wholesale',
-    theme: 'dark',
-    eyebrow: 'Wholesale and bulk supply',
-    title: 'Wholesale Packaging Solutions',
-    text: 'Premium packaging products in bulk at competitive prices. Built for businesses that demand quality.',
-    primary: { label: 'Shop Wholesale', to: '/shop?q=wholesale' },
-    secondary: { label: 'Explore Products', to: '/shop' },
+    id: 'everyday',
+    theme: 'light',
+    eyebrow: 'Everyday packaging essentials',
+    title: 'Premium Packaging for Every Need',
+    text: 'Discover quality packaging essentials for your everyday needs.',
+    primary: { label: 'Shop Now', to: '/shop' },
     image: {
-      name: 'wholesale',
-      alt: 'Stacked cardboard cartons, paper cups, kraft food boxes, aluminium and takeaway containers and paper bags on a deep blue background',
+      name: 'retail',
+      alt: 'Paper cups, takeaway food boxes, shopping bags, tissue boxes and disposable food containers on a light blue background',
       // Where the photo is anchored when the screen crops it.
       position: '75% 50%',
       mobilePosition: '50% 100%',
     },
   },
   {
-    id: 'retail',
-    theme: 'light',
-    eyebrow: 'Retail and everyday packaging',
-    title: 'Everyday Packaging, Exceptional Quality',
-    text: 'Discover premium packaging essentials for your home, business and everyday needs.',
-    primary: { label: 'Shop Retail', to: '/shop' },
-    secondary: { label: 'View Collections', to: '/categories' },
+    id: 'food',
+    theme: 'dark',
+    eyebrow: 'Food packaging collection',
+    title: 'Fresh Ideas. Better Packaging.',
+    text: 'Explore our range of practical and reliable food packaging solutions.',
+    primary: { label: 'Explore Collection', to: '/food-packaging' },
     image: {
-      name: 'retail',
-      alt: 'Paper cups, takeaway food boxes, shopping bags, tissue boxes and disposable food containers on a light blue background',
+      // Shared with the wholesale page banner until a dedicated food-packaging photo is added.
+      name: 'wholesale',
+      alt: 'Paper cups, kraft food boxes, aluminium and takeaway containers and paper bags on a deep blue background',
       position: '75% 50%',
       mobilePosition: '50% 100%',
     },

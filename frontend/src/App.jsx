@@ -15,6 +15,10 @@ const About = lazy(() => import('./pages/About'));
 const Account = lazy(() => import('./pages/Account'));
 const Cart = lazy(() => import('./pages/Cart'));
 const CategoriesPage = lazy(() => import('./pages/Categories'));
+const Collection = lazy(() => import('./pages/Collection'));
+const Compare = lazy(() => import('./pages/Compare'));
+const Faq = lazy(() => import('./pages/Faq'));
+const Wholesale = lazy(() => import('./pages/Wholesale'));
 const Checkout = lazy(() => import('./pages/Checkout'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Login = lazy(() => import('./pages/Login'));
@@ -51,6 +55,13 @@ function Pages() {
             <Route path="categories" element={<CategoriesPage />} />
             <Route path="category/:handle" element={<CategoryPage />} />
             <Route path="product/:handle" element={<ProductDetails />} />
+            <Route path="wholesale" element={<Wholesale />} />
+            <Route path="retail" element={<Collection key="retail" slug="retail" path="/retail" />} />
+            <Route path="new-arrivals" element={<Collection key="new-arrivals" slug="new-arrivals" path="/new-arrivals" />} />
+            <Route path="offers" element={<Collection key="offers" slug="offers" path="/offers" />} />
+            <Route path="food-packaging" element={<Collection key="food" slug="food" path="/food-packaging" />} />
+            <Route path="compare" element={<Compare />} />
+            <Route path="faq" element={<Faq />} />
             <Route path="wishlist" element={<Wishlist />} />
             <Route path="cart" element={<Cart />} />
             <Route path="checkout" element={<Checkout />} />
@@ -62,6 +73,7 @@ function Pages() {
             <Route path="privacy-policy" element={<Policy key="privacy-policy" slug="privacy-policy" />} />
             <Route path="terms" element={<Policy key="terms" slug="terms" />} />
             <Route path="refund-policy" element={<Policy key="refund-policy" slug="refund-policy" />} />
+            <Route path="shipping-returns" element={<Navigate to="/refund-policy" replace />} />
 
             <Route path="products" element={<Navigate to="/shop" replace />} />
             <Route path="products/:handle" element={<LegacyProduct />} />

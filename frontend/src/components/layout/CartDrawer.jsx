@@ -16,7 +16,7 @@ function DeliveryProgress() {
   const unlocked = amountToFreeShipping === 0;
 
   return (
-    <div className="border-b border-navy/10 px-5 py-4">
+    <div className="border-b border-line px-5 py-4">
       <p className="text-[13.5px] text-navy">
         {unlocked ? (
           <strong>You’ve unlocked free UAE delivery</strong>
@@ -27,9 +27,9 @@ function DeliveryProgress() {
         )}
       </p>
       <div className="relative mt-3 h-1.5 rounded-full bg-mist">
-        <motion.div className="h-full rounded-full bg-blue" initial={false} animate={{ width: `${percent}%` }} transition={{ duration: 0.5, ease: 'easeOut' }} />
+        <motion.div className="h-full rounded-full bg-brand" initial={false} animate={{ width: `${percent}%` }} transition={{ duration: 0.5, ease: 'easeOut' }} />
         <motion.span
-          className="absolute top-1/2 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-navy/10 bg-white text-blue shadow-card"
+          className="absolute top-1/2 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-blue shadow-card"
           initial={false}
           animate={{ left: `${Math.min(Math.max(percent, 4), 96)}%` }}
           transition={{ duration: 0.5, ease: 'easeOut' }}
@@ -93,7 +93,7 @@ function Suggestions() {
   if (!items.length) return null;
 
   return (
-    <div className="mt-2 rounded-xl bg-mist/60 p-4">
+    <div className="mt-2 rounded-md bg-mist/60 p-4">
       <p className="text-[13px] font-semibold text-navy">You may also need</p>
       <ul className="mt-3 space-y-2.5">
         {items.map((product) => (
@@ -103,7 +103,7 @@ function Suggestions() {
               {product.title}
             </Link>
             <span className="shrink-0 text-[12.5px] font-semibold text-navy">{formatAED(product.price)}</span>
-            <button type="button" onClick={() => addToCart(product)} aria-label={`Add ${product.title}`} className="grid size-8 shrink-0 place-items-center rounded-full bg-blue text-white transition-colors hover:bg-navy">
+            <button type="button" onClick={() => addToCart(product)} aria-label={`Add ${product.title}`} className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-white transition-colors hover:bg-navy">
               <Plus size={15} />
             </button>
           </li>
@@ -134,13 +134,13 @@ export default function CartDrawer() {
             role="dialog"
             aria-modal="true"
             aria-label="Shopping cart"
-            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col bg-white shadow-panel sm:inset-y-3 sm:right-3 sm:overflow-hidden sm:rounded-2xl"
+            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col bg-white shadow-panel sm:inset-y-3 sm:right-3 sm:overflow-hidden sm:rounded-lg"
             initial={{ x: '105%' }}
             animate={{ x: 0 }}
             exit={{ x: '105%' }}
             transition={{ type: 'tween', duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}
           >
-            <header className="flex h-[68px] shrink-0 items-center justify-between border-b border-navy/10 px-5">
+            <header className="flex h-[68px] shrink-0 items-center justify-between border-b border-line px-5">
               <div className="flex items-center gap-2.5">
                 <h2 className="text-xl font-bold">Your cart</h2>
                 {totalItems > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-navy px-2 text-[12px] font-semibold text-white">{totalItems}</span>}
@@ -157,7 +157,7 @@ export default function CartDrawer() {
                 </span>
                 <h3 className="mt-5 text-xl font-bold">Your cart is empty</h3>
                 <p className="mt-1.5 text-[14.5px] text-ink/70">Add containers, foil, cups and more for your kitchen.</p>
-                <Button to="/shop" className="mt-6 rounded-xl px-6">
+                <Button to="/shop" className="mt-6 rounded-md px-6">
                   Start shopping <ArrowRight size={16} />
                 </Button>
               </div>
@@ -165,7 +165,7 @@ export default function CartDrawer() {
               <>
                 <DeliveryProgress />
                 <div className="flex-1 overflow-y-auto px-5 pb-5">
-                  <ul className="divide-y divide-navy/8">
+                  <ul className="divide-y divide-line">
                     <AnimatePresence initial={false}>
                       {cart.map((item) => <CartLine key={item.handle} item={item} />)}
                     </AnimatePresence>
@@ -173,7 +173,7 @@ export default function CartDrawer() {
                   <Suggestions />
                 </div>
 
-                <footer className="shrink-0 border-t border-navy/10 bg-white px-5 pb-5 pt-4">
+                <footer className="shrink-0 border-t border-line bg-white px-5 pb-5 pt-4">
                   <dl className="space-y-1.5 text-[14px]">
                     <div className="flex justify-between">
                       <dt className="text-ink/70">Subtotal</dt>
@@ -188,7 +188,7 @@ export default function CartDrawer() {
                       <dd className="font-display text-[22px] font-bold text-navy">{formatAED(total)}</dd>
                     </div>
                   </dl>
-                  <Button to="/checkout" variant="red" size="lg" className="group mt-4 w-full rounded-xl">
+                  <Button to="/checkout" variant="red" size="lg" className="group mt-4 w-full rounded-md">
                     <Lock size={16} /> Checkout
                     <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
                   </Button>

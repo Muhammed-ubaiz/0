@@ -55,7 +55,7 @@ function orderMessage(cart, form, total) {
 
 function Step({ number, title, children }) {
   return (
-    <section className="rounded-[10px] border border-navy/12 bg-white p-5 sm:p-7">
+    <section className="rounded-md border border-line bg-white p-5 sm:p-7">
       <h2 className="flex items-center gap-3 text-xl font-bold">
         <span className="grid size-7 place-items-center rounded-full bg-navy font-mono text-[12px] font-medium text-white">{number}</span>
         {title}
@@ -73,7 +73,7 @@ function Confirmation({ order }) {
       <CheckCircle2 size={52} className="mx-auto text-blue" aria-hidden="true" />
       <h1 className="mt-5 text-4xl font-bold">Thank you for your order</h1>
       <p className="mt-3 text-[16px] leading-relaxed text-ink/75">We’ve received it and will contact you at {order.customer.phone} to arrange delivery.</p>
-      <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-navy/12 bg-navy/12 text-left">
+      <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-navy/12 text-left">
         <div className="bg-white p-4">
           <dt className="text-[13px] text-ink/70">Order number</dt>
           <dd className="mt-1 font-mono text-[15px] text-navy">{order.orderId}</dd>
@@ -173,7 +173,7 @@ export default function Checkout() {
       <form onSubmit={submit} noValidate className="shell grid items-start gap-6 py-8 lg:grid-cols-[1fr_400px] lg:gap-8 lg:py-12">
         <div className="space-y-5">
           {blocked && (
-            <div role="alert" className="flex flex-col gap-3 rounded-[10px] border border-blue/30 bg-[#eaf2fb] p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div role="alert" className="flex flex-col gap-3 rounded-md border border-blue/30 bg-sky p-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-bold text-navy">Your cart has wholesale packs</p>
                 <p className="mt-1 text-[14px] leading-relaxed text-ink/80">
@@ -185,7 +185,7 @@ export default function Checkout() {
               <Link
                 to={user ? '/account' : '/login'}
                 state={{ from: pathname }}
-                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-blue px-5 text-[14px] font-bold text-white hover:bg-navy"
+                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-brand px-5 text-[14px] font-bold text-white hover:bg-navy"
               >
                 {user ? <Store size={16} aria-hidden="true" /> : <Lock size={15} aria-hidden="true" />}
                 {user ? 'Add shop details' : 'Sign in'}
@@ -210,9 +210,9 @@ export default function Checkout() {
                 }));
                 setErrors({});
               }}
-              className="flex w-full items-center gap-3 rounded-[10px] border border-navy/12 bg-white p-4 text-left transition-colors hover:border-blue"
+              className="flex w-full items-center gap-3 rounded-md border border-line bg-white p-4 text-left transition-colors hover:border-blue"
             >
-              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-[#eaf2fb] text-blue">
+              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-sky text-blue">
                 <Store size={18} aria-hidden="true" />
               </span>
               <span className="min-w-0">
@@ -263,12 +263,12 @@ export default function Checkout() {
           </Step>
         </div>
 
-        <div className="lg:sticky lg:top-24">
+        <div className="lg:sticky lg:top-36">
           <OrderSummary>
-            <ul className="mt-5 max-h-64 space-y-3 overflow-y-auto border-t border-navy/10 pt-4">
+            <ul className="mt-5 max-h-64 space-y-3 overflow-y-auto border-t border-line pt-4">
               {cart.map((item) => (
                 <li key={item.handle} className="flex items-center gap-3">
-                  <img src={imageUrl(item.image, 96)} alt="" width="44" height="44" className="size-11 shrink-0 rounded border border-navy/10 object-contain p-0.5" />
+                  <img src={imageUrl(item.image, 96)} alt="" width="44" height="44" className="size-11 shrink-0 rounded border border-line object-contain p-0.5" />
                   <span className="line-clamp-1 flex-1 text-[13px] text-navy">{item.quantity} × {item.title}</span>
                   <span className="shrink-0 font-mono text-[12.5px] text-navy">{formatAED(item.price * item.quantity)}</span>
                 </li>

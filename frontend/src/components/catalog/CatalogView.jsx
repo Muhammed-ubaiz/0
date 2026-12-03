@@ -1,14 +1,15 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, PackageSearch, Search, SlidersHorizontal, X } from 'lucide-react';
-import { categories, formatAED, getCategory, products, searchProducts } from '../../lib/catalog';
+import { ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List, PackageSearch, Search, SlidersHorizontal, X } from 'lucide-react';
+import { CAPACITIES, MATERIALS, capacityOf, categories, categoryName, formatAED, getCategory, materialsOf, products as allProducts, retailProducts, searchProducts } from '../../lib/catalog';
 import { useDialog } from '../../lib/useDialog';
-import ProductGrid from '../product/ProductGrid';
+import ProductCard from '../product/ProductCard';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 
 const PAGE_SIZE = 24;
+const VIEW_KEY = 'idealpack_view';
 
 const SORTS = [
   ['featured', 'Featured'],
@@ -24,10 +25,19 @@ const SORTERS = {
 };
 
 // Most products are cheap, so the slider uses a squared scale: fine steps at the low end.
-const PRICE_CEILING = Math.ceil(Math.max(...products.map((product) => product.price)) / 10) * 10;
+const PRICE_CEILING = Math.ceil(Math.max(...allProducts.map((product) => product.price)) / 10) * 10;
 const STEPS = 1000;
 const toPosition = (price) => Math.round(Math.sqrt(Math.min(price, PRICE_CEILING) / PRICE_CEILING) * STEPS);
 const toPrice = (position) => Math.round(PRICE_CEILING * (position / STEPS) ** 2);
+
+const PRICE_RANGES = [
+  ['Under 10', '', '10'],
+  ['10 – 50', '10', '50'],
+  ['50 – 100', '50', '100'],
+  ['100+', '100', ''],
+];
+
+const listParam = (params, key) => (params.get(key) ?? '').split(',').filter(Boolean);
 
 /** Price bounds from the URL: negatives count as 0 and a reversed range is swapped. */
 function priceRange(params) {
@@ -63,7 +73,7 @@ function PriceSlider({ min, max, update }) {
         <span>{max === '' ? `${formatAED(PRICE_CEILING)}+` : formatAED(highPrice)}</span>
       </div>
       <div className="price-range relative h-6">
-        <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-mist" aria-hidden="true" />
+        <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-line" aria-hidden="true" />
         <span className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-blue" style={{ left: `${(low / STEPS) * 100}%`, right: `${100 - (high / STEPS) * 100}%` }} aria-hidden="true" />
         <input type="range" min="0" max={STEPS} value={low} onChange={(event) => setLow(Number(event.target.value))} aria-label="Minimum price" aria-valuetext={formatAED(lowPrice)} />
         <input type="range" min="0" max={STEPS} value={high} onChange={(event) => setHigh(Number(event.target.value))} aria-label="Maximum price" aria-valuetext={formatAED(highPrice)} />
@@ -72,47 +82,63 @@ function PriceSlider({ min, max, update }) {
   );
 }
 
-const PRICE_RANGES = [
-  ['Under 10', '', '10'],
-  ['10 – 50', '10', '50'],
-  ['50 – 100', '50', '100'],
-  ['100+', '100', ''],
-];
-
-function FilterSection({ title, children }) {
+function FilterSection({ title, children, defaultOpen = true }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="border-t border-navy/10 px-4 py-4 first:border-t-0">
-      <h3 className="mb-2.5 text-[11.5px] font-semibold uppercase tracking-[0.1em] text-ink/70">{title}</h3>
-      {children}
+    <div className="border-t border-line first:border-t-0">
+      <h3 className="font-sans text-[14px] font-bold tracking-normal text-navy">
+        <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="flex w-full items-center justify-between px-4 py-3.5 text-left">
+          {title}
+          <ChevronDown size={16} className={`text-ink/50 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+      </h3>
+      {open && <div className="px-4 pb-4">{children}</div>}
     </div>
   );
 }
 
-function Filters({ params, update, lockedCategory, boxed = false }) {
+function CheckRow({ checked, onChange, label, count }) {
+  return (
+    <label className={`flex cursor-pointer items-center gap-2.5 rounded py-1.5 text-[13.5px] ${count === 0 && !checked ? 'opacity-45' : ''}`}>
+      <input type="checkbox" checked={checked} onChange={onChange} disabled={count === 0 && !checked} className="size-4 shrink-0 rounded-sm accent-[var(--color-brand)]" />
+      <span className={`min-w-0 flex-1 truncate ${checked ? 'font-semibold text-navy' : 'text-ink/80'}`}>{label}</span>
+      <span className="shrink-0 font-mono text-[11.5px] text-ink/50">{count}</span>
+    </label>
+  );
+}
+
+function Filters({ params, update, lockedCategory, counts, onNavigateCategory }) {
   const activeCategory = lockedCategory ?? params.get('category');
   const min = params.get('min') ?? '';
   const max = params.get('max') ?? '';
-  const hasPrice = Boolean(min || max);
-
-  const row = (active) =>
-    `relative flex items-center justify-between gap-2 rounded-lg py-[7px] pl-3 pr-2 text-[13.5px] transition-colors ${
-      active ? 'bg-mist font-semibold text-navy before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-blue' : 'text-ink/80 hover:bg-mist/60 hover:text-navy'
-    }`;
-  const count = (active) => `shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${active ? 'bg-white text-navy' : 'bg-mist text-ink/70'}`;
-  const priceInput = 'h-10 w-full rounded-lg border border-navy/15 bg-white pl-11 pr-2 text-[13.5px] text-ink placeholder:text-ink/40 hover:border-navy/30 focus:border-blue';
+  const materials = listParam(params, 'material');
+  const sizes = listParam(params, 'size');
+  const inStockOnly = params.get('stock') === 'in';
+  const toggleIn = (key, list, id) => update({ [key]: (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]).join(',') });
+  const priceInput = 'h-10 w-full rounded-md border border-line bg-white pl-11 pr-2 text-[13.5px] text-ink placeholder:text-ink/40 hover:border-navy/30 focus:border-blue';
 
   return (
-    <div className={boxed ? 'overflow-hidden rounded-xl border border-navy/10 bg-white shadow-card' : ''}>
-      {boxed && (
-        <div className="flex items-center justify-between border-b border-navy/10 px-4 py-3">
-          <h2 className="font-sans text-[15px] font-bold tracking-normal text-navy">Filters</h2>
-          {(hasPrice || activeCategory) && !lockedCategory && (
-            <Link to="/shop" className="text-[12.5px] font-semibold text-blue hover:text-navy">Clear all</Link>
-          )}
+    <>
+      <FilterSection title="Category">
+        <div className="space-y-0.5">
+          {categories.map((category) => {
+            const active = activeCategory === category.handle;
+            const count = counts.category.get(category.handle) ?? 0;
+            if (!count && !active) return null;
+            return (
+              <CheckRow
+                key={category.handle}
+                checked={active}
+                label={category.name}
+                count={count}
+                onChange={() => (lockedCategory ? onNavigateCategory(active ? null : category.handle) : update({ category: active ? '' : category.handle }))}
+              />
+            );
+          })}
         </div>
-      )}
+      </FilterSection>
 
-      <FilterSection title="Price">
+      <FilterSection title="Price (AED)">
         <PriceSlider min={min} max={max} update={update} />
         <div className="mt-4 flex flex-wrap gap-1.5">
           {PRICE_RANGES.map(([label, from, to]) => {
@@ -123,7 +149,7 @@ function Filters({ params, update, lockedCategory, boxed = false }) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => update(active ? { min: '', max: '' } : { min: from, max: to })}
-                className={`h-8 rounded-full border px-3 text-[12.5px] font-medium transition-colors ${active ? 'border-navy bg-navy text-white' : 'border-navy/15 text-navy hover:border-navy/40 hover:bg-mist'}`}
+                className={`h-8 rounded-md border px-2.5 text-[12.5px] font-medium transition-colors ${active ? 'border-brand bg-brand text-white' : 'border-line text-navy hover:border-navy/40 hover:bg-mist'}`}
               >
                 {label}
               </button>
@@ -133,47 +159,30 @@ function Filters({ params, update, lockedCategory, boxed = false }) {
         <div className="mt-3 grid grid-cols-2 gap-2">
           {[['min', 'Min', min], ['max', 'Max', max]].map(([key, label, value]) => (
             <label key={key} className="relative block">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-ink/70">AED</span>
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-ink/60">AED</span>
               <input type="number" min="0" inputMode="decimal" placeholder={label} aria-label={`${label} price in AED`} className={priceInput} value={value} onChange={(event) => update({ [key]: event.target.value.replace(/^-+/, '') })} />
             </label>
           ))}
         </div>
-        {hasPrice && (
-          <button type="button" onClick={() => update({ min: '', max: '' })} className="mt-2.5 text-[12.5px] font-semibold text-blue hover:text-navy">
-            Clear price
-          </button>
-        )}
-      </FilterSection>
-      <FilterSection title="Category">
-        <div className="space-y-0.5">
-          {lockedCategory ? (
-            <Link to="/shop" className={row(false)}>
-              All products <span className={count(false)}>{products.length}</span>
-            </Link>
-          ) : (
-            <button type="button" onClick={() => update({ category: '' })} aria-pressed={!activeCategory} className={`${row(!activeCategory)} w-full`}>
-              All products <span className={count(!activeCategory)}>{products.length}</span>
-            </button>
-          )}
-          {categories.map((category) => {
-            const active = activeCategory === category.handle;
-            // On the category page these lead to other categories; on the shop page they filter in place.
-            return lockedCategory ? (
-              <Link key={category.handle} to={`/category/${category.handle}`} className={row(active)} aria-current={active ? 'page' : undefined}>
-                <span className="truncate">{category.name}</span>
-                <span className={count(active)}>{category.products_count}</span>
-              </Link>
-            ) : (
-              <button key={category.handle} type="button" onClick={() => update({ category: active ? '' : category.handle })} aria-pressed={active} className={`${row(active)} w-full text-left`}>
-                <span className="truncate">{category.name}</span>
-                <span className={count(active)}>{category.products_count}</span>
-              </button>
-            );
-          })}
-        </div>
       </FilterSection>
 
-    </div>
+      <FilterSection title="Material">
+        {MATERIALS.map((material) => (
+          <CheckRow key={material.id} checked={materials.includes(material.id)} label={material.label} count={counts.material.get(material.id) ?? 0} onChange={() => toggleIn('material', materials, material.id)} />
+        ))}
+      </FilterSection>
+
+      <FilterSection title="Size and capacity">
+        {CAPACITIES.map((bucket) => (
+          <CheckRow key={bucket.id} checked={sizes.includes(bucket.id)} label={bucket.label} count={counts.size.get(bucket.id) ?? 0} onChange={() => toggleIn('size', sizes, bucket.id)} />
+        ))}
+        <p className="mt-1.5 text-[11.5px] leading-snug text-ink/55">Read from product names. Products without a stated capacity are not listed here.</p>
+      </FilterSection>
+
+      <FilterSection title="Availability">
+        <CheckRow checked={inStockOnly} label="In stock" count={counts.inStock} onChange={() => update({ stock: inStockOnly ? '' : 'in' })} />
+      </FilterSection>
+    </>
   );
 }
 
@@ -191,19 +200,19 @@ function CatalogSearch({ initial, onSearch, placeholder }) {
         event.preventDefault();
         submit(value);
       }}
-      className="flex h-10 min-w-0 flex-1 items-center rounded-lg border border-navy/15 bg-white pl-3 transition-colors focus-within:border-blue/60 sm:max-w-sm"
+      className="flex h-10 min-w-0 flex-1 items-center rounded-md border border-line bg-white pl-3 transition-colors focus-within:border-blue/60 sm:max-w-xs"
     >
-      <Search size={16} className="shrink-0 text-ink/70" aria-hidden="true" />
+      <Search size={16} className="shrink-0 text-ink/60" aria-hidden="true" />
       <input
         type="search"
         value={value}
         onChange={(event) => setValue(event.target.value)}
         placeholder={placeholder}
-        aria-label="Search products"
+        aria-label="Search within these products"
         className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-[14px] text-ink outline-none placeholder:text-ink/45 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
-        <button type="button" onClick={() => submit('')} aria-label="Clear search" className="mr-1 grid size-8 shrink-0 place-items-center rounded-md text-ink/70 hover:bg-mist hover:text-navy">
+        <button type="button" onClick={() => submit('')} aria-label="Clear search" className="mr-1 grid size-8 shrink-0 place-items-center rounded-md text-ink/60 hover:bg-mist hover:text-navy">
           <X size={15} />
         </button>
       )}
@@ -218,29 +227,62 @@ function Pagination({ page, total, onChange }) {
 
   return (
     <nav aria-label="Pagination" className="mt-10 flex items-center justify-center gap-1">
-      <button type="button" className={`${cell} text-navy hover:bg-mist disabled:opacity-35`} disabled={page === 1} onClick={() => onChange(page - 1)} aria-label="Previous page">
+      <button type="button" className={`${cell} border border-line text-navy hover:bg-mist disabled:opacity-35`} disabled={page === 1} onClick={() => onChange(page - 1)} aria-label="Previous page">
         <ChevronLeft size={18} />
       </button>
       {pages.map((value, index) => (
         <span key={value} className="flex items-center gap-1">
-          {index > 0 && value - pages[index - 1] > 1 && <span className="px-1 text-ink/70">…</span>}
-          <button type="button" aria-current={value === page ? 'page' : undefined} onClick={() => onChange(value)} className={`${cell} ${value === page ? 'bg-navy text-white' : 'text-navy hover:bg-mist'}`}>
+          {index > 0 && value - pages[index - 1] > 1 && <span className="px-1 text-ink/60">…</span>}
+          <button type="button" aria-current={value === page ? 'page' : undefined} onClick={() => onChange(value)} className={`${cell} ${value === page ? 'bg-brand text-white' : 'border border-line text-navy hover:bg-mist'}`}>
             {value}
           </button>
         </span>
       ))}
-      <button type="button" className={`${cell} text-navy hover:bg-mist disabled:opacity-35`} disabled={page === total} onClick={() => onChange(page + 1)} aria-label="Next page">
+      <button type="button" className={`${cell} border border-line text-navy hover:bg-mist disabled:opacity-35`} disabled={page === total} onClick={() => onChange(page + 1)} aria-label="Next page">
         <ChevronRight size={18} />
       </button>
     </nav>
   );
 }
 
-export default function CatalogView({ lockedCategory }) {
+function readView() {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid';
+  } catch {
+    return 'grid';
+  }
+}
+
+/**
+ * Product listing with filters, sorting, grid/list view and pagination. Filters live
+ * in the URL, so results can be shared and survive a refresh.
+ * - lockedCategory: a category page; choosing another category goes to its page.
+ * - base / keepOrder: the products to list (retail by default) and whether their order is meaningful.
+ * - cardVariant: 'wholesale' shows pack, MOQ and quantity on each card.
+ */
+export default function CatalogView({ lockedCategory, base = retailProducts, keepOrder = false, onNavigateCategory, cardVariant = 'retail', searchPlaceholder = 'Search in results' }) {
   const [params, setParams] = useSearchParams();
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const closeSheet = useCallback(() => setSheetOpen(false), []);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [view, setView] = useState(readView);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const topRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      // Not saved in private mode; the choice still applies on this page.
+    }
+  }, [view]);
+
+  // A new search from the header while already on this page jumps back to the top of the results.
+  const lastQuery = useRef(params.get('q') ?? '');
+  useEffect(() => {
+    const current = params.get('q') ?? '';
+    if (current === lastQuery.current) return;
+    lastQuery.current = current;
+    if (topRef.current && topRef.current.getBoundingClientRect().top < 0) topRef.current.scrollIntoView({ block: 'start' });
+  }, [params]);
 
   const update = (changes, keepPage = false) => {
     const next = new URLSearchParams(params);
@@ -255,14 +297,45 @@ export default function CatalogView({ lockedCategory }) {
   const category = requested && getCategory(requested) ? requested : null;
   const [min, max] = priceRange(params);
   const sort = params.get('sort') ?? 'featured';
+  const materialKey = params.get('material') ?? '';
+  const sizeKey = params.get('size') ?? '';
+  const materials = useMemo(() => materialKey.split(',').filter(Boolean), [materialKey]);
+  const sizes = useMemo(() => sizeKey.split(',').filter(Boolean), [sizeKey]);
+  const inStockOnly = params.get('stock') === 'in';
 
-  const results = useMemo(() => {
-    let list = q ? searchProducts(q) : [...products];
-    if (category) list = list.filter((product) => product.category === category);
-    if (!Number.isNaN(min)) list = list.filter((product) => product.price >= min);
-    if (!Number.isNaN(max)) list = list.filter((product) => product.price <= max);
-    return SORTERS[sort] ? [...list].sort(SORTERS[sort]) : list;
-  }, [q, category, min, max, sort]);
+  const scope = useMemo(() => {
+    const list = base;
+    if (!q) return list;
+    const matches = new Set(searchProducts(q).map((product) => product.handle));
+    return list.filter((product) => matches.has(product.handle));
+  }, [base, q]);
+
+  // Each filter's counts are taken with every other filter applied, so a count says what you'd get.
+  const { results, counts } = useMemo(() => {
+    const tests = {
+      category: (product) => !category || product.category === category,
+      price: (product) => (Number.isNaN(min) || product.price >= min) && (Number.isNaN(max) || product.price <= max),
+      material: (product) => !materials.length || materialsOf(product).some((id) => materials.includes(id)),
+      size: (product) => !sizes.length || sizes.includes(capacityOf(product)),
+      stock: (product) => !inStockOnly || product.in_stock !== false,
+    };
+    const except = (skip) => scope.filter((product) => Object.entries(tests).every(([key, test]) => key === skip || test(product)));
+    const tally = (list, keysOf) => {
+      const map = new Map();
+      list.forEach((product) => keysOf(product).forEach((key) => key && map.set(key, (map.get(key) ?? 0) + 1)));
+      return map;
+    };
+    const filtered = except(null);
+    return {
+      results: SORTERS[sort] ? [...filtered].sort(SORTERS[sort]) : filtered,
+      counts: {
+        category: tally(lockedCategory ? scope : except('category'), (product) => [product.category]),
+        material: tally(except('material'), materialsOf),
+        size: tally(except('size'), (product) => [capacityOf(product)]),
+        inStock: except('stock').filter((product) => product.in_stock !== false).length,
+      },
+    };
+  }, [scope, category, min, max, sort, materials, sizes, inStockOnly, lockedCategory]);
 
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const page = Math.min(totalPages, parseInt(params.get('page'), 10) || 1);
@@ -273,57 +346,112 @@ export default function CatalogView({ lockedCategory }) {
     topRef.current?.scrollIntoView({ block: 'start' });
   };
 
+  // Active filter chips, each removable on its own.
+  const chips = [
+    q && { key: 'q', label: `“${q}”`, clear: { q: '' } },
+    !lockedCategory && category && { key: 'category', label: categoryName(category), clear: { category: '' } },
+    (params.get('min') || params.get('max')) && {
+      key: 'price',
+      label: `${params.get('min') ? formatAED(params.get('min')) : 'AED 0'} – ${params.get('max') ? formatAED(params.get('max')) : 'any'}`,
+      clear: { min: '', max: '' },
+    },
+    ...materials.map((id) => ({ key: `m-${id}`, label: MATERIALS.find((item) => item.id === id)?.label ?? id, clear: { material: materials.filter((item) => item !== id).join(',') } })),
+    ...sizes.map((id) => ({ key: `s-${id}`, label: CAPACITIES.find((item) => item.id === id)?.label ?? id, clear: { size: sizes.filter((item) => item !== id).join(',') } })),
+    inStockOnly && { key: 'stock', label: 'In stock', clear: { stock: '' } },
+  ].filter(Boolean);
+
+  const clearAll = () => update({ q: '', category: '', min: '', max: '', material: '', size: '', stock: '' });
+  const sorts = keepOrder ? SORTS.map(([value, label]) => (value === 'featured' ? [value, 'Recommended'] : [value, label])) : SORTS;
+
+  const filterProps = { params, update, lockedCategory, counts, onNavigateCategory };
+
   return (
-    <div ref={topRef} className="shell-wide grid scroll-mt-24 gap-8 py-8 lg:grid-cols-[236px_1fr] lg:gap-8 xl:gap-10 lg:py-10">
-      <aside className="hidden lg:block">
-        <div className="no-scrollbar sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pb-2">
-          <Filters boxed params={params} update={update} lockedCategory={lockedCategory} />
+    <div ref={topRef} className="grid scroll-mt-32 gap-6 lg:grid-cols-[260px_1fr] lg:gap-8">
+      <aside className="hidden lg:block" aria-label="Filters">
+        <div className="no-scrollbar sticky top-36 max-h-[calc(100vh-10rem)] overflow-y-auto rounded-md border border-line bg-white">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <h2 className="flex items-center gap-2 font-sans text-[15px] font-bold tracking-normal text-navy">
+              <SlidersHorizontal size={16} aria-hidden="true" /> Filters
+            </h2>
+            {chips.length > 0 && (
+              <button type="button" onClick={clearAll} className="text-[12.5px] font-semibold text-blue hover:text-navy">Clear all</button>
+            )}
+          </div>
+          <Filters {...filterProps} />
         </div>
       </aside>
 
       <div className="min-w-0">
-        <div className="mb-5 flex flex-wrap items-center gap-3">
-          <CatalogSearch key={q} initial={q} onSearch={(value) => update({ q: value })} placeholder={lockedCategory ? 'Search this category' : 'Search by name, size or material'} />
-          <p className="order-last w-full text-[14px] text-ink/75 sm:order-none sm:w-auto" aria-live="polite">
-            <strong className="font-mono font-medium text-navy">{results.length}</strong> {results.length === 1 ? 'product' : 'products'}
-            {q && <> for “{q}”</>}
+        <div className="flex flex-wrap items-center gap-2.5 rounded-md border border-line bg-white p-2.5 sm:gap-3">
+          <Button variant="outline" size="sm" className="lg:hidden" onClick={() => setDrawerOpen(true)}>
+            <SlidersHorizontal size={15} /> Filters{chips.length ? ` (${chips.length})` : ''}
+          </Button>
+          <CatalogSearch key={q} initial={q} onSearch={(value) => update({ q: value })} placeholder={searchPlaceholder} />
+          <p className="order-last w-full px-1 text-[13.5px] text-ink/70 sm:order-none sm:w-auto" aria-live="polite">
+            Showing <strong className="font-mono font-semibold text-navy">{results.length}</strong> {results.length === 1 ? 'product' : 'products'}
           </p>
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="outline" size="sm" className="lg:hidden" onClick={() => setSheetOpen(true)}>
-              <SlidersHorizontal size={15} /> Filters
-            </Button>
-            <select aria-label="Sort products" value={sort} onChange={(event) => update({ sort: event.target.value === 'featured' ? '' : event.target.value })} className="h-9 rounded-md border border-navy/20 bg-white px-2.5 text-[13.5px] font-medium text-navy">
-              {SORTS.map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+            <label className="flex items-center gap-2 text-[13px] text-ink/70">
+              <span className="hidden xl:inline">Sort by</span>
+              <select aria-label="Sort products" value={sort} onChange={(event) => update({ sort: event.target.value === 'featured' ? '' : event.target.value })} className="h-9 rounded-md border border-line bg-white px-2.5 text-[13.5px] font-medium text-navy">
+                {sorts.map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </label>
+            <div className="hidden rounded-md border border-line p-0.5 sm:flex" role="group" aria-label="Layout">
+              {[['grid', LayoutGrid, 'Grid view'], ['list', List, 'List view']].map(([value, Icon, label]) => (
+                <button key={value} type="button" onClick={() => setView(value)} aria-pressed={view === value} aria-label={label} className={`grid size-8 place-items-center rounded transition-colors ${view === value ? 'bg-brand text-white' : 'text-ink/60 hover:text-navy'}`}>
+                  <Icon size={16} />
+                </button>
               ))}
-            </select>
+            </div>
           </div>
         </div>
 
-        {visible.length ? (
-          <>
-            <ProductGrid key={`${page}-${sort}-${category}-${q}`} products={visible} columns="lg:grid-cols-3 xl:grid-cols-4" />
-            <Pagination page={page} total={totalPages} onChange={goToPage} />
-          </>
-        ) : (
-          <EmptyState icon={PackageSearch} title="No products found" text="Try a different size or material, or clear your filters.">
-            <Button to={lockedCategory ? `/category/${lockedCategory}` : '/shop'} variant="navy">Clear filters</Button>
-          </EmptyState>
+        {chips.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {chips.map((chip) => (
+              <button key={chip.key} type="button" onClick={() => update(chip.clear)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-brand/25 bg-sky pl-3 pr-2 text-[12.5px] font-semibold text-brand hover:border-brand">
+                {chip.label} <X size={13} aria-label="Remove filter" />
+              </button>
+            ))}
+            <button type="button" onClick={clearAll} className="px-1 text-[12.5px] font-semibold text-ink/70 underline underline-offset-2 hover:text-navy">Clear all filters</button>
+          </div>
         )}
+
+        <div className="mt-4">
+          {visible.length ? (
+            <>
+              <ul key={`${page}-${sort}-${view}`} className={view === 'list' ? 'grid gap-3' : 'grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'}>
+                {visible.map((product, index) => (
+                  <motion.li key={product.handle} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: Math.min(index, 8) * 0.03 }}>
+                    <ProductCard product={product} layout={view === 'list' ? 'list' : 'grid'} priority={index < 4} variant={cardVariant} />
+                  </motion.li>
+                ))}
+              </ul>
+              <Pagination page={page} total={totalPages} onChange={goToPage} />
+            </>
+          ) : (
+            <EmptyState icon={PackageSearch} title="No products match these filters" text="Try a different size or material, or clear your filters.">
+              <Button onClick={clearAll} variant="navy">Clear all filters</Button>
+            </EmptyState>
+          )}
+        </div>
       </div>
 
       <AnimatePresence>
-        {sheetOpen && (
-          <FilterSheet onClose={closeSheet} count={results.length}>
-            <Filters params={params} update={update} lockedCategory={lockedCategory} />
-          </FilterSheet>
+        {drawerOpen && (
+          <FilterDrawer onClose={closeDrawer} count={results.length} onClear={chips.length ? clearAll : null}>
+            <Filters {...filterProps} />
+          </FilterDrawer>
         )}
       </AnimatePresence>
     </div>
   );
 }
 
-function FilterSheet({ onClose, count, children }) {
+function FilterDrawer({ onClose, count, onClear, children }) {
   const panel = useDialog(onClose);
   return (
     <>
@@ -333,21 +461,22 @@ function FilterSheet({ onClose, count, children }) {
         role="dialog"
         aria-modal="true"
         aria-label="Filters"
-        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col rounded-t-2xl bg-white lg:hidden"
-        initial={{ y: '100%' }}
-        animate={{ y: 0 }}
-        exit={{ y: '100%' }}
-        transition={{ type: 'tween', duration: 0.26 }}
+        className="fixed inset-y-0 left-0 z-50 flex w-[88vw] max-w-sm flex-col bg-white lg:hidden"
+        initial={{ x: '-100%' }}
+        animate={{ x: 0 }}
+        exit={{ x: '-100%' }}
+        transition={{ type: 'tween', duration: 0.24 }}
       >
-        <div className="flex items-center justify-between border-b border-navy/10 px-5 py-3">
-          <h2 className="text-lg font-bold">Filters</h2>
-          <button type="button" onClick={onClose} aria-label="Close filters" className="grid size-10 place-items-center rounded-md text-navy hover:bg-mist">
+        <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+          <h2 className="flex items-center gap-2 text-[17px] font-bold"><SlidersHorizontal size={17} aria-hidden="true" /> Filters</h2>
+          <button type="button" onClick={onClose} aria-label="Close filters" className="-mr-2 grid size-10 place-items-center rounded-md text-navy hover:bg-mist">
             <X size={20} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-5">{children}</div>
-        <div className="border-t border-navy/10 p-4">
-          <Button variant="blue" className="w-full" onClick={onClose}>
+        <div className="flex-1 overflow-y-auto">{children}</div>
+        <div className="grid grid-cols-[auto_1fr] gap-2 border-t border-line p-3">
+          {onClear && <Button variant="outline" onClick={onClear}>Clear all</Button>}
+          <Button variant="brand" className={onClear ? '' : 'col-span-2'} onClick={onClose}>
             Show {count} products
           </Button>
         </div>

@@ -86,7 +86,7 @@ export default function Account() {
       <Seo title="My account" noindex />
       <PageIntro title="My account" intro={`Signed in as ${user.email}`} crumbs={[{ label: 'My account' }]} />
       <div className="shell grid items-start gap-6 py-8 lg:grid-cols-[1fr_340px] lg:py-12">
-        <section className="rounded-[10px] border border-navy/12 bg-white p-5 sm:p-7" aria-labelledby="business-title">
+        <section className="rounded-md border border-line bg-white p-5 sm:p-7" aria-labelledby="business-title">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 id="business-title" className="text-xl font-bold">Shop details</h2>
@@ -95,7 +95,7 @@ export default function Account() {
               </p>
             </div>
             {canBuyWholesale && (
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#eaf2fb] px-3 py-1.5 text-[13px] font-bold text-blue">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-sky px-3 py-1.5 text-[13px] font-bold text-blue">
                 <BadgeCheck size={16} aria-hidden="true" /> Wholesale enabled
               </span>
             )}
@@ -115,7 +115,7 @@ export default function Account() {
           </div>
         </section>
 
-        <aside className="space-y-3 rounded-[10px] border border-navy/12 bg-white p-5 sm:p-6">
+        <aside className="space-y-3 rounded-md border border-line bg-white p-5 sm:p-6">
           <p className="text-[15px] font-bold text-navy">{user.displayName || 'Your account'}</p>
           <p className="text-[14px] text-ink/70">{user.email}</p>
           <div className="grid gap-2 pt-2">

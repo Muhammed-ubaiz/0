@@ -29,7 +29,7 @@ function Orbit({ product, className, delay }) {
 
 function Showcase() {
   return (
-    <div className="relative hidden items-center justify-center overflow-hidden border-l border-navy/10 bg-white px-10 py-16 lg:flex">
+    <div className="relative hidden items-center justify-center overflow-hidden border-l border-line bg-white px-10 py-16 lg:flex">
       <div className="w-full max-w-md text-center">
         <Eyebrow className="justify-center">Ideas for better packing</Eyebrow>
         <p className="mx-auto mt-4 max-w-sm font-display text-[32px] font-bold leading-[1.1] tracking-[-0.02em] text-navy">
@@ -37,7 +37,7 @@ function Showcase() {
         </p>
 
         <div className="relative mx-auto mt-12 size-[340px] xl:size-[380px]" aria-hidden="true">
-          <span className="absolute -inset-6 rounded-full border border-navy/10" />
+          <span className="absolute -inset-6 rounded-full border border-line" />
           <span className="absolute inset-0 overflow-hidden rounded-full bg-white shadow-lift">
             <img src={imageUrl(main.image, 700)} alt="" className="absolute inset-[16%] size-[68%] scale-[1.3] object-contain" />
           </span>
@@ -62,7 +62,7 @@ const tab = ({ isActive }) =>
 
 export default function AuthShell({ title, intro, tabs = true, children }) {
   return (
-    <div className="grid border-b border-navy/10 lg:min-h-[calc(100vh-170px)] lg:grid-cols-2">
+    <div className="grid border-b border-line lg:min-h-[calc(100vh-170px)] lg:grid-cols-2">
       <div className="flex items-center justify-center bg-white px-4 py-12 sm:px-8 lg:py-16">
         <div className="w-full max-w-[400px]">
           {tabs && (

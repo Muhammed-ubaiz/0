@@ -7,7 +7,7 @@ export default function ProductThumb({ src, width = 160, className = '' }) {
   const [state, setState] = useState(src ? 'loading' : 'failed');
 
   return (
-    <span className={`relative grid place-items-center overflow-hidden rounded-lg border border-navy/10 bg-white ${className}`}>
+    <span className={`relative grid place-items-center overflow-hidden rounded-lg border border-line bg-white ${className}`}>
       {state !== 'loaded' && <Package size={22} className="text-blue/45" aria-hidden="true" />}
       {state !== 'failed' && (
         <img

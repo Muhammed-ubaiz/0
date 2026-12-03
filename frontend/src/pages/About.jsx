@@ -97,17 +97,17 @@ function Purpose() {
 
 function Principles() {
   return (
-    <section className="border-t border-navy/10 py-20 lg:py-28">
+    <section className="border-t border-line py-20 lg:py-28">
       <div className="shell">
         <Reveal className="max-w-2xl">
           <Eyebrow>How we work</Eyebrow>
           <h2 className="mt-3 text-4xl font-bold leading-[1.08] sm:text-[46px]">Four things you can count on</h2>
         </Reveal>
-        <ol className="mt-12 border-t border-navy/12">
+        <ol className="mt-12 border-t border-line">
           {PRINCIPLES.map(([title, text], index) => (
             <li key={title}>
               <Reveal delay={index * 0.05}>
-                <div className="group grid gap-3 border-b border-navy/12 py-7 transition-colors duration-300 hover:bg-mist/50 sm:grid-cols-[80px_1fr] lg:grid-cols-[100px_1fr_1.2fr_40px] lg:items-center lg:gap-8 lg:px-4">
+                <div className="group grid gap-3 border-b border-line py-7 transition-colors duration-300 hover:bg-mist/50 sm:grid-cols-[80px_1fr] lg:grid-cols-[100px_1fr_1.2fr_40px] lg:items-center lg:gap-8 lg:px-4">
                   <span className="font-mono text-[14px] text-blue">0{index + 1}</span>
                   <h3 className="text-2xl font-bold">{title}</h3>
                   <p className="text-[15.5px] leading-relaxed text-ink/70 sm:col-start-2 lg:col-start-auto">{text}</p>
@@ -124,7 +124,7 @@ function Principles() {
 
 function Audiences() {
   return (
-    <section className="border-t border-navy/10 bg-white py-20 lg:py-28">
+    <section className="border-t border-line bg-white py-20 lg:py-28">
       <div className="shell">
         <Reveal className="mx-auto max-w-2xl text-center">
           <Eyebrow className="justify-center">Who we serve</Eyebrow>
@@ -133,7 +133,7 @@ function Audiences() {
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {AUDIENCES.map(({ icon: Icon, title, text }, index) => (
             <Reveal key={title} delay={index * 0.06}>
-              <div className="group h-full rounded-3xl border border-navy/10 bg-white p-7 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
+              <div className="group h-full rounded-3xl border border-line bg-white p-7 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
                 <span className="mx-auto grid size-16 place-items-center rounded-full bg-mist text-navy transition-colors duration-300 group-hover:bg-navy group-hover:text-white">
                   <Icon size={28} strokeWidth={1.75} aria-hidden="true" />
                 </span>
@@ -173,7 +173,7 @@ function Closing() {
               Wholesale enquiry <ArrowRight size={18} />
             </Button>
           </div>
-          <ul className="mt-10 flex flex-wrap justify-center gap-x-8 gap-y-3 border-t border-navy/10 pt-8 text-[14px]">
+          <ul className="mt-10 flex flex-wrap justify-center gap-x-8 gap-y-3 border-t border-line pt-8 text-[14px]">
             {details.map(({ icon: Icon, value, href }) => (
               <li key={value}>
                 <a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="group flex items-center gap-2 text-ink/75 hover:text-navy">

@@ -41,9 +41,9 @@ function Channels() {
             href={href}
             target={href.startsWith('http') ? '_blank' : undefined}
             rel="noreferrer"
-            className="group flex h-full flex-col rounded-2xl border border-navy/10 bg-white p-4 transition-all sm:p-5 duration-300 hover:-translate-y-1 hover:border-blue/30 hover:shadow-lift"
+            className="group flex h-full flex-col rounded-lg border border-line bg-white p-4 transition-all sm:p-5 duration-300 hover:-translate-y-1 hover:border-blue/30 hover:shadow-lift"
           >
-            <span className="grid size-11 place-items-center rounded-xl bg-mist text-blue transition-colors duration-300 group-hover:bg-blue group-hover:text-white">
+            <span className="grid size-11 place-items-center rounded-md bg-mist text-blue transition-colors duration-300 group-hover:bg-brand group-hover:text-white">
               <Icon size={20} aria-hidden="true" />
             </span>
             <span className="mt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink/70 sm:mt-4 sm:text-[12px]">{label}</span>
@@ -178,7 +178,7 @@ function EnquiryForm({ initialType }) {
       </div>
 
       {state === 'error' && (
-        <div role="alert" className="mt-4 rounded-xl border border-red/30 px-4 py-3 text-[14px]">
+        <div role="alert" className="mt-4 rounded-md border border-red/30 px-4 py-3 text-[14px]">
           <p className="font-semibold text-red">We couldn’t send your message online.</p>
           <p className="mt-1 text-ink/80">Send the same message on WhatsApp and our team will reply there.</p>
           <a
@@ -195,7 +195,7 @@ function EnquiryForm({ initialType }) {
       <button
         type="submit"
         disabled={state === 'sending'}
-        className={`group mt-6 flex h-13 w-full items-center justify-center gap-2 rounded-xl text-[15.5px] font-semibold text-white shadow-lift transition-all duration-200 hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-70 sm:w-auto sm:px-8 ${isWholesale ? 'bg-red hover:bg-navy' : 'bg-blue hover:bg-navy'}`}
+        className={`group mt-6 flex h-13 w-full items-center justify-center gap-2 rounded-md text-[15.5px] font-semibold text-white shadow-lift transition-all duration-200 hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-70 sm:w-auto sm:px-8 ${isWholesale ? 'bg-red hover:bg-navy' : 'bg-brand hover:bg-navy'}`}
       >
         {state === 'sending' ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
         {state === 'sending' ? 'Sending…' : isWholesale ? 'Request wholesale pricing' : 'Send message'}
@@ -208,7 +208,7 @@ function Sidebar() {
   return (
     <div className="space-y-4">
       <div className="on-dark rounded-3xl bg-gradient-to-br from-navy to-blue p-7 text-white">
-        <span className="grid size-11 place-items-center rounded-xl bg-white/10">
+        <span className="grid size-11 place-items-center rounded-md bg-white/10">
           <MapPin size={20} aria-hidden="true" />
         </span>
         <h3 className="mt-5 text-xl font-bold text-white">Visit us in Sharjah</h3>
@@ -218,9 +218,9 @@ function Sidebar() {
         </a>
       </div>
 
-      <div className="rounded-3xl border border-navy/10 bg-white p-7">
+      <div className="rounded-3xl border border-line bg-white p-7">
         <h3 className="text-lg font-bold">Quick answers</h3>
-        <dl className="mt-4 divide-y divide-navy/10">
+        <dl className="mt-4 divide-y divide-line">
           {FAQS.map(([question, answer]) => (
             <div key={question} className="py-3.5 first:pt-0 last:pb-0">
               <dt className="text-[14.5px] font-semibold text-navy">{question}</dt>
@@ -270,7 +270,7 @@ export default function Contact() {
       <div className="shell relative z-10 -mt-20 pb-16 lg:pb-24">
         <Channels />
         <div className="mt-6 grid items-start gap-6 lg:mt-8 lg:grid-cols-[1.6fr_1fr]">
-          <Reveal className="rounded-3xl border border-navy/10 bg-white p-6 shadow-card sm:p-9">
+          <Reveal className="rounded-3xl border border-line bg-white p-6 shadow-card sm:p-9">
             <EnquiryForm key={initialType} initialType={initialType} />
           </Reveal>
           <Reveal delay={0.08}>

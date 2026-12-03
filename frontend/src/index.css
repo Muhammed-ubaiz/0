@@ -2,29 +2,34 @@
 
 /* Brand palette only: the default Tailwind colours are removed on purpose,
    so a class like bg-green-500 generates nothing. Tints come from opacity,
-   for example border-navy/10. */
+   for example border-line. */
 @theme {
   --color-*: initial;
-  --color-navy: #08254d; /* dark navy: footer, dark bands, headings */
-  --color-blue: #0054b8; /* primary blue: buttons, links, active states */
-  --color-red: #e51c35; /* accent red: offers and important highlights only (white text 4.6:1) */
+  /* Ideal Pack brand palette. Blue leads; red is kept for offers and small highlights. */
+  --color-brand: #003b80; /* primary blue: nav bar, dominant brand surfaces */
+  --color-blue: #005cb9; /* secondary blue: buttons, links, active states */
+  --color-navy: #00234d; /* dark navy: footer, dark bands, headings */
+  --color-red: #e52330; /* accent red: offers and small highlights only (white text 4.5:1) */
   --color-white: #ffffff;
-  --color-mist: #f5f8fc; /* light background for alternate sections and tiles */
-  --color-ink: #0f1f38;
+  --color-mist: #f5f7fa; /* light background for alternate sections and tiles */
+  --color-sky: #e8f0fa; /* pale blue tint for icon tiles and soft banners */
+  --color-line: #e5e7eb; /* hairline borders */
+  --color-ink: #172033; /* body text */
+  --color-success: #0f7a3d; /* "In stock" text only */
   /* WhatsApp brand green: used only for the WhatsApp chat button. */
   --color-whatsapp: #25d366;
   --color-whatsapp-dark: #1da851;
 
   --font-*: initial;
-  /* One typeface, Manrope, for the whole site. "font-mono" keeps its role for prices,
-     counts and labels but uses Manrope with tabular figures (see the base layer). */
-  --font-display: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Plus Jakarta Sans for the whole site. "font-mono" keeps its role for prices,
+     counts and labels but uses the same face with tabular figures (see the base layer). */
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --shadow-card: 0 1px 2px rgb(8 37 77 / 0.05);
-  --shadow-lift: 0 18px 40px -18px rgb(8 37 77 / 0.32);
-  --shadow-panel: 0 24px 60px -20px rgb(8 37 77 / 0.38);
+  --shadow-card: 0 1px 2px rgb(0 35 77 / 0.05);
+  --shadow-lift: 0 14px 32px -16px rgb(0 35 77 / 0.28);
+  --shadow-panel: 0 20px 50px -20px rgb(0 35 77 / 0.35);
 }
 
 @utility shell {
@@ -109,7 +114,7 @@
     border-radius: 9999px;
     background: var(--color-white);
     border: 2px solid var(--color-blue);
-    box-shadow: 0 2px 6px rgb(8 37 77 / 0.25);
+    box-shadow: 0 2px 6px rgb(0 35 77 / 0.25);
     cursor: grab;
     pointer-events: auto;
   }
@@ -119,7 +124,7 @@
     border-radius: 9999px;
     background: var(--color-white);
     border: 2px solid var(--color-blue);
-    box-shadow: 0 2px 6px rgb(8 37 77 / 0.25);
+    box-shadow: 0 2px 6px rgb(0 35 77 / 0.25);
     cursor: grab;
     pointer-events: auto;
   }

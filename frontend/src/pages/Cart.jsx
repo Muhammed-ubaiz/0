@@ -35,10 +35,10 @@ export default function Cart() {
       <div className="shell grid items-start gap-8 py-8 lg:grid-cols-[1fr_380px] lg:py-12">
         <div>
           <FreeDeliveryMeter />
-          <ul className="mt-5 divide-y divide-navy/10 border-y border-navy/10">
+          <ul className="mt-5 divide-y divide-line border-y border-line">
             {cart.map((item) => (
               <li key={item.handle} className="grid grid-cols-[80px_1fr] gap-4 py-5 sm:grid-cols-[96px_1fr_auto]">
-                <Link to={`/product/${item.handle}`} className="aspect-square rounded-md border border-navy/10 p-2">
+                <Link to={`/product/${item.handle}`} className="aspect-square rounded-md border border-line p-2">
                   <img src={imageUrl(item.image, 192)} alt="" className="size-full object-contain" />
                 </Link>
                 <div className="min-w-0">
@@ -60,7 +60,7 @@ export default function Cart() {
           <Field as="textarea" label="Order notes (optional)" className="mt-6" placeholder="Delivery instructions or special requests" value={note} onChange={(event) => setNote(event.target.value)} />
         </div>
 
-        <div className="lg:sticky lg:top-24">
+        <div className="lg:sticky lg:top-36">
           <OrderSummary>
             <Button to="/checkout" state={{ note }} variant="red" size="lg" className="mt-5 w-full">
               Proceed to checkout <ArrowRight size={18} />

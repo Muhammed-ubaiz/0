@@ -1,16 +1,38 @@
-import { products, categories } from '../data/products';
+import { products, categories as rawCategories } from '../data/products';
 import { featuredHandles, bestSellerHandles } from '../data/site';
+import { isWholesale } from './wholesale';
 
-export { products, categories };
+// Retail and wholesale are sold separately: the main store (home, shop, categories,
+// collections) lists retail products only; wholesale packs live on /wholesale.
+// `products` stays the full catalogue for product pages, the cart and admin.
+export const retailProducts = products.filter((product) => !isWholesale(product));
+export const wholesaleProducts = products.filter(isWholesale);
+
+const countIn = (list, handle) => list.filter((product) => product.category === handle).length;
+
+// products_count: every product; retail_count / wholesale_count: each side of the store.
+export const categories = rawCategories.map((category) => ({
+  ...category,
+  retail_count: countIn(retailProducts, category.handle),
+  wholesale_count: countIn(wholesaleProducts, category.handle),
+}));
+
+export { products };
 
 const productIndex = new Map(products.map((product) => [product.handle, product]));
 
 export const getProduct = (handle) => productIndex.get(handle);
 export const getCategory = (handle) => categories.find((category) => category.handle === handle);
 export const categoryName = (handle) => getCategory(handle)?.name ?? '';
-export const inCategory = (handle) => products.filter((product) => product.category === handle);
+/** Retail products in a category. */
+export const inCategory = (handle) => retailProducts.filter((product) => product.category === handle);
+/** Wholesale packs in a category. */
+export const wholesaleInCategory = (handle) => wholesaleProducts.filter((product) => product.category === handle);
 
-export const categoriesBySize = [...categories].sort((a, b) => b.products_count - a.products_count);
+/** Categories with retail products, largest first. */
+export const categoriesBySize = categories.filter((category) => category.retail_count > 0).sort((a, b) => b.retail_count - a.retail_count);
+/** Categories with wholesale packs, largest first. */
+export const wholesaleCategories = categories.filter((category) => category.wholesale_count > 0).sort((a, b) => b.wholesale_count - a.wholesale_count);
 
 export const formatAED = (value) =>
   `AED ${Number(value || 0).toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -109,7 +131,7 @@ export function heroLineup(handle, count = 3) {
   return Array.from({ length: count }, (_, index) => pool[Math.floor((index * pool.length) / count)]);
 }
 
-const fromHandles = (handles) => handles.map(getProduct).filter(Boolean);
+const fromHandles = (handles) => handles.map(getProduct).filter((product) => product && !isWholesale(product));
 
 const MERCH_CATEGORIES = ['aluminium-products', 'black-base-containers', 'kraft-products', 'clear-containers'];
 
@@ -127,7 +149,7 @@ const uploadedAt = (product) =>
   Math.max(0, ...(product.images ?? [product.image]).map((url) => Number(/[?&]v=(\d+)/.exec(url ?? '')?.[1] ?? 0)));
 
 /** Most recently added products, newest first. */
-export const newArrivals = (count = 8) => [...products].sort((a, b) => uploadedAt(b) - uploadedAt(a)).slice(0, count);
+export const newArrivals = (count = 8, list = retailProducts) => [...list].sort((a, b) => uploadedAt(b) - uploadedAt(a)).slice(0, count);
 
 export const hasBestSellerData = bestSellerHandles.length > 0;
 
@@ -140,7 +162,7 @@ export function productPhoto(handle, index = 0, width = 600) {
 
 /** Genuine reductions first; otherwise the lowest priced everyday items. */
 export function specialOffers(count = 4) {
-  const reduced = products.filter((product) => discountPercent(product) > 0);
+  const reduced = retailProducts.filter((product) => discountPercent(product) > 0);
   if (reduced.length) {
     return {
       isValue: false,
@@ -149,6 +171,55 @@ export function specialOffers(count = 4) {
   }
   return {
     isValue: true,
-    items: [...products].filter((product) => product.price < 10).sort((a, b) => a.price - b.price).slice(0, count),
+    items: [...retailProducts].filter((product) => product.price < 10).sort((a, b) => a.price - b.price).slice(0, count),
   };
+}
+
+// ---- Filters read from product titles --------------------------------------------
+// The catalogue has no material or size fields, so both come from the product name.
+// A product can match more than one material (for example "Kraft Paper Bag").
+
+export const MATERIALS = [
+  { id: 'aluminium', label: 'Aluminium', test: /alumin/i },
+  { id: 'plastic', label: 'Plastic (PP / PET)', test: /plastic|\bPET\b|\bPP\b|polypropylene/i },
+  { id: 'paper', label: 'Paper', test: /paper/i },
+  { id: 'kraft', label: 'Kraft', test: /kraft/i },
+  { id: 'foam', label: 'Foam', test: /foam/i },
+  { id: 'wood', label: 'Wood and bamboo', test: /wood|bamboo/i },
+  { id: 'glass', label: 'Glass', test: /glass/i },
+  { id: 'biodegradable', label: 'Biodegradable', test: /biodegrad|compost|bagasse|sugarcane/i },
+  { id: 'microfiber', label: 'Microfiber', test: /microfib/i },
+];
+
+export const materialsOf = (product) => MATERIALS.filter((material) => material.test.test(product.title)).map((material) => material.id);
+
+const ML_PER = { ml: 1, cc: 1, oz: 29.57, l: 1000 };
+
+/** Capacity in millilitres, read from the title, or null when the name gives none. */
+export function capacityMl(product) {
+  const match = product.title.match(/(\d+(?:\.\d+)?)\s?(ml|cc|ltr|litres?|liters?|oz)\b/i);
+  if (!match) return null;
+  const unit = match[2].toLowerCase().replace(/^(ltr|litres?|liters?)$/, 'l');
+  return Number(match[1]) * ML_PER[unit];
+}
+
+export const CAPACITIES = [
+  { id: 'to-250', label: 'Up to 250 ml', test: (ml) => ml <= 250 },
+  { id: '250-500', label: '251 – 500 ml', test: (ml) => ml > 250 && ml <= 500 },
+  { id: '500-1000', label: '501 ml – 1 L', test: (ml) => ml > 500 && ml <= 1000 },
+  { id: 'over-1000', label: 'Over 1 L', test: (ml) => ml > 1000 },
+];
+
+export const capacityOf = (product) => {
+  const ml = capacityMl(product);
+  return ml == null ? null : CAPACITIES.find((bucket) => bucket.test(ml))?.id ?? null;
+};
+
+/** The product name without the long Shopify tail after the first dash or comma. */
+export const shortTitle = (product) => product.title.split(/\s[–—|-]\s|,/)[0].trim();
+
+/** A short size line for product cards: capacity, dimensions and pack count where the name gives them. */
+export function specLine(product) {
+  const { capacity, size, pieces } = productSpecs(product);
+  return [capacity, size, pieces > 1 ? `${pieces.toLocaleString('en-AE')} pcs` : null].filter(Boolean).join(' · ');
 }

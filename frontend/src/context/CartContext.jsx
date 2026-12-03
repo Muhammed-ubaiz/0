@@ -4,6 +4,7 @@ import { isWholesale } from '../lib/wholesale';
 import { useAuth } from './auth';
 import { FREE_DELIVERY_FROM, MAX_QUANTITY, cartLine, cleanCart, cleanQuantity, cleanWishlist, totalsFor } from '../lib/pricing';
 import { CartContext, WishlistContext } from './cart';
+import { toast } from '../lib/toast';
 
 const CART_KEY = 'idealpack_cart';
 const WISHLIST_KEY = 'idealpack_wishlist';
@@ -68,12 +69,14 @@ export function CartProvider({ children }) {
   const toggleWishlist = useCallback((product) => {
     const known = getProduct(product?.handle);
     if (!known) return;
+    const saved = wishlist.some((item) => item.handle === known.handle);
+    toast(saved ? 'Removed from your wishlist' : 'Saved to your wishlist', saved ? {} : { action: { label: 'View', to: '/wishlist' } });
     setWishlist((current) =>
       current.some((item) => item.handle === known.handle)
         ? current.filter((item) => item.handle !== known.handle)
         : [...current, ...cleanWishlist([known], getProduct)],
     );
-  }, []);
+  }, [wishlist]);
 
   const cartValue = useMemo(() => {
     const totals = totalsFor(cart);
