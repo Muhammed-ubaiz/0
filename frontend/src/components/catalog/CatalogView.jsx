@@ -366,7 +366,7 @@ export default function CatalogView({ lockedCategory, base = retailProducts, kee
   const filterProps = { params, update, lockedCategory, counts, onNavigateCategory };
 
   return (
-    <div ref={topRef} className="grid scroll-mt-32 gap-6 lg:grid-cols-[260px_1fr] lg:gap-8">
+    <div ref={topRef} className="grid scroll-mt-32 gap-6 lg:grid-cols-[250px_1fr] lg:gap-6 2xl:grid-cols-[270px_1fr] 2xl:gap-8">
       <aside className="hidden lg:block" aria-label="Filters">
         <div className="no-scrollbar sticky top-36 max-h-[calc(100vh-10rem)] overflow-y-auto rounded-md border border-line bg-white">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
@@ -423,7 +423,7 @@ export default function CatalogView({ lockedCategory, base = retailProducts, kee
         <div className="mt-4">
           {visible.length ? (
             <>
-              <ul key={`${page}-${sort}-${view}`} className={view === 'list' ? 'grid gap-3' : 'grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'}>
+              <ul key={`${page}-${sort}-${view}`} className={view === 'list' ? 'grid gap-3' : 'grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5'}>
                 {visible.map((product, index) => (
                   <motion.li key={product.handle} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: Math.min(index, 8) * 0.03 }}>
                     <ProductCard product={product} layout={view === 'list' ? 'list' : 'grid'} priority={index < 4} variant={cardVariant} />

@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import CatalogView from '../components/catalog/CatalogView';
-import ListingHeader from '../components/catalog/ListingHeader';
 import Seo from '../components/ui/Seo';
 import { getCollection } from '../lib/collections';
 import { breadcrumbLd, itemListLd } from '../lib/seo';
@@ -18,7 +17,8 @@ export default function Collection({ slug, path }) {
         description={`${collection.intro} ${items.length} products, delivered across all 7 emirates.`}
         jsonLd={[breadcrumbLd([{ label: 'Home', to: '/' }, { label: collection.title, to: path }]), itemListLd(items.slice(0, 24))]}
       />
-      <ListingHeader crumbs={[{ label: collection.title }]} eyebrow={collection.eyebrow} title={collection.title} intro={collection.intro} count={items.length} />
+      {/* No visible page header, on request; the title stays for screen readers and search engines. */}
+      <h1 className="sr-only">{collection.title}</h1>
       <div className="shell-wide py-6 lg:py-8">
         <CatalogView key={slug} base={items} keepOrder={collection.keepOrder} />
       </div>

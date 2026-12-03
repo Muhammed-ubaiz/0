@@ -5,7 +5,7 @@ import { ArrowRight, ChevronDown, ChevronRight, Heart, LayoutGrid, Menu, Shoppin
 import { useAuth } from '../../context/auth';
 import { useCart, useWishlist } from '../../context/cart';
 import { nav } from '../../data/site';
-import { categoriesBySize, formatAED, imageUrl, inCategory, retailProducts, shortTitle } from '../../lib/catalog';
+import { categoriesBySize, formatAED, imageUrl, inCategory, retailProducts, shortTitle, specialOffers } from '../../lib/catalog';
 import { useDialog } from '../../lib/useDialog';
 import SearchBox from './SearchBox';
 
@@ -19,12 +19,14 @@ function CountBadge({ count }) {
 }
 
 /** Product photos stand in for subcategories, which the catalogue doesn't have. */
-const menuProducts = (handle) => {
+const menuProducts = (handle, count = 8) => {
   const seen = new Set();
   return inCategory(handle)
     .filter((product) => !seen.has(product.image) && seen.add(product.image))
-    .slice(0, 6);
+    .slice(0, count);
 };
+
+const OFFER_PHOTOS = specialOffers(3).items;
 
 function MegaMenu({ onClose }) {
   const [active, setActive] = useState(categoriesBySize[0].handle);
@@ -39,7 +41,7 @@ function MegaMenu({ onClose }) {
       transition={{ duration: 0.15 }}
       className="absolute inset-x-0 top-full z-40 border-t border-line bg-white shadow-panel"
     >
-      <div className="shell grid grid-cols-[260px_1fr] gap-0 py-0">
+      <div className="shell grid max-h-[calc(100vh-160px)] grid-cols-[250px_1fr] overflow-y-auto">
         <ul className="border-r border-line py-3 pr-3" aria-label="Categories">
           {categoriesBySize.map((item) => (
             <li key={item.handle}>
@@ -48,52 +50,60 @@ function MegaMenu({ onClose }) {
                 onClick={onClose}
                 onMouseEnter={() => setActive(item.handle)}
                 onFocus={() => setActive(item.handle)}
-                className={`flex items-center gap-3 rounded-md px-2.5 py-1.5 text-[14px] font-semibold transition-colors ${
+                className={`flex items-center gap-2.5 rounded-md px-2 py-1 text-[13.5px] font-semibold transition-colors ${
                   item.handle === active ? 'bg-sky text-brand' : 'text-ink hover:bg-mist'
                 }`}
               >
-                <img src={imageUrl(item.image, 80)} alt="" width="32" height="32" loading="lazy" className="size-8 shrink-0 rounded bg-white object-contain photo-clean" />
+                <img src={imageUrl(item.image, 72)} alt="" width="28" height="28" loading="lazy" className="size-7 shrink-0 rounded bg-white object-contain photo-clean" />
                 <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                <ChevronRight size={15} className={item.handle === active ? 'text-brand' : 'text-ink/30'} aria-hidden="true" />
+                <span className={`font-mono text-[11px] ${item.handle === active ? 'text-brand/70' : 'text-ink/40'}`}>{item.retail_count}</span>
+                <ChevronRight size={14} className={item.handle === active ? 'text-brand' : 'text-ink/25'} aria-hidden="true" />
               </Link>
             </li>
           ))}
         </ul>
 
-        <div className="grid gap-7 py-6 pl-6 xl:grid-cols-[1fr_240px] xl:pl-7">
+        <div className="grid content-start gap-6 py-5 pl-6 xl:grid-cols-[1fr_220px] xl:pl-7">
           <div>
             <div className="flex items-end justify-between gap-4 border-b border-line pb-3">
-              <div>
-                <p className="text-[19px] font-extrabold text-navy">{category.name}</p>
-                <p className="mt-1 line-clamp-1 text-[13.5px] text-ink/70">{category.description}</p>
+              <div className="min-w-0">
+                <p className="text-[18px] font-extrabold text-navy">{category.name}</p>
+                <p className="mt-0.5 line-clamp-1 text-[13px] text-ink/65">{category.description}</p>
               </div>
               <Link to={`/category/${category.handle}`} onClick={onClose} className="group inline-flex shrink-0 items-center gap-1.5 text-[13.5px] font-bold text-blue hover:text-brand">
                 View all {category.retail_count}
                 <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
             </div>
-            <ul className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-3">
-              {items.map((product) => (
-                <li key={product.handle}>
-                  <Link to={`/product/${product.handle}`} onClick={onClose} className="group flex items-center gap-3 rounded-md border border-line p-2 transition-colors hover:border-blue/40">
-                    <img src={imageUrl(product.image, 120)} alt="" width="56" height="56" loading="lazy" className="size-14 shrink-0 object-contain photo-clean" />
-                    <span className="min-w-0">
-                      <span className="line-clamp-2 text-[12.5px] font-semibold leading-snug text-ink group-hover:text-blue">{shortTitle(product)}</span>
-                      <span className="mt-0.5 block font-mono text-[12.5px] font-bold text-navy">{formatAED(product.price)}</span>
+            <ul className="mt-4 grid grid-cols-3 gap-3 xl:grid-cols-4">
+              {items.map((product, index) => (
+                <li key={product.handle} className={index >= 6 ? 'hidden xl:block' : undefined}>
+                  <Link to={`/product/${product.handle}`} onClick={onClose} className="group block rounded-md border border-line p-2 transition-colors hover:border-blue/40">
+                    <span className="block aspect-[4/3] overflow-hidden rounded bg-white">
+                      <img src={imageUrl(product.image, 240)} alt="" width="160" height="120" loading="lazy" className="size-full object-contain p-1.5 photo-clean transition-transform duration-300 group-hover:scale-[1.05]" />
                     </span>
+                    <span className="mt-2 line-clamp-2 min-h-[2.6em] text-[12.5px] font-semibold leading-snug text-ink group-hover:text-blue">{shortTitle(product)}</span>
+                    <span className="mt-1 block font-mono text-[13px] font-bold text-navy">{formatAED(product.price)}</span>
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          <Link to="/offers" onClick={onClose} className="group hidden flex-col justify-between rounded-md bg-brand p-5 text-white on-dark xl:flex">
-            <div>
-              <p className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-white/70">Special offers</p>
-              <p className="mt-2 text-[20px] font-extrabold leading-tight text-white">Everyday essentials at low prices</p>
-              <p className="mt-2 text-[13.5px] leading-relaxed text-white/80">Cups, containers, bags and more, lowest price first.</p>
+          <Link to="/offers" onClick={onClose} className="group hidden self-start overflow-hidden rounded-md bg-brand text-white on-dark xl:block">
+            <div className="p-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/70">Special offers</p>
+              <p className="mt-1.5 text-[19px] font-extrabold leading-tight text-white">Everyday essentials at low prices</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-white/80">Lowest price first.</p>
             </div>
-            <span className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-md bg-white px-4 text-[13.5px] font-bold text-brand transition-colors group-hover:bg-sky">
+            <div className="flex justify-center gap-2 bg-white/10 px-4 py-4">
+              {OFFER_PHOTOS.map((product) => (
+                <span key={product.handle} className="grid size-14 place-items-center overflow-hidden rounded bg-white">
+                  <img src={imageUrl(product.image, 120)} alt="" width="56" height="56" loading="lazy" className="size-full object-contain p-1 photo-clean" />
+                </span>
+              ))}
+            </div>
+            <span className="flex h-11 items-center justify-center gap-2 bg-white/5 text-[13.5px] font-bold text-white transition-colors group-hover:bg-white/15">
               Shop offers <ArrowRight size={15} aria-hidden="true" />
             </span>
           </Link>
@@ -192,9 +202,12 @@ export default function Header() {
   };
 
   const firstName = user?.displayName?.split(' ')[0];
-  const navLink = (accent) => ({ isActive }) =>
-    `relative flex h-11 items-center whitespace-nowrap px-2.5 text-[13.5px] font-semibold transition-colors xl:px-4 xl:text-[14px] ${
-      isActive ? 'bg-white/12 text-white' : accent ? 'text-white hover:bg-white/10' : 'text-white/90 hover:bg-white/10 hover:text-white'
+  // Hover turns the link white with blue text; the current page stays navy with a white bar along the bottom.
+  const navLink = () => ({ isActive }) =>
+    `relative flex h-11 items-center whitespace-nowrap px-2.5 text-[13.5px] font-semibold transition-colors duration-200 after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-sm after:transition-transform after:duration-200 xl:px-4 xl:text-[14px] xl:after:inset-x-4 ${
+      isActive
+        ? 'bg-navy text-white after:scale-x-100 after:bg-white hover:bg-white hover:text-brand hover:after:bg-brand'
+        : 'text-white after:scale-x-0 after:bg-brand hover:bg-white hover:text-brand hover:after:scale-x-100 focus-visible:bg-white focus-visible:text-brand'
     }`;
   const iconLink = 'relative flex items-center gap-2.5 rounded-md text-navy transition-colors hover:text-blue max-lg:size-10 max-lg:justify-center lg:px-1.5';
 

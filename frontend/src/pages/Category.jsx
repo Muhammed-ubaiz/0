@@ -1,7 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { PackageSearch } from 'lucide-react';
 import CatalogView from '../components/catalog/CatalogView';
-import ListingHeader from '../components/catalog/ListingHeader';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
 import Seo from '../components/ui/Seo';
@@ -39,15 +38,8 @@ export default function CategoryPage() {
           itemListLd(items.slice(0, 24)),
         ]}
       />
-      <ListingHeader
-        crumbs={[{ label: 'Categories', to: '/categories' }, { label: category.name }]}
-        title={category.name}
-        intro={category.description}
-        count={items.length}
-        image={category.image}
-        activeCategory={handle}
-        showCategories
-      />
+      {/* No visible page header here, on request; the name stays for screen readers and search engines. */}
+      <h1 className="sr-only">{category.name}</h1>
       <div className="shell-wide py-6 lg:py-8">
         <CatalogView key={handle} lockedCategory={handle} onNavigateCategory={(next) => navigate(next ? `/category/${next}` : '/shop')} />
       </div>
