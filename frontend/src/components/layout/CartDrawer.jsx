@@ -58,18 +58,18 @@ function CartLine({ item }) {
           </Link>
           <span className="shrink-0 font-display text-[15px] font-bold text-navy">{formatAED(item.price * item.quantity)}</span>
         </div>
-        <p className="mt-0.5 text-[12.5px] text-ink/70">{formatAED(item.price)} each</p>
+        <p className="mt-0.5 text-[12.5px] text-ink/70">{item.mode === 'wholesale' && <span className="mr-1.5 rounded-sm bg-navy px-1.5 py-px text-[10.5px] font-bold text-white">Wholesale</span>}{formatAED(item.price)} each</p>
         <div className="mt-auto flex items-center justify-between pt-2.5">
           <div className="inline-flex items-center overflow-hidden rounded-full border border-navy/15 bg-white">
-            <button type="button" className={stepper} onClick={() => updateQuantity(item.handle, -1)} disabled={item.quantity <= 1} aria-label={`Decrease ${item.title}`}>
+            <button type="button" className={stepper} onClick={() => updateQuantity(item.key, -1)} disabled={item.quantity <= 1} aria-label={`Decrease ${item.title}`}>
               <Minus size={14} />
             </button>
             <span className="min-w-7 text-center text-[13.5px] font-semibold text-navy" aria-live="polite">{item.quantity}</span>
-            <button type="button" className={stepper} onClick={() => updateQuantity(item.handle, 1)} disabled={item.quantity >= maxQuantity} aria-label={`Increase ${item.title}`}>
+            <button type="button" className={stepper} onClick={() => updateQuantity(item.key, 1)} disabled={item.quantity >= maxQuantity} aria-label={`Increase ${item.title}`}>
               <Plus size={14} />
             </button>
           </div>
-          <button type="button" onClick={() => removeFromCart(item.handle)} className="text-[12.5px] font-medium text-ink/70 underline-offset-2 hover:text-navy hover:underline">
+          <button type="button" onClick={() => removeFromCart(item.key)} className="text-[12.5px] font-medium text-ink/70 underline-offset-2 hover:text-navy hover:underline">
             Remove
           </button>
         </div>
@@ -167,7 +167,7 @@ export default function CartDrawer() {
                 <div className="flex-1 overflow-y-auto px-5 pb-5">
                   <ul className="divide-y divide-line">
                     <AnimatePresence initial={false}>
-                      {cart.map((item) => <CartLine key={item.handle} item={item} />)}
+                      {cart.map((item) => <CartLine key={item.key} item={item} />)}
                     </AnimatePresence>
                   </ul>
                   <Suggestions />

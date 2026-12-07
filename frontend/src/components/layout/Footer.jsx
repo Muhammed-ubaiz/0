@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Banknote, Building2, Check, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
-import { contact, social, whatsappLink } from '../../data/site';
+import { contact, siteInfo, social, whatsappLink } from '../../data/site';
 import { api } from '../../lib/api';
 import { categoriesBySize } from '../../lib/catalog';
 import { isEmail } from '../../lib/validation';
@@ -130,10 +130,10 @@ export default function Footer() {
       <div className="shell grid grid-cols-2 gap-x-6 gap-y-10 py-12 md:grid-cols-3 lg:grid-cols-[1.35fr_1fr_1fr_1fr_1.3fr] lg:py-14">
         <div className="col-span-2 md:col-span-3 lg:col-span-1">
           <span className="inline-block rounded-md bg-white px-3 py-2">
-            <img src="/logo-original.png" width="303" height="72" alt="Ideal Pack" className="h-9 w-auto" loading="lazy" />
+            <img src={siteInfo.logoUrl || '/logo-original.png'} width="303" height="72" alt={siteInfo.companyName} className="h-9 w-auto" loading="lazy" />
           </span>
           <p className="mt-5 max-w-xs text-[14.5px] leading-relaxed text-white/75">
-            Food packaging, foil, paper, cleaning and storage supplies for businesses and homes across the UAE, from our base in Sharjah.
+            {siteInfo.footerText}
           </p>
           <ul className="mt-5 flex gap-2" aria-label="Social media">
             {social.map((item) => (
@@ -220,13 +220,15 @@ export default function Footer() {
               </ul>
             </nav>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-white/60">We accept</span>
-            {PAYMENTS.map(({ label, icon: Icon }) => (
-              <span key={label} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 text-[12.5px] font-semibold text-white/90">
-                <Icon size={15} aria-hidden="true" /> {label}
-              </span>
-            ))}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <span className="text-white/60 sm:mr-1">We accept</span>
+            <ul className="grid grid-cols-2 gap-2 sm:flex">
+              {PAYMENTS.map(({ label, icon: Icon }) => (
+                <li key={label} className="flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-white/15 bg-white/5 px-2.5 text-[12.5px] font-semibold text-white/90">
+                  <Icon size={15} className="shrink-0" aria-hidden="true" /> {label}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </div>

@@ -1,9 +1,17 @@
 // Order pricing rules shared by the cart, the drawer and checkout.
 // backend/lib/orders.js applies the same rules on the server; keep the two in step.
 
-export const FREE_DELIVERY_FROM = 200; // AED
-export const DELIVERY_FEE = 15; // AED, below the free-delivery threshold
+import { defaultMode, sellsRetail, sellsWholesale, unitPrice } from './wholesale.js';
+
+// Defaults; the admin dashboard's delivery settings replace them when the store loads (configureDelivery).
+export let FREE_DELIVERY_FROM = 200; // AED
+export let DELIVERY_FEE = 15; // AED, below the free-delivery threshold
 export const MAX_QUANTITY = 999; // per line
+
+export function configureDelivery(delivery) {
+  if (Number.isFinite(delivery?.freeFrom)) FREE_DELIVERY_FROM = delivery.freeFrom;
+  if (Number.isFinite(delivery?.fee)) DELIVERY_FEE = delivery.fee;
+}
 
 export const deliveryFor = (subtotal) => (subtotal > 0 && subtotal < FREE_DELIVERY_FROM ? DELIVERY_FEE : 0);
 
@@ -27,7 +35,19 @@ export const savedProduct = (product) => ({
   category: product.category,
 });
 
-export const cartLine = (product, quantity) => ({ ...savedProduct(product), quantity });
+const canSell = (product, mode) => (mode === 'wholesale' ? sellsWholesale(product) : sellsRetail(product));
+
+/**
+ * A cart line. The same product can be in the cart twice, once retail and once wholesale,
+ * so lines are keyed by handle and mode; the price follows the mode and quantity tiers.
+ */
+export const cartLine = (product, quantity, mode = defaultMode(product)) => ({
+  ...savedProduct(product),
+  key: `${product.handle}:${mode}`,
+  mode,
+  quantity,
+  price: unitPrice(product, mode, quantity),
+});
 
 /**
  * Rebuilds a saved cart from the catalogue: unknown products are dropped,
@@ -41,8 +61,11 @@ export function cleanCart(saved, lookup) {
     const product = item && typeof item.handle === 'string' ? lookup(item.handle) : null;
     const quantity = cleanQuantity(item?.quantity);
     if (!product || !quantity) continue;
-    const already = lines.get(product.handle)?.quantity ?? 0;
-    lines.set(product.handle, cartLine(product, Math.min(MAX_QUANTITY, already + quantity)));
+    const mode = item.mode === 'wholesale' || item.mode === 'retail' ? item.mode : defaultMode(product);
+    if (!canSell(product, mode)) continue;
+    const key = `${product.handle}:${mode}`;
+    const already = lines.get(key)?.quantity ?? 0;
+    lines.set(key, cartLine(product, Math.min(MAX_QUANTITY, already + quantity), mode));
   }
   return [...lines.values()];
 }
@@ -59,13 +82,16 @@ export function cleanWishlist(saved, lookup) {
   });
 }
 
-export function totalsFor(cart) {
+/** Totals for the cart; a coupon discount (checked by the server) comes off before delivery is added. */
+export function totalsFor(cart, discount = 0) {
   const subtotal = roundAED(cart.reduce((sum, item) => sum + item.price * item.quantity, 0));
   const delivery = deliveryFor(subtotal);
+  const off = roundAED(Math.min(discount, subtotal));
   return {
     subtotal,
+    discount: off,
     delivery,
-    total: roundAED(subtotal + delivery),
+    total: roundAED(subtotal - off + delivery),
     items: cart.reduce((sum, item) => sum + item.quantity, 0),
     toFreeDelivery: roundAED(Math.max(0, FREE_DELIVERY_FROM - subtotal)),
   };

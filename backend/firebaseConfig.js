@@ -12,6 +12,9 @@ const projectId = process.env.FIREBASE_PROJECT_ID || 'idealpack-store';
 
 let db = null;
 let isFirebaseConnected = false;
+// True only with real credentials or the Firestore emulator: then the backend stores data in Firestore.
+let hasCredentials = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
+const storageBucket = process.env.FIREBASE_STORAGE_BUCKET || undefined;
 
 try {
   const serviceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_KEY || path.join(__dirname, 'serviceAccountKey.json');
@@ -20,16 +23,20 @@ try {
     const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccount),
-      projectId: serviceAccount.project_id || projectId
+      projectId: serviceAccount.project_id || projectId,
+      storageBucket,
     });
+    hasCredentials = true;
     db = admin.firestore();
     isFirebaseConnected = true;
     console.log(`[Firebase] Initialized with service account for project: ${projectId}`);
   } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
     admin.initializeApp({
       credential: admin.credential.applicationDefault(),
-      projectId: projectId
+      projectId: projectId,
+      storageBucket,
     });
+    hasCredentials = true;
     db = admin.firestore();
     isFirebaseConnected = true;
     console.log(`[Firebase] Initialized with application default credentials for project: ${projectId}`);
@@ -37,7 +44,8 @@ try {
     // Initialize with project ID default
     try {
       admin.initializeApp({
-        projectId: projectId
+        projectId: projectId,
+        storageBucket,
       });
       db = admin.firestore();
       isFirebaseConnected = true;
@@ -50,4 +58,4 @@ try {
   console.warn(`[Firebase] Notice: ${error.message}. Running in local storage fallback mode.`);
 }
 
-export { admin, db, isFirebaseConnected, projectId };
+export { admin, db, hasCredentials, isFirebaseConnected, projectId, storageBucket };

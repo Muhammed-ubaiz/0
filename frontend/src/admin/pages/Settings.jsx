@@ -1,0 +1,197 @@
+import { useState } from 'react';
+import { ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { toast } from '../../lib/toast';
+import ImageManager from '../ImageManager';
+import { dateTime } from '../lib';
+import { useAdminData, useSession } from '../useSession';
+import { AButton, Badge, Card, Empty, ErrorNote, Input, PageHeader, Select, Skeleton, Table, TableSkeleton, Tabs, Textarea, Toggle, td } from '../ui';
+import { useConfirm } from '../hooks';
+
+const ROLE_NAMES = { super_admin: 'Super Admin', admin: 'Admin', product_manager: 'Product Manager', order_manager: 'Order Manager' };
+
+function StoreSettings() {
+  const { call, can } = useSession();
+  const { data, error, loading, reload } = useAdminData('/settings');
+  const [draft, setDraft] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const form = draft ?? data;
+  const writable = can('settings.write');
+
+  if (loading || !form) return error ? <ErrorNote error={error} onRetry={reload} /> : <Skeleton className="h-96" />;
+  const set = (patch) => setDraft({ ...form, ...patch });
+  const bind = (key) => ({ value: form[key] ?? '', onChange: (event) => set({ [key]: event.target.value }) });
+  const nested = (group, key) => ({ value: form[group]?.[key] ?? '', onChange: (event) => set({ [group]: { ...form[group], [key]: event.target.value } }) });
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await call('/settings', { method: 'PUT', body: form });
+      toast('Settings saved. The store picks them up within a minute.');
+      setDraft(null);
+      reload();
+    } catch (err) {
+      toast(err.message, { tone: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <fieldset disabled={!writable} className="space-y-4">
+      <Card title="Company">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Input label="Company name" required {...bind('companyName')} />
+          <Input label="Email address" type="email" required {...bind('email')} />
+          <Input label="Contact number" required {...bind('phone')} />
+          <Input label="WhatsApp number" hint="Leave empty to hide the WhatsApp button." {...bind('whatsapp')} />
+          <Input className="sm:col-span-2" label="Company address" {...bind('address')} />
+        </div>
+        <div className="mt-4">
+          <ImageManager label="Website logo" hint="Leave empty to use the standard logo. PNG or WebP with a transparent background works best." max={1} folder="brand" value={form.logoUrl ? [form.logoUrl] : []} onChange={(list) => set({ logoUrl: list[0] ?? '' })} />
+        </div>
+      </Card>
+      <Card title="Social media and footer">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Input label="Instagram" placeholder="https://" {...nested('social', 'instagram')} />
+          <Input label="Facebook" placeholder="https://" {...nested('social', 'facebook')} />
+          <Input label="YouTube" placeholder="https://" {...nested('social', 'youtube')} />
+        </div>
+        <Textarea className="mt-3" label="Footer text" rows={2} maxLength={300} {...bind('footerText')} />
+      </Card>
+      <Card title="Delivery and tax">
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Input label="Currency" value="AED" disabled hint="Prices are in UAE dirhams." />
+          <Input label="Delivery fee (AED)" type="number" min="0" step="0.01" {...nested('delivery', 'fee')} />
+          <Input label="Free delivery from (AED)" type="number" min="0" step="0.01" {...nested('delivery', 'freeFrom')} />
+          <Input label="VAT rate (%)" type="number" min="0" step="0.01" {...nested('tax', 'vatRate')} />
+        </div>
+        <div className="mt-2"><Toggle label="Prices include VAT" description="Product prices on the store are shown with VAT included." checked={form.tax?.pricesInclude !== false} onChange={(pricesInclude) => set({ tax: { ...form.tax, pricesInclude } })} /></div>
+        <p className="mt-2 text-[12.5px] text-ink/55">The server uses these values for every order total, so the store and checkout always agree.</p>
+      </Card>
+      <Card title="Search engines">
+        <div className="space-y-3">
+          <Input label="Default page title" maxLength={70} {...nested('seo', 'title')} />
+          <Textarea label="Default meta description" rows={2} maxLength={160} {...nested('seo', 'description')} />
+        </div>
+      </Card>
+      {writable && (
+        <div className="sticky bottom-3 flex justify-end gap-2">
+          {draft && <AButton variant="secondary" onClick={() => setDraft(null)}>Discard</AButton>}
+          <AButton onClick={save} loading={saving} disabled={!draft}>Save settings</AButton>
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+function Team() {
+  const { call, staff } = useSession();
+  const confirm = useConfirm();
+  const { data, error, loading, reload } = useAdminData('/team');
+  const [form, setForm] = useState({ email: '', role: 'product_manager' });
+  const [busy, setBusy] = useState(false);
+
+  const assign = async (email, role) => {
+    setBusy(true);
+    try {
+      await call('/team', { method: 'POST', body: { email, role } });
+      toast(role ? `${email} is now ${ROLE_NAMES[role]}. They need to sign in again.` : `Removed admin access for ${email}`);
+      setForm({ email: '', role: 'product_manager' });
+      reload();
+    } catch (err) {
+      toast(err.message, { tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card title="Give someone admin access">
+        <p className="mb-3 text-[13.5px] text-ink/65">The person first creates a normal account on the store with their work email. Then give that account a role here. There is no public admin sign-up.</p>
+        <div className="grid gap-3 sm:grid-cols-[1fr_220px_auto] sm:items-end">
+          <Input label="Account email" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+          <Select label="Role" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
+            {Object.entries(ROLE_NAMES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </Select>
+          <AButton onClick={() => assign(form.email.trim(), form.role)} loading={busy} disabled={!form.email.includes('@')}><UserPlus size={15} /> Give access</AButton>
+        </div>
+        <ul className="mt-4 grid gap-2 text-[12.5px] text-ink/65 sm:grid-cols-2">
+          <li><strong className="text-ink">Super Admin:</strong> everything, including team and catalogue import.</li>
+          <li><strong className="text-ink">Admin:</strong> everything except managing the team.</li>
+          <li><strong className="text-ink">Product Manager:</strong> products, categories, inventory, banners and homepage.</li>
+          <li><strong className="text-ink">Order Manager:</strong> orders, customers and enquiries.</li>
+        </ul>
+      </Card>
+      <ErrorNote error={error} onRetry={reload} />
+      <Card title="Team" bodyClass="p-0">
+        {loading ? (
+          <TableSkeleton columns={3} rows={3} />
+        ) : (
+          <Table head={['Account', 'Role', 'Status', '']} minWidth={560}>
+            {(data ?? []).map((member) => (
+              <tr key={member.uid}>
+                <td className={td}><span className="block font-semibold">{member.name || member.email}</span><span className="block text-[12px] text-ink/55">{member.email}</span></td>
+                <td className={td}>
+                  {member.uid === staff.uid ? <Badge tone="navy">{ROLE_NAMES[member.role]} (you)</Badge> : (
+                    <select aria-label={`Role for ${member.email}`} value={member.role} onChange={(event) => assign(member.email, event.target.value)} className="h-8 rounded-md border border-line px-2 pr-7 text-[13px]">
+                      {Object.entries(ROLE_NAMES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                    </select>
+                  )}
+                </td>
+                <td className={td}>{member.disabled ? <Badge tone="red">Disabled</Badge> : <Badge tone="green">Active</Badge>}</td>
+                <td className={`${td} text-right`}>
+                  {member.uid !== staff.uid && (
+                    <AButton variant="ghost" size="sm" className="text-red" onClick={async () => (await confirm({ title: 'Remove admin access?', message: `${member.email} keeps their store account but can no longer open the dashboard.`, danger: true, confirmLabel: 'Remove access' })) && assign(member.email, null)}>
+                      <Trash2 size={14} /> Remove
+                    </AButton>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function AuditLog() {
+  const { data, error, loading, reload } = useAdminData('/audit');
+  return (
+    <Card title="Audit log" bodyClass="p-0" actions={<span className="text-[12px] text-ink/50">Latest 300 admin actions</span>}>
+      <ErrorNote error={error} onRetry={reload} />
+      {loading ? (
+        <TableSkeleton columns={4} />
+      ) : data?.length ? (
+        <Table head={['When', 'Who', 'Action', 'Record']} minWidth={640}>
+          {data.map((entry) => (
+            <tr key={entry.id}>
+              <td className={`${td} whitespace-nowrap text-ink/60`}>{dateTime(entry.at)}</td>
+              <td className={td}>{entry.email}<span className="block text-[11.5px] text-ink/50">{ROLE_NAMES[entry.role] ?? entry.role}</span></td>
+              <td className={`${td} font-mono text-[12.5px]`}>{entry.action}</td>
+              <td className={`${td} max-w-xs truncate text-ink/70`}>{entry.target}</td>
+            </tr>
+          ))}
+        </Table>
+      ) : (
+        <Empty icon={ShieldCheck} title="No admin actions recorded yet" />
+      )}
+    </Card>
+  );
+}
+
+export default function Settings() {
+  const { can } = useSession();
+  const [tab, setTab] = useState('store');
+  const tabs = [['store', 'Store settings'], can('team.manage') && ['team', 'Team and roles'], can('audit.read') && ['audit', 'Audit log']].filter(Boolean);
+  return (
+    <>
+      <PageHeader title="Settings" description="Company details, delivery, tax, team access and the record of admin actions." />
+      <div className="mb-4"><Tabs tabs={tabs} value={tab} onChange={setTab} /></div>
+      {tab === 'store' && <StoreSettings />}
+      {tab === 'team' && <Team />}
+      {tab === 'audit' && <AuditLog />}
+    </>
+  );
+}

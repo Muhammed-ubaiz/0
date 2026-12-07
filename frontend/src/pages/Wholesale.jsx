@@ -10,7 +10,7 @@ import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import BulkEnquiryForm from '../components/wholesale/BulkEnquiryForm';
 import { useAuth } from '../context/auth';
 import { QuoteContext } from '../context/quote';
-import { heroImage } from '../data/hero';
+import { heroImage, wholesaleBanner } from '../data/hero';
 import { contact, whatsappLink } from '../data/site';
 import { getProduct, imageUrl, productSpecs, wholesaleCategories, wholesaleProducts } from '../lib/catalog';
 import { FREE_DELIVERY_FROM } from '../lib/pricing';
@@ -33,8 +33,11 @@ const STEPS = [
   { icon: Truck, title: 'Delivery and payment', text: 'We deliver across the UAE. Pay cash on delivery or by bank transfer.' },
 ];
 
+// The wholesale page banner: from the dashboard when one is active, otherwise the built-in one.
+const BANNER = wholesaleBanner();
+
 function Hero({ onExplore, onQuote }) {
-  const urls = heroImage('wholesale');
+  const urls = BANNER?.image.urls ?? heroImage('wholesale');
   return (
     <section className="on-dark relative overflow-hidden bg-navy" aria-labelledby="wholesale-title">
       <picture className="absolute inset-0">
@@ -50,10 +53,10 @@ function Hero({ onExplore, onQuote }) {
             <Building2 size={13} aria-hidden="true" /> Ideal Pack for business
           </p>
           <h1 id="wholesale-title" className="mt-4 text-[30px] font-extrabold leading-[1.08] tracking-[-0.03em] text-white sm:text-[40px] lg:text-[48px]">
-            Premium Packaging. Wholesale Prices.
+            {BANNER?.title || 'Premium Packaging. Wholesale Prices.'}
           </h1>
           <p className="mt-3 max-w-[480px] text-[15.5px] leading-relaxed text-white/85 sm:text-[17px]">
-            Discover bulk packaging solutions for restaurants, hotels, supermarkets and businesses.
+            {BANNER?.text || 'Discover bulk packaging solutions for restaurants, hotels, supermarkets and businesses.'}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <button type="button" onClick={onExplore} className="group inline-flex h-12 items-center gap-2 rounded-md bg-white px-6 text-[15px] font-bold text-brand transition-colors hover:bg-sky">

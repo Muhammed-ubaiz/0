@@ -37,7 +37,7 @@ export default function Cart() {
           <FreeDeliveryMeter />
           <ul className="mt-5 divide-y divide-line border-y border-line">
             {cart.map((item) => (
-              <li key={item.handle} className="grid grid-cols-[80px_1fr] gap-4 py-5 sm:grid-cols-[96px_1fr_auto]">
+              <li key={item.key} className="grid grid-cols-[80px_1fr] gap-4 py-5 sm:grid-cols-[96px_1fr_auto]">
                 <Link to={`/product/${item.handle}`} className="aspect-square rounded-md border border-line p-2">
                   <img src={imageUrl(item.image, 192)} alt="" className="size-full object-contain" />
                 </Link>
@@ -45,10 +45,10 @@ export default function Cart() {
                   <Link to={`/product/${item.handle}`} className="line-clamp-2 text-[15px] font-semibold leading-snug text-navy hover:text-blue">
                     {item.title}
                   </Link>
-                  <p className="mt-1 font-mono text-[12.5px] text-ink/70">{formatAED(item.price)} each</p>
+                  <p className="mt-1 font-mono text-[12.5px] text-ink/70">{item.mode === 'wholesale' && <span className="mr-1.5 rounded-sm bg-navy px-1.5 py-px font-sans text-[10.5px] font-bold text-white">Wholesale</span>}{formatAED(item.price)} each</p>
                   <div className="mt-3 flex items-center gap-2">
-                    <QuantityStepper size="sm" value={item.quantity} onChange={(next) => updateQuantity(item.handle, next - item.quantity)} />
-                    <button type="button" onClick={() => removeFromCart(item.handle)} className="flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-ink/70 hover:bg-mist hover:text-navy">
+                    <QuantityStepper size="sm" value={item.quantity} onChange={(next) => updateQuantity(item.key, next - item.quantity)} />
+                    <button type="button" onClick={() => removeFromCart(item.key)} className="flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-ink/70 hover:bg-mist hover:text-navy">
                       <Trash2 size={15} /> Remove
                     </button>
                   </div>

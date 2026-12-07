@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRightLeft, Check, FileText, Heart, MessageCircle, PackageSearch, RotateCcw, ShoppingCart, Store, Truck, Wallet } from 'lucide-react';
 import ProductShelf from '../components/home/ProductShelf';
 import ProductGallery from '../components/product/ProductGallery';
@@ -17,7 +17,7 @@ import { DELIVERY_FEE, FREE_DELIVERY_FROM } from '../lib/pricing';
 import { breadcrumbLd, productLd } from '../lib/seo';
 import { COMPARE_MAX, compareList, recentlyViewed } from '../lib/storedList';
 import { toast } from '../lib/toast';
-import { isWholesale } from '../lib/wholesale';
+import { sellsRetail, sellsWholesale, unitPrice, wholesaleMoq } from '../lib/wholesale';
 
 const PROMISES = [
   { icon: Truck, text: `Delivery across all 7 emirates. Free over AED ${FREE_DELIVERY_FROM}.` },
@@ -66,7 +66,13 @@ function ProductView({ handle }) {
   const { toggleWishlist, isInWishlist } = useWishlist();
   const comparing = compareList.use();
   const recent = recentlyViewed.use();
-  const [quantity, setQuantity] = useState(1);
+  const [params] = useSearchParams();
+  // A product sold in both stores opens in the mode the visitor came from (?mode=wholesale).
+  const canRetail = product ? sellsRetail(product) : false;
+  const canTrade = product ? sellsWholesale(product) : false;
+  const [mode, setMode] = useState(() => ((params.get('mode') === 'wholesale' || !canRetail) && canTrade ? 'wholesale' : 'retail'));
+  const moq = mode === 'wholesale' && product ? wholesaleMoq(product) : 1;
+  const [quantity, setQuantity] = useState(moq);
   const [added, setAdded] = useState(false);
   // The list as it was when this page opened, so this product doesn't appear in its own "recently viewed".
   const [earlier] = useState(() => recent.filter((item) => item !== handle));
@@ -88,11 +94,19 @@ function ProductView({ handle }) {
 
   const images = product.images?.length ? product.images : [product.image];
   const specs = productSpecs(product);
-  const off = discountPercent(product);
+  const off = mode === 'retail' ? discountPercent(product) : 0;
+  const price = unitPrice(product, mode, quantity);
+  const tiers = mode === 'wholesale' ? (product.wholesale?.tiers ?? []) : [];
+  const switchMode = (next) => {
+    setMode(next);
+    setQuantity(next === 'wholesale' ? wholesaleMoq(product) : 1);
+  };
   const saved = isInWishlist(product.handle);
   const inCompare = comparing.includes(product.handle);
-  const wholesale = isWholesale(product);
+  const wholesale = mode === 'wholesale';
   const locked = wholesale && !canBuyWholesale;
+  const piecesPerPack = wholesale ? (product.wholesale?.unitsPerCarton ?? specs.pieces) : specs.pieces;
+  const perPiece = piecesPerPack > 1 ? price / piecesPerPack : null;
   const inStock = product.in_stock !== false;
   const materials = materialsOf(product).map((id) => MATERIALS.find((item) => item.id === id).label);
   const name = shortTitle(product);
@@ -110,11 +124,13 @@ function ProductView({ handle }) {
 
   const facts = [
     // A wholesale pack is sold by the pack: one pack is the smallest order the cart takes.
-    ['Minimum order', wholesale ? '1 pack' : null],
+    ['Minimum order', wholesale ? `${moq} ${moq === 1 ? 'pack' : 'packs'}` : null],
+    ['Carton quantity', wholesale && product.wholesale?.cartonQty ? `${product.wholesale.cartonQty} packs per carton` : null],
+    ['Units per pack', wholesale && product.wholesale?.unitsPerCarton ? product.wholesale.unitsPerCarton.toLocaleString('en-AE') : null],
     ['Capacity', specs.capacity],
     ['Dimensions', specs.size],
     ['Pack quantity', specs.pieces > 1 ? `${specs.pieces.toLocaleString('en-AE')} pieces` : null],
-    ['Price per piece', specs.pricePerPiece ? formatAED(specs.pricePerPiece) : null],
+    ['Price per piece', perPiece ? formatAED(perPiece) : null],
   ].filter(([, value]) => value);
 
   const rows = [
@@ -129,13 +145,13 @@ function ProductView({ handle }) {
   const enquiry = whatsappLink(`Hello Ideal Pack, I'd like to ask about ${product.title} (SKU ${product.sku}), quantity ${quantity}.`);
 
   const add = () => {
-    if (!addToCart(product, quantity)) return;
+    if (!addToCart(product, quantity, mode)) return;
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
   };
 
   const buyNow = () => {
-    if (addToCart(product, quantity)) navigate('/checkout');
+    if (addToCart(product, quantity, mode)) navigate('/checkout');
   };
 
   const toggleCompare = () => {
@@ -252,7 +268,7 @@ function ProductView({ handle }) {
 
             <div className="mt-5 rounded-md border border-line bg-mist p-4 sm:p-5">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className={`font-mono text-[30px] font-extrabold leading-none sm:text-[34px] ${off ? 'text-red' : 'text-navy'}`}>{formatAED(product.price)}</span>
+                <span className={`font-mono text-[30px] font-extrabold leading-none sm:text-[34px] ${off ? 'text-red' : 'text-navy'}`}>{formatAED(price)}</span>
                 {off > 0 && (
                   <>
                     <s className="font-mono text-[17px] text-ink/55">{formatAED(product.compare_at_price)}</s>
@@ -261,10 +277,35 @@ function ProductView({ handle }) {
                 )}
               </div>
               <p className="mt-2 text-[13px] text-ink/65">
-                {wholesale ? 'Price per pack, ' : 'Price '}includes 5% VAT{specs.pricePerPiece ? <> · <span className="font-mono font-semibold text-navy">{formatAED(specs.pricePerPiece)}</span> per piece</> : null}
+                {wholesale ? 'Wholesale price per pack, ' : 'Price '}includes 5% VAT{perPiece ? <> · <span className="font-mono font-semibold text-navy">{formatAED(perPiece)}</span> per piece</> : null}
               </p>
             </div>
 
+            {canRetail && canTrade && (
+              <div className="mt-4 grid grid-cols-2 gap-1 rounded-md border border-line p-1" role="group" aria-label="Buying as">
+                {[['retail', 'Retail'], ['wholesale', 'Wholesale']].map(([value, label]) => (
+                  <button key={value} type="button" aria-pressed={mode === value} onClick={() => switchMode(value)} className={`h-9 rounded text-[13.5px] font-bold transition-colors ${mode === value ? 'bg-brand text-white' : 'text-navy hover:bg-mist'}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {tiers.length > 0 && (
+              <table className="mt-4 w-full overflow-hidden rounded-md border border-line text-[13.5px]">
+                <caption className="sr-only">Quantity pricing</caption>
+                <thead className="bg-mist text-left text-[12px] uppercase tracking-[0.06em] text-ink/60">
+                  <tr><th className="px-3 py-2 font-semibold">Packs</th><th className="px-3 py-2 font-semibold">Price per pack</th></tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {[{ minQty: moq, price: product.wholesale?.price ?? product.price }, ...tiers].map((tier, index, list) => (
+                    <tr key={tier.minQty} className={quantity >= tier.minQty && (index === list.length - 1 || quantity < list[index + 1].minQty) ? 'bg-sky font-semibold' : ''}>
+                      <td className="px-3 py-2">{index === list.length - 1 ? `${tier.minQty}+` : `${tier.minQty} – ${list[index + 1].minQty - 1}`}</td>
+                      <td className="px-3 py-2 font-mono">{formatAED(tier.price)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
             {facts.length > 0 && (
               <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {facts.slice(0, 3).map(([label, value]) => (
@@ -281,7 +322,7 @@ function ProductView({ handle }) {
                 <WholesaleLock className="min-w-0 flex-1" />
               ) : (
                 <>
-                  <QuantityStepper value={quantity} onChange={setQuantity} />
+                  <QuantityStepper value={quantity} onChange={setQuantity} min={moq} />
                   <Button size="md" variant="brand" className="min-w-[160px] flex-1" onClick={add} disabled={!inStock}>
                     {added ? <Check size={18} /> : <ShoppingCart size={18} />} {added ? 'Added to cart' : 'Add to Cart'}
                   </Button>
@@ -362,8 +403,8 @@ function ProductView({ handle }) {
       {/* Sticky buy bar on phones and tablets. */}
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-10px_rgb(0_35_77/0.3)] lg:hidden">
         <div className="min-w-0">
-          <p className="font-mono text-[17px] font-extrabold leading-tight text-navy">{formatAED(product.price * quantity)}</p>
-          <p className="text-[11.5px] text-ink/60">{quantity > 1 ? `${quantity} × ${formatAED(product.price)}` : 'incl. VAT'}</p>
+          <p className="font-mono text-[17px] font-extrabold leading-tight text-navy">{formatAED(price * quantity)}</p>
+          <p className="text-[11.5px] text-ink/60">{quantity > 1 ? `${quantity} × ${formatAED(price)}` : 'incl. VAT'}</p>
         </div>
         {locked ? (
           <WholesaleLock className="flex-1" />

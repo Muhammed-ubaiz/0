@@ -6,7 +6,7 @@ import { useAuth } from '../../context/auth';
 import { useCart, useWishlist } from '../../context/cart';
 import { useQuote } from '../../context/quote';
 import QuantityStepper from '../ui/QuantityStepper';
-import { isWholesale } from '../../lib/wholesale';
+import { defaultMode, isWholesale, unitPrice, wholesaleMoq } from '../../lib/wholesale';
 import { COMPARE_MAX, compareList } from '../../lib/storedList';
 import { toast } from '../../lib/toast';
 import WholesaleLock from './WholesaleLock';
@@ -17,8 +17,9 @@ const srcSet = (url) => [240, 360, 480, 640].map((width) => `${imageUrl(url, wid
 
 function StockLine({ inStock }) {
   return inStock ? (
-    <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-success">
-      <span className="size-1.5 rounded-full bg-success" aria-hidden="true" /> <span className="max-sm:sr-only">In stock</span>
+    // Phones have no room for the label beside the price, so it is left to the product page there.
+    <span className="hidden items-center gap-1 text-[12px] font-semibold text-success sm:inline-flex">
+      <span className="size-1.5 rounded-full bg-success" aria-hidden="true" /> In stock
     </span>
   ) : (
     <span className="text-[12px] font-semibold text-red">Out of stock</span>
@@ -38,23 +39,30 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
   const [added, setAdded] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [quickView, setQuickView] = useState(false);
-  const [quantity, setQuantity] = useState(1);
+  const trade = variant === 'wholesale';
+  const moq = trade ? wholesaleMoq(product) : 1;
+  const [quantity, setQuantity] = useState(moq);
   const quote = useQuote();
   const closeQuickView = useCallback(() => setQuickView(false), []);
 
   const off = discountPercent(product);
-  const { pricePerPiece, pieces } = productSpecs(product);
-  const trade = variant === 'wholesale';
+  const { pricePerPiece: titlePerPiece, pieces: titlePieces } = productSpecs(product);
+  const mode = trade ? 'wholesale' : defaultMode(product);
+  const tradePrice = trade ? unitPrice(product, 'wholesale', quantity) : product.price;
+  // Admin pack details win over what the product name says.
+  const pieces = trade ? (product.wholesale?.unitsPerCarton ?? titlePieces) : titlePieces;
+  const pricePerPiece = trade && pieces > 1 ? tradePrice / pieces : titlePerPiece;
+  const tiers = trade ? (product.wholesale?.tiers ?? []) : [];
   const spec = specLine(product);
   const saved = isInWishlist(product.handle);
   const inCompare = comparing.includes(product.handle);
-  const wholesale = isWholesale(product);
-  const locked = wholesale && !canBuyWholesale;
+  const wholesale = trade || isWholesale(product);
+  const locked = mode === 'wholesale' && !canBuyWholesale;
   const second = product.images?.[1];
   const list = layout === 'list';
 
   const handleAdd = () => {
-    if (!addToCart(product, trade ? quantity : 1)) return;
+    if (!addToCart(product, trade ? quantity : 1, mode)) return;
     setAdded(true);
     setTimeout(() => setAdded(false), 1400);
   };
@@ -68,7 +76,7 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
     toast(inCompare ? 'Removed from compare' : 'Added to compare', inCompare ? {} : { action: { label: 'Compare', to: '/compare' } });
   };
 
-  const iconButton = 'grid size-9 place-items-center rounded-full border border-line bg-white text-navy shadow-card transition-colors';
+  const iconButton = 'grid size-8 place-items-center rounded-full border border-line bg-white text-navy shadow-card transition-colors sm:size-9';
 
   return (
     <article
@@ -77,7 +85,7 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
       }`}
     >
       <div className={`relative shrink-0 overflow-hidden bg-white ${list ? 'w-32 sm:w-52' : 'aspect-square'}`}>
-        <Link to={`/product/${product.handle}`} aria-label={product.title} className="absolute inset-0 p-3 sm:p-4">
+        <Link to={`/product/${product.handle}${trade ? '?mode=wholesale' : ''}`} aria-label={product.title} className="absolute inset-0 p-3 sm:p-4">
           {!loaded && <Package size={30} strokeWidth={1.5} aria-hidden="true" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-navy/15" />}
           <img
             src={imageUrl(product.image, 420)}
@@ -112,7 +120,7 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
           {wholesale && <span className="rounded-sm bg-navy px-1.5 py-0.5 text-[11px] font-bold text-white">Wholesale</span>}
         </div>
 
-        <div className="absolute right-2 top-2 flex flex-col gap-1.5">
+        <div className="absolute right-1.5 top-1.5 flex flex-col gap-1 sm:right-2 sm:top-2 sm:gap-1.5">
           <button
             type="button"
             onClick={() => toggleWishlist(product)}
@@ -144,7 +152,7 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
 
       <div className={`flex min-w-0 flex-1 flex-col ${list ? 'border-l border-line p-3.5 sm:p-5' : 'border-t border-line px-3 pb-3 pt-2.5 sm:px-3.5 sm:pb-3.5'}`}>
         <p className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-blue">{categoryName(product.category)}</p>
-        <h3 className={`mt-1 font-semibold leading-[1.4] tracking-normal ${list ? 'text-[15px] sm:text-[16px]' : 'text-[13.5px]'}`}>
+        <h3 className={`mt-1 font-semibold leading-[1.4] tracking-normal ${list ? 'text-[15px] sm:text-[16px]' : 'text-[13px] sm:text-[13.5px]'}`}>
           <Link to={`/product/${product.handle}`} className={`text-ink hover:text-blue ${list ? 'line-clamp-2' : 'line-clamp-2 min-h-[2.8em]'}`}>
             {product.title}
           </Link>
@@ -154,13 +162,18 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
         {trade ? (
           <div className="mt-auto pt-2">
             <p className="whitespace-nowrap font-mono text-[16px] font-extrabold leading-tight text-navy sm:text-[17px]">
-              {formatAED(product.price)} <span className="font-sans text-[11.5px] font-semibold text-ink/55">/ pack</span>
+              {formatAED(tradePrice)} <span className="font-sans text-[11.5px] font-semibold text-ink/55">/ pack</span>
             </p>
-            {/* Pack facts come from the product name; MOQ is one pack, the smallest quantity the cart accepts. */}
+            {tiers.length > 0 && (
+              <p className="mt-0.5 truncate text-[11.5px] font-semibold text-blue">
+                From {formatAED(tiers[tiers.length - 1].price)} at {tiers[tiers.length - 1].minQty}+ packs
+              </p>
+            )}
+            {/* MOQ and pack size come from the admin dashboard; older products fall back to the name and 1 pack. */}
             <dl className="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-[11.5px]">
               <div className="bg-mist px-2 py-1">
                 <dt className="text-ink/55">MOQ</dt>
-                <dd className="font-bold text-navy">1 pack</dd>
+                <dd className="font-bold text-navy">{moq} {moq === 1 ? 'pack' : 'packs'}</dd>
               </div>
               <div className="bg-mist px-2 py-1">
                 <dt className="text-ink/55">{pieces > 1 ? 'Per pack' : 'Stock'}</dt>
@@ -172,7 +185,7 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
               <WholesaleLock size="sm" short className="mt-2 w-full" />
             ) : (
               <div className="mt-2 flex flex-wrap gap-1.5">
-                <QuantityStepper value={quantity} onChange={setQuantity} size="sm" />
+                <QuantityStepper value={quantity} onChange={setQuantity} min={moq} size="sm" />
                 <button
                   type="button"
                   onClick={handleAdd}

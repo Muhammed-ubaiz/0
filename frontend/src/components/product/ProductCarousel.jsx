@@ -6,6 +6,9 @@ import ProductCard from './ProductCard';
  * A row of product cards that scrolls sideways: 2 per view on phones, 3 on tablets,
  * 4 on laptops and 5 on large screens. Touch swipes on phones, arrow buttons on desktop.
  */
+// Phones show the first few products as a plain 2-column grid; "View all" leads to the rest.
+const PHONE_COUNT = 4;
+
 export default function ProductCarousel({ products, badge, highlightPrice = false, label = 'Products' }) {
   const track = useRef(null);
   const [edges, setEdges] = useState({ start: true, end: false });
@@ -36,10 +39,10 @@ export default function ProductCarousel({ products, badge, highlightPrice = fals
       <ul
         ref={track}
         onScroll={measure}
-        className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 pt-1 [--gap:12px] [--n:2] sm:gap-4 sm:[--gap:16px] md:[--n:3] lg:[--n:4] xl:[--n:5]"
+        className="no-scrollbar grid grid-cols-2 gap-3 pb-2 pt-1 sm:-mx-1 sm:flex sm:snap-x sm:snap-mandatory sm:gap-4 sm:overflow-x-auto sm:px-1 sm:[--gap:16px] sm:[--n:2] md:[--n:3] lg:[--n:4] xl:[--n:5]"
       >
         {products.map((product, index) => (
-          <li key={product.handle} className="shrink-0 grow-0 basis-[calc((100%-var(--gap)*(var(--n)-1))/var(--n))] snap-start">
+          <li key={product.handle} className={`min-w-0 sm:shrink-0 sm:grow-0 sm:basis-[calc((100%-var(--gap)*(var(--n)-1))/var(--n))] sm:snap-start ${index >= PHONE_COUNT ? 'max-sm:hidden' : ''}`}>
             <ProductCard product={product} badge={badge} highlightPrice={highlightPrice} priority={index < 2} />
           </li>
         ))}

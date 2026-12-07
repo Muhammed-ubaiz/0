@@ -1,23 +1,43 @@
 import { decodeEntities } from '../lib/text';
 import productsData from './products.json';
 import categoriesData from './categories.json';
+import { runtime } from './runtime';
 
-// vite.config.js leaves repeated fields out of the bundle; they are rebuilt here.
-// Titles from the Shopify export can also contain "&amp;" and similar entities.
-export const products = productsData.map((product) => {
+// The live catalogue from the admin dashboard when it loaded (data/runtime.js), otherwise
+// the catalogue bundled with the site. vite.config.js leaves repeated fields out of the
+// bundle; they are rebuilt here. Titles from the Shopify export can contain "&amp;" etc.
+const live = runtime();
+
+export const products = (live?.products ?? productsData).map((product) => {
   const title = decodeEntities(product.title);
+  const images = product.images?.length ? product.images : product.image ? [product.image] : [];
   return {
     ...product,
     id: product.id ?? product.handle,
     title,
-    image: product.image ?? product.images?.[0] ?? '',
+    images,
+    image: product.image || images[0] || '',
     currency: 'AED',
     description: decodeEntities(
-      product.description ?? `${title}. Premium food-grade packaging solution by Ideal Pack, designed for restaurants, catering, cafes, and household food storage across UAE.`,
+      product.description || `${title}. Premium food-grade packaging solution by Ideal Pack, designed for restaurants, catering, cafes, and household food storage across UAE.`,
     ),
   };
 });
 
-export const categories = categoriesData.map((category) => ({ ...category, name: decodeEntities(category.name) }));
+const counts = new Map();
+products.forEach((product) => counts.set(product.category, (counts.get(product.category) ?? 0) + 1));
+
+// Live categories carry display order, visibility and parent (for subcategories).
+export const categories = (live?.categories ?? categoriesData).map((category, index) => ({
+  ...category,
+  name: decodeEntities(category.name),
+  order: category.order ?? index,
+  parent: category.parent ?? null,
+  visibility: { retail: category.visibility?.retail !== false, wholesale: category.visibility?.wholesale !== false },
+  products_count: counts.get(category.handle) ?? 0,
+}));
+
+/** True when the catalogue came from the database (so admin order and flags apply). */
+export const isLiveCatalogue = Boolean(live);
 
 export default products;

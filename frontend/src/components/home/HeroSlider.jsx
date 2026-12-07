@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { heroImage, heroSlides } from '../../data/hero';
+import { heroImage, homeSlides } from '../../data/hero';
+
+const heroSlides = homeSlides();
 
 const INTERVAL = 5500;
 const SWIPE = 50; // px a finger must travel to change slide
@@ -11,7 +13,7 @@ const LAPTOP = '(max-width: 1280px)';
 
 /** Full-bleed banner photo with separate phone and desktop files and crop positions. */
 function Photo({ image, eager }) {
-  const urls = heroImage(image.name);
+  const urls = image.urls ?? heroImage(image.name);
   return (
     <picture className="absolute inset-0">
       <source media={PHONE} srcSet={urls.mobile} width="768" height="1000" />
@@ -67,8 +69,10 @@ function Slide({ slide, index, total, eager }) {
             {slide.text}
           </motion.p>
           <motion.div {...rise(0.14)} className="mt-5 flex flex-wrap gap-2.5 sm:mt-7 sm:gap-3">
+            {slide.primary && (
             <Link
               to={slide.primary.to}
+              {...(/^https?:/.test(slide.primary.to) ? { reloadDocument: true, target: '_blank', rel: 'noreferrer' } : {})}
               className={`group inline-flex h-11 items-center gap-2 rounded-md px-5 text-[14px] font-bold shadow-[0_10px_24px_-14px_rgb(0_35_77/0.8)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 sm:h-12 sm:px-7 sm:text-[15px] ${
                 dark ? 'bg-white text-brand hover:bg-sky' : 'bg-brand text-white hover:bg-navy'
               }`}
@@ -76,6 +80,7 @@ function Slide({ slide, index, total, eager }) {
               {slide.primary.label}
               <ArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
             </Link>
+            )}
             {slide.secondary && (
               <Link
                 to={slide.secondary.to}
@@ -143,7 +148,7 @@ export default function HeroSlider() {
     <section
       aria-roledescription="carousel"
       aria-label="Featured"
-      className="relative h-[500px] touch-pan-y select-none overflow-hidden bg-navy sm:h-[480px] md:h-[420px] lg:h-[460px] xl:h-[480px]"
+      className="relative h-[max(480px,calc(100svh-210px))] touch-pan-y select-none overflow-hidden bg-navy sm:h-[max(480px,calc(100svh-216px))] lg:h-[max(500px,calc(100svh-157px))]"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}

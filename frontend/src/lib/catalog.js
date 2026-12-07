@@ -1,14 +1,19 @@
-import { products, categories as rawCategories } from '../data/products';
+import { categories as rawCategories, isLiveCatalogue, products } from '../data/products';
 import { featuredHandles, bestSellerHandles } from '../data/site';
-import { isWholesale } from './wholesale';
+import { sellsRetail, sellsWholesale } from './wholesale';
 
 // Retail and wholesale are sold separately: the main store (home, shop, categories,
-// collections) lists retail products only; wholesale packs live on /wholesale.
-// `products` stays the full catalogue for product pages, the cart and admin.
-export const retailProducts = products.filter((product) => !isWholesale(product));
-export const wholesaleProducts = products.filter(isWholesale);
+// collections) lists retail products; the wholesale page lists wholesale ones. A product
+// set to "both" appears in each, at its own price. `products` stays the full catalogue
+// for product pages, the cart and compare.
+const visibleIn = (side) => new Set(rawCategories.filter((category) => category.visibility[side]).map((category) => category.handle));
+const retailCategories = visibleIn('retail');
+const wholesaleCategorySet = visibleIn('wholesale');
 
-const countIn = (list, handle) => list.filter((product) => product.category === handle).length;
+export const retailProducts = products.filter((product) => sellsRetail(product) && retailCategories.has(product.category));
+export const wholesaleProducts = products.filter((product) => sellsWholesale(product) && wholesaleCategorySet.has(product.category));
+
+const countIn = (list, handle) => list.filter((product) => product.category === handle || product.subcategory === handle).length;
 
 // products_count: every product; retail_count / wholesale_count: each side of the store.
 export const categories = rawCategories.map((category) => ({
@@ -17,6 +22,10 @@ export const categories = rawCategories.map((category) => ({
   wholesale_count: countIn(wholesaleProducts, category.handle),
 }));
 
+/** Top-level categories; subcategories (with a parent) are listed under them. */
+const topLevel = categories.filter((category) => !category.parent);
+export const subcategoriesOf = (handle) => categories.filter((category) => category.parent === handle && category.retail_count > 0);
+
 export { products };
 
 const productIndex = new Map(products.map((product) => [product.handle, product]));
@@ -24,15 +33,19 @@ const productIndex = new Map(products.map((product) => [product.handle, product]
 export const getProduct = (handle) => productIndex.get(handle);
 export const getCategory = (handle) => categories.find((category) => category.handle === handle);
 export const categoryName = (handle) => getCategory(handle)?.name ?? '';
-/** Retail products in a category. */
-export const inCategory = (handle) => retailProducts.filter((product) => product.category === handle);
-/** Wholesale packs in a category. */
-export const wholesaleInCategory = (handle) => wholesaleProducts.filter((product) => product.category === handle);
+const inGroup = (handle) => (product) => product.category === handle || product.subcategory === handle;
+/** Retail products in a category or subcategory. */
+export const inCategory = (handle) => retailProducts.filter(inGroup(handle));
+/** Wholesale packs in a category or subcategory. */
+export const wholesaleInCategory = (handle) => wholesaleProducts.filter(inGroup(handle));
 
-/** Categories with retail products, largest first. */
-export const categoriesBySize = categories.filter((category) => category.retail_count > 0).sort((a, b) => b.retail_count - a.retail_count);
-/** Categories with wholesale packs, largest first. */
-export const wholesaleCategories = categories.filter((category) => category.wholesale_count > 0).sort((a, b) => b.wholesale_count - a.wholesale_count);
+// The admin dashboard's display order when the catalogue is live, otherwise largest first.
+const ordered = (key) => (a, b) => (isLiveCatalogue ? a.order - b.order : b[key] - a[key]);
+
+/** Retail categories in display order. */
+export const categoriesBySize = topLevel.filter((category) => category.retail_count > 0 && category.visibility.retail).sort(ordered('retail_count'));
+/** Wholesale categories in display order. */
+export const wholesaleCategories = topLevel.filter((category) => category.wholesale_count > 0 && category.visibility.wholesale).sort(ordered('wholesale_count'));
 
 export const formatAED = (value) =>
   `AED ${Number(value || 0).toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -131,17 +144,21 @@ export function heroLineup(handle, count = 3) {
   return Array.from({ length: count }, (_, index) => pool[Math.floor((index * pool.length) / count)]);
 }
 
-const fromHandles = (handles) => handles.map(getProduct).filter((product) => product && !isWholesale(product));
+const fromHandles = (handles) => handles.map(getProduct).filter((product) => product && retailProducts.includes(product));
+// Products the admin dashboard flags (Featured, Best seller, New arrival) lead their sections.
+const flagged = (flag) => retailProducts.filter((product) => product.flags?.[flag]);
 
 const MERCH_CATEGORIES = ['aluminium-products', 'black-base-containers', 'kraft-products', 'clear-containers'];
 
 export const featuredProducts = () =>
-  featuredHandles.length ? fromHandles(featuredHandles) : pickAcross(MERCH_CATEGORIES, 8, 0);
+  flagged('featured').length ? flagged('featured') : featuredHandles.length ? fromHandles(featuredHandles) : pickAcross(MERCH_CATEGORIES, 8, 0);
 
 export const bestSellers = () =>
-  bestSellerHandles.length
-    ? fromHandles(bestSellerHandles)
-    : pickAcross(['paper-products', 'aluminium-products', 'plastic-products', 'eco-friendly-products'], 10, 3);
+  flagged('bestSeller').length
+    ? flagged('bestSeller')
+    : bestSellerHandles.length
+      ? fromHandles(bestSellerHandles)
+      : pickAcross(['paper-products', 'aluminium-products', 'plastic-products', 'eco-friendly-products'], 10, 3);
 
 // When a product's photos were uploaded to the store (the "v" timestamp Shopify adds
 // to every file URL). It is the closest thing the catalogue has to a "date added".
@@ -149,9 +166,12 @@ const uploadedAt = (product) =>
   Math.max(0, ...(product.images ?? [product.image]).map((url) => Number(/[?&]v=(\d+)/.exec(url ?? '')?.[1] ?? 0)));
 
 /** Most recently added products, newest first. */
-export const newArrivals = (count = 8, list = retailProducts) => [...list].sort((a, b) => uploadedAt(b) - uploadedAt(a)).slice(0, count);
+const addedAt = (product) => Math.max(uploadedAt(product), Date.parse(product.createdAt ?? '') / 1000 || 0);
+/** Products flagged "New arrival" first, then the most recently added. */
+export const newArrivals = (count = 8, list = retailProducts) =>
+  [...list].sort((a, b) => Number(Boolean(b.flags?.newArrival)) - Number(Boolean(a.flags?.newArrival)) || addedAt(b) - addedAt(a)).slice(0, count);
 
-export const hasBestSellerData = bestSellerHandles.length > 0;
+export const hasBestSellerData = flagged('bestSeller').length > 0 || bestSellerHandles.length > 0;
 
 /** One specific photo of a product, for hand-picked compositions such as the hero. */
 export function productPhoto(handle, index = 0, width = 600) {

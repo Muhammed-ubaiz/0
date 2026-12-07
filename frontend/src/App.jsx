@@ -26,7 +26,8 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 const Policy = lazy(() => import('./pages/Policy'));
 const Register = lazy(() => import('./pages/Register'));
 const Wishlist = lazy(() => import('./pages/Wishlist'));
-const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+// The admin dashboard is its own app with its own layout (no store header or footer).
+const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 // Keeps links from the current Shopify-style URLs working. Firebase Hosting
 // also redirects these with a 301 (firebase.json) so search engines update.
@@ -82,7 +83,7 @@ function Pages() {
             <Route path="contact-us" element={<Navigate to="/contact" replace />} />
             <Route path="*" element={<NotFound />} />
           </Route>
-          <Route path="admin" element={<AdminDashboard />} />
+          <Route path="admin/*" element={<AdminApp />} />
         </Routes>
       </Suspense>
     </ErrorBoundary>

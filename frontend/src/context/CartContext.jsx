@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getProduct } from '../lib/catalog';
-import { isWholesale } from '../lib/wholesale';
+import { defaultMode, sellsRetail, sellsWholesale, wholesaleMoq } from '../lib/wholesale';
 import { useAuth } from './auth';
 import { FREE_DELIVERY_FROM, MAX_QUANTITY, cartLine, cleanCart, cleanQuantity, cleanWishlist, totalsFor } from '../lib/pricing';
 import { CartContext, WishlistContext } from './cart';
@@ -35,31 +35,41 @@ export function CartProvider({ children }) {
   useEffect(() => save(CART_KEY, cart), [cart]);
   useEffect(() => save(WISHLIST_KEY, wishlist), [wishlist]);
 
-  const addToCart = useCallback((product, quantity = 1) => {
+  // mode: 'retail' (store price) or 'wholesale' (wholesale price, tiers and MOQ). The server re-checks all of it.
+  const addToCart = useCallback((product, quantity = 1, mode) => {
     const known = getProduct(product?.handle);
     const amount = cleanQuantity(quantity);
     if (!known || !amount) return false;
-    // Wholesale packs need a signed-in business account; the server checks this again at checkout.
-    if (isWholesale(known) && !canBuyWholesale) return false;
+    const lineMode = mode ?? defaultMode(known);
+    if (lineMode === 'wholesale' ? !sellsWholesale(known) : !sellsRetail(known)) return false;
+    // Wholesale lines need a signed-in business account; the server checks this again at checkout.
+    if (lineMode === 'wholesale' && !canBuyWholesale) return false;
+    const key = `${known.handle}:${lineMode}`;
     setCart((current) => {
-      const existing = current.find((item) => item.handle === known.handle);
-      if (!existing) return [...current, cartLine(known, amount)];
-      return current.map((item) => (item.handle === known.handle ? { ...item, quantity: Math.min(MAX_QUANTITY, item.quantity + amount) } : item));
+      const existing = current.find((item) => item.key === key);
+      const floor = lineMode === 'wholesale' ? wholesaleMoq(known) : 1;
+      const next = Math.min(MAX_QUANTITY, Math.max(floor, (existing?.quantity ?? 0) + amount));
+      const line = cartLine(known, next, lineMode);
+      return existing ? current.map((item) => (item.key === key ? line : item)) : [...current, line];
     });
     setIsCartOpen(true);
     return true;
   }, [canBuyWholesale]);
 
-  const removeFromCart = useCallback((handle) => {
-    setCart((current) => current.filter((item) => item.handle !== handle));
+  const removeFromCart = useCallback((key) => {
+    setCart((current) => current.filter((item) => item.key !== key));
   }, []);
 
-  const updateQuantity = useCallback((handle, delta) => {
+  // Wholesale lines can't go below their minimum order; tier prices follow the new quantity.
+  const updateQuantity = useCallback((key, delta) => {
     setCart((current) =>
       current.flatMap((item) => {
-        if (item.handle !== handle) return [item];
+        if (item.key !== key) return [item];
+        const product = getProduct(item.handle);
+        const floor = item.mode === 'wholesale' ? wholesaleMoq(product) : 1;
         const next = item.quantity + delta;
-        return next > 0 ? [{ ...item, quantity: Math.min(MAX_QUANTITY, next) }] : [];
+        if (next < 1) return [];
+        return [cartLine(product, Math.min(MAX_QUANTITY, Math.max(floor, next)), item.mode)];
       }),
     );
   }, []);
@@ -96,7 +106,7 @@ export function CartProvider({ children }) {
       amountToFreeShipping: totals.toFreeDelivery,
       maxQuantity: MAX_QUANTITY,
       // True when the cart holds wholesale packs (checkout then needs a business account).
-      hasWholesale: cart.some((item) => isWholesale(item)),
+      hasWholesale: cart.some((item) => item.mode === 'wholesale'),
     };
   }, [cart, isCartOpen, addToCart, removeFromCart, updateQuantity, clearCart]);
 

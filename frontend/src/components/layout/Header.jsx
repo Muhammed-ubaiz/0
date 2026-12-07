@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, ChevronDown, ChevronRight, Heart, LayoutGrid, Menu, ShoppingCart, User, X } from 'lucide-react';
 import { useAuth } from '../../context/auth';
 import { useCart, useWishlist } from '../../context/cart';
-import { nav } from '../../data/site';
+import { nav, siteInfo } from '../../data/site';
 import { categoriesBySize, formatAED, imageUrl, inCategory, retailProducts, shortTitle, specialOffers } from '../../lib/catalog';
 import { useDialog } from '../../lib/useDialog';
 import SearchBox from './SearchBox';
@@ -117,7 +117,10 @@ function MobileMenu({ onClose }) {
   const [showCategories, setShowCategories] = useState(false);
   const panel = useDialog(onClose);
   const signedIn = Boolean(useAuth().user);
-  const row = 'flex items-center justify-between rounded-md px-3 py-3 text-[15.5px] font-semibold text-navy hover:bg-mist';
+  const row = 'group flex items-center justify-between rounded-md px-3 py-3 text-[15.5px] font-semibold transition-colors hover:bg-brand hover:text-white active:bg-brand active:text-white';
+  // The current page is shown in blue; hover and tap turn any row solid blue.
+  const navRow = (accent) => ({ isActive }) => `${row} ${isActive ? 'bg-sky text-brand' : accent ? 'text-red' : 'text-navy'}`;
+  const arrow = 'text-ink/30 transition-colors group-hover:text-white group-active:text-white';
 
   return (
     <>
@@ -135,7 +138,7 @@ function MobileMenu({ onClose }) {
         transition={{ type: 'tween', duration: 0.24 }}
       >
         <div className="flex h-14 items-center justify-between border-b border-line px-4">
-          <img src="/logo-original.png" width="303" height="72" alt="Ideal Pack" className="h-7 w-auto" />
+          <img src={siteInfo.logoUrl || '/logo-original.png'} width="303" height="72" alt="Ideal Pack" className="h-7 w-auto" />
           <button type="button" onClick={onClose} className="-mr-2 grid size-11 place-items-center rounded-md text-navy hover:bg-mist" aria-label="Close menu">
             <X size={22} />
           </button>
@@ -159,14 +162,14 @@ function MobileMenu({ onClose }) {
           )}
           <div className="mt-1 divide-y divide-line">
             {nav.map((item) => (
-              <Link key={item.to} to={item.to} className={`${row} ${item.accent ? 'text-red' : ''}`}>
+              <NavLink key={item.to} to={item.to} end={item.to === '/'} className={navRow(item.accent)}>
                 {item.label}
-                <ChevronRight size={17} className="text-ink/30" aria-hidden="true" />
-              </Link>
+                <ChevronRight size={17} className={arrow} aria-hidden="true" />
+              </NavLink>
             ))}
-            <Link to="/faq" className={row}>
-              FAQ <ChevronRight size={17} className="text-ink/30" aria-hidden="true" />
-            </Link>
+            <NavLink to="/faq" className={navRow(false)}>
+              FAQ <ChevronRight size={17} className={arrow} aria-hidden="true" />
+            </NavLink>
           </div>
         </nav>
         <div className="grid grid-cols-2 gap-2 border-t border-line p-3">
@@ -202,12 +205,10 @@ export default function Header() {
   };
 
   const firstName = user?.displayName?.split(' ')[0];
-  // Hover turns the link white with blue text; the current page stays navy with a white bar along the bottom.
+  // White bar: links are navy, hover turns them solid blue, and the current page is blue with a bar along the bottom.
   const navLink = () => ({ isActive }) =>
-    `relative flex h-11 items-center whitespace-nowrap px-2.5 text-[13.5px] font-semibold transition-colors duration-200 after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-sm after:transition-transform after:duration-200 xl:px-4 xl:text-[14px] xl:after:inset-x-4 ${
-      isActive
-        ? 'bg-navy text-white after:scale-x-100 after:bg-white hover:bg-white hover:text-brand hover:after:bg-brand'
-        : 'text-white after:scale-x-0 after:bg-brand hover:bg-white hover:text-brand hover:after:scale-x-100 focus-visible:bg-white focus-visible:text-brand'
+    `relative flex h-11 items-center whitespace-nowrap px-2.5 text-[13.5px] font-semibold transition-colors duration-200 after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-sm after:bg-brand after:transition-transform after:duration-200 hover:bg-brand hover:text-white hover:after:scale-x-0 focus-visible:bg-brand focus-visible:text-white xl:px-4 xl:text-[14px] xl:after:inset-x-4 ${
+      isActive ? 'text-brand after:scale-x-100' : 'text-navy after:scale-x-0'
     }`;
   const iconLink = 'relative flex items-center gap-2.5 rounded-md text-navy transition-colors hover:text-blue max-lg:size-10 max-lg:justify-center lg:px-1.5';
 
@@ -220,7 +221,7 @@ export default function Header() {
           </button>
 
           <Link to="/" aria-label="Ideal Pack home" className="shrink-0 max-lg:mr-auto">
-            <img src="/logo-original.png" width="303" height="72" alt="Ideal Pack, ideas for better packing" className="h-7 w-auto sm:h-8 lg:h-11" />
+            <img src={siteInfo.logoUrl || '/logo-original.png'} width="303" height="72" alt="Ideal Pack, ideas for better packing" className="h-7 w-auto sm:h-8 lg:h-11" />
           </Link>
 
           <SearchBox size="lg" className="hidden max-w-[720px] flex-1 lg:block" />
@@ -259,7 +260,7 @@ export default function Header() {
           <SearchBox inputId="mobile-search" />
         </div>
 
-        <div className="relative hidden bg-brand lg:block" onMouseLeave={() => delayMega(false)}>
+        <div className="relative hidden border-t border-line bg-white lg:block" onMouseLeave={() => delayMega(false)}>
           <nav className="shell flex items-center" aria-label="Main">
             <button
               type="button"
@@ -267,7 +268,7 @@ export default function Header() {
               onClick={() => setMegaOpen(!megaOpen)}
               aria-expanded={megaOpen}
               aria-haspopup="true"
-              className={`mr-1 flex h-11 shrink-0 xl:mr-2 xl:w-[260px] items-center gap-2.5 px-4 text-[14px] font-bold text-white transition-colors ${megaOpen ? 'bg-navy' : 'bg-navy/60 hover:bg-navy'}`}
+              className={`mr-1 flex h-11 shrink-0 xl:mr-2 xl:w-[260px] items-center gap-2.5 px-4 text-[14px] font-bold text-white transition-colors ${megaOpen ? 'bg-navy' : 'bg-brand hover:bg-navy'}`}
             >
               <LayoutGrid size={17} aria-hidden="true" />
               All Categories
@@ -281,7 +282,7 @@ export default function Header() {
                 </NavLink>
               ))}
             </div>
-            <span className="ml-auto hidden whitespace-nowrap text-[13px] font-medium text-white/80 2xl:block" onMouseEnter={() => delayMega(false)}>
+            <span className="ml-auto hidden whitespace-nowrap text-[13px] font-medium text-ink/60 2xl:block" onMouseEnter={() => delayMega(false)}>
               {retailProducts.filter((product) => product.in_stock).length} products in stock
             </span>
           </nav>

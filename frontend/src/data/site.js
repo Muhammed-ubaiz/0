@@ -17,6 +17,13 @@ export const contact = {
   mapUrl: 'https://www.google.com/maps/search/?api=1&query=Sharjah+Industrial+Area+12+UAE',
 };
 
+// Brand details the admin dashboard can change (Settings); the defaults below are used until it loads.
+export const siteInfo = {
+  companyName: 'Ideal Pack',
+  logoUrl: '',
+  footerText: 'Food packaging, foil, paper, cleaning and storage supplies for businesses and homes across the UAE, from our base in Sharjah.',
+};
+
 export const social = [
   { label: 'Instagram', href: 'https://www.instagram.com/idealpack.uae/' },
   { label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=100092517775347' },

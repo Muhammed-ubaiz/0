@@ -1,0 +1,17 @@
+rules_version = '2';
+
+// Product, category, banner and logo images are uploaded by the backend after it checks
+// the staff member's role and the file's real type and size (backend/lib/uploads.js).
+// Browsers may read catalogue images, but can never upload, change or delete files.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /catalog/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

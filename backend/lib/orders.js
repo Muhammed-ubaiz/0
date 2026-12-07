@@ -2,6 +2,7 @@
 // from the browser: every line is looked up in the catalogue and priced here.
 // Keep the pricing rules in step with frontend/src/lib/pricing.js.
 import { createHash, randomBytes } from 'node:crypto';
+import { unitPrice } from './product.js';
 
 export const FREE_DELIVERY_FROM = 200;
 export const DELIVERY_FEE = 15;
@@ -13,7 +14,41 @@ export const PAYMENT_METHODS = ['cash_on_delivery', 'bank_transfer'];
 export const ENQUIRY_TYPES = ['contact', 'wholesale', 'customization', 'newsletter'];
 
 const roundAED = (value) => Math.round(value * 100) / 100;
-export const deliveryFor = (subtotal) => (subtotal > 0 && subtotal < FREE_DELIVERY_FROM ? DELIVERY_FEE : 0);
+export const DEFAULT_DELIVERY = { fee: DELIVERY_FEE, freeFrom: FREE_DELIVERY_FROM };
+export const deliveryFor = (subtotal, delivery = DEFAULT_DELIVERY) => (subtotal > 0 && subtotal < delivery.freeFrom ? delivery.fee : 0);
+
+// Records from before sales channels existed have no `channel`: they sell as retail.
+const canSell = (product, mode) =>
+  mode === 'wholesale'
+    ? ['wholesale', 'both'].includes(product.channel) && product.wholesale?.available !== false
+    : !product.channel || product.channel === 'retail' || product.channel === 'both';
+
+/**
+ * Checks a coupon against the priced lines. Returns the discount in AED, or throws
+ * with a message the customer can understand. `used` is the coupon's redemption count.
+ */
+export function couponDiscount(coupon, lines, subtotal, { now = new Date(), findProduct } = {}) {
+  const invalid = (message) => fail(message, 422);
+  if (!coupon || !coupon.active) invalid('This coupon code is not valid.');
+  const iso = now.toISOString();
+  if (coupon.startsAt && iso < coupon.startsAt) invalid('This coupon is not active yet.');
+  if (coupon.endsAt && iso > coupon.endsAt) invalid('This coupon has expired.');
+  if (coupon.usageLimit && (coupon.used ?? 0) >= coupon.usageLimit) invalid('This coupon has reached its usage limit.');
+  if (subtotal < (coupon.minOrder ?? 0)) invalid(`This coupon needs a minimum order of AED ${Number(coupon.minOrder).toFixed(2)}.`);
+
+  const eligible = lines.filter((line) => {
+    if (coupon.channel !== 'both' && coupon.channel !== line.mode) return false;
+    if (coupon.products?.length && !coupon.products.includes(line.handle)) return false;
+    if (coupon.categories?.length && !coupon.categories.includes(findProduct?.(line.handle)?.category)) return false;
+    return true;
+  });
+  const base = roundAED(eligible.reduce((sum, line) => sum + line.lineTotal, 0));
+  if (!base) invalid('This coupon does not apply to the products in your cart.');
+
+  let discount = coupon.type === 'percent' ? (base * coupon.value) / 100 : coupon.value;
+  if (coupon.maxDiscount) discount = Math.min(discount, coupon.maxDiscount);
+  return roundAED(Math.min(discount, base));
+}
 
 export function isUaePhone(value) {
   const digits = String(value ?? '').replace(/[\s\-().]/g, '');
@@ -65,7 +100,7 @@ export function newOrderId(idempotencyKey, now = new Date()) {
  * Validates an order request and prices it from the catalogue.
  * Returns the order to save, or throws InvalidRequest with a message for the customer.
  */
-export function buildOrder(body, findProduct, { idempotencyKey, now = new Date() } = {}) {
+export function buildOrder(body, findProduct, { idempotencyKey, now = new Date(), delivery = DEFAULT_DELIVERY, coupon = null } = {}) {
   if (!body || typeof body !== 'object') fail('Missing order details.');
   const { items, customer = {}, shippingAddress = {}, paymentMethod, notes, expectedTotal } = body;
 
@@ -77,18 +112,22 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
     const quantity = Number(item?.quantity);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) fail(`Quantities must be whole numbers from 1 to ${MAX_QUANTITY}.`);
     const product = typeof item?.handle === 'string' ? findProduct(item.handle) : null;
-    if (!product) fail('One of the products in your cart is no longer available. Please review your cart.', 409);
-    const already = lines.get(product.handle)?.quantity ?? 0;
-    if (already + quantity > MAX_QUANTITY) fail(`Quantities must be whole numbers from 1 to ${MAX_QUANTITY}.`);
-    lines.set(product.handle, {
-      handle: product.handle,
-      sku: product.sku ?? null,
-      title: product.title,
-      price: product.price,
-      quantity: already + quantity,
-      lineTotal: roundAED(product.price * (already + quantity)),
-    });
+    if (!product || (product.status && product.status !== 'active')) fail('One of the products in your cart is no longer available. Please review your cart.', 409);
+    // Older carts send no mode: a wholesale-only product is a wholesale line, everything else retail.
+    const mode = item.mode === 'wholesale' || (item.mode == null && product.channel === 'wholesale') ? 'wholesale' : 'retail';
+    if (!canSell(product, mode)) fail(`${product.title} is not sold ${mode === 'wholesale' ? 'wholesale' : 'in the retail store'}. Please review your cart.`, 409);
+    const key = `${product.handle}:${mode}`;
+    const total = (lines.get(key)?.quantity ?? 0) + quantity;
+    if (total > MAX_QUANTITY) fail(`Quantities must be whole numbers from 1 to ${MAX_QUANTITY}.`);
+    lines.set(key, { product, mode, quantity: total });
   }
+
+  const priced = [...lines.values()].map(({ product, mode, quantity }) => {
+    const moq = mode === 'wholesale' ? (product.wholesale?.moq ?? 1) : 1;
+    if (quantity < moq) fail(`${product.title} has a minimum order of ${moq} packs.`);
+    const price = unitPrice(product, mode, quantity);
+    return { handle: product.handle, sku: product.sku ?? null, title: product.title, mode, price, quantity, lineTotal: roundAED(price * quantity) };
+  });
 
   const name = text(customer.name, { min: 2, max: 100 });
   if (!name) fail('Please enter your name.');
@@ -107,10 +146,13 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
   const cleanNotes = longText(notes, { max: 1000 });
   if (cleanNotes === null) fail('Order notes can be up to 1000 characters.');
 
-  const orderItems = [...lines.values()];
+  const orderItems = priced;
   const subtotal = roundAED(orderItems.reduce((sum, line) => sum + line.lineTotal, 0));
-  const deliveryFee = deliveryFor(subtotal);
-  const totalAmount = roundAED(subtotal + deliveryFee);
+  const discount = coupon ? couponDiscount(coupon, orderItems, subtotal, { now, findProduct }) : 0;
+  // Delivery is judged on the goods total before any coupon.
+  const deliveryFee = deliveryFor(subtotal, delivery);
+  const totalAmount = roundAED(subtotal - discount + deliveryFee);
+  const channel = orderItems.every((line) => line.mode === 'wholesale') ? 'wholesale' : orderItems.some((line) => line.mode === 'wholesale') ? 'mixed' : 'retail';
 
   // The customer saw a total before submitting; if the catalogue changed since, ask them to check.
   if (expectedTotal != null && Math.abs(Number(expectedTotal) - totalAmount) > 0.009) {
@@ -124,8 +166,11 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
     shippingAddress: { emirate: shippingAddress.emirate, city: city || shippingAddress.emirate, address, buildingVilla: building },
     paymentMethod: method,
     paymentStatus: 'pending',
-    orderStatus: 'received',
+    orderStatus: 'pending',
+    channel,
     subtotal,
+    discount,
+    coupon: coupon ? coupon.code : null,
     deliveryFee,
     vatIncluded: roundAED(totalAmount - totalAmount / 1.05),
     totalAmount,

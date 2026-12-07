@@ -3,10 +3,15 @@ import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { admin, db, isFirebaseConnected, projectId } from './firebaseConfig.js';
-import { InvalidRequest, buildEnquiry, buildOrder } from './lib/orders.js';
-import { ProfileError, buildBusinessProfile, isBusinessProfile, isWholesale } from './lib/wholesale.js';
-import { decodeEntities } from './lib/text.js';
+import { admin, db, hasCredentials, isFirebaseConnected, projectId, storageBucket } from './firebaseConfig.js';
+import { InvalidRequest, buildEnquiry, buildOrder, couponDiscount, newOrderId } from './lib/orders.js';
+import { ProfileError, buildBusinessProfile, isBusinessProfile } from './lib/wholesale.js';
+import { createAdminAuth } from './lib/adminAuth.js';
+import { createCatalog } from './lib/catalog.js';
+import { publicProduct, unitPrice } from './lib/product.js';
+import { Conflict, DATA_DIR, createStore } from './lib/store.js';
+import { createUploader } from './lib/uploads.js';
+import { adminRouter } from './routes/admin.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -25,32 +30,32 @@ app.use(
   cors({
     origin: (origin, done) => done(null, !origin || allowedOrigins.includes(origin)),
     allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   }),
 );
-app.use(express.json({ limit: '50kb' }));
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  next();
+});
+app.use(express.json({ limit: '1mb' }));
 
-// Load data files
+// The bundled catalogue: the website's source until the catalogue is imported into the database.
 const readJson = (file) => {
   const full = path.join(__dirname, 'data', file);
   return fs.existsSync(full) ? JSON.parse(fs.readFileSync(full, 'utf8')) : [];
 };
+const bundled = { products: readJson('products.json'), categories: readJson('categories.json') };
 
-let products = [];
-let categories = [];
+// Firestore with credentials, or local JSON files in development (backend/.data).
+let store = null;
 try {
-  products = readJson('products.json').map((product) => ({ ...product, title: decodeEntities(product.title), description: decodeEntities(product.description) }));
-  categories = readJson('categories.json').map((category) => ({ ...category, name: decodeEntities(category.name) }));
-} catch (e) {
-  console.error('[Backend] Error reading local data files:', e);
+  store = createStore({ db, hasCredentials, isProduction });
+  console.log(`[Store] Using ${store.name === 'file' ? `local files in ${DATA_DIR} (development)` : 'Firestore'}`);
+} catch (err) {
+  console.error(`[Store] ${err.message}`);
 }
-const productIndex = new Map(products.map((product) => [product.handle, product]));
-const findProduct = (handle) => productIndex.get(handle);
-
-// Development only: without Firestore, orders and enquiries are kept in memory
-// so the site can be tried locally. Production never pretends to save.
-const memoryOrders = new Map();
-const memoryInquiries = [];
-const memoryProfiles = new Map();
+const catalog = store ? createCatalog(store, bundled) : null;
+const needStore = (req, res, next) => (store ? next() : res.status(503).json({ error: 'The database is not configured on the server.' }));
 
 /** The Firebase user behind a request's "Authorization: Bearer <ID token>", or null. */
 async function signedInUser(req) {
@@ -61,46 +66,6 @@ async function signedInUser(req) {
   } catch {
     return null;
   }
-}
-
-// Development without credentials: after Firestore fails once, use memory straight away
-// instead of waiting several seconds for every call to time out.
-let firestoreUnavailable = false;
-const devTimeout = (promise) =>
-  isProduction ? promise : Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('Firestore timed out')), 3000))]);
-const useFirestore = () => Boolean(db) && !firestoreUnavailable;
-const markFirestoreDown = (err) => {
-  if (isProduction) throw err;
-  if (!firestoreUnavailable) console.warn(`[Firestore] Unavailable (${err.message}); using memory for this session.`);
-  firestoreUnavailable = true;
-};
-
-// Business profiles live in Firestore (customers/{uid}); development falls back to memory.
-async function readProfile(uid) {
-  if (useFirestore()) {
-    try {
-      const doc = await devTimeout(db.collection('customers').doc(uid).get());
-      if (doc.exists) return doc.data();
-    } catch (err) {
-      markFirestoreDown(err);
-    }
-  }
-  return memoryProfiles.get(uid) ?? null;
-}
-
-async function saveProfile(profile) {
-  if (useFirestore()) {
-    try {
-      await devTimeout(db.collection('customers').doc(profile.uid).set(profile, { merge: true }));
-      return;
-    } catch (err) {
-      markFirestoreDown(err);
-    }
-  } else if (isProduction) {
-    throw new Error('No database configured');
-  }
-  memoryProfiles.set(profile.uid, profile);
-  console.warn(`[Memory] Business profile kept in memory only (development): ${profile.uid}`);
 }
 
 /** A small fixed-window rate limit per client IP. */
@@ -127,34 +92,42 @@ const sendError = (res, err, fallback) => {
   return res.status(500).json({ error: fallback });
 };
 
-// API Routes
-app.get('/api/health', (req, res) => {
+// ---- Public API --------------------------------------------------------------------
+
+app.get('/api/health', async (req, res) => {
   res.json({
     status: 'ok',
     firebaseProjectId: projectId,
     isFirebaseConnected,
-    storage: db ? 'firestore' : isProduction ? 'none' : 'memory',
-    totalProducts: products.length,
-    totalCategories: categories.length,
+    storage: store?.name ?? 'none',
+    catalogueInDatabase: catalog ? (await catalog.load().catch(() => null))?.inDatabase ?? null : null,
     timestamp: new Date().toISOString(),
   });
 });
 
-app.get('/api/categories', (req, res) => {
-  res.json(categories);
+// Everything the website shows that the admin dashboard can change, in one cached response.
+app.get('/api/storefront', needStore, async (req, res) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json(await catalog.storefront());
+  } catch (err) {
+    sendError(res, err, 'Could not load the store.');
+  }
 });
 
-// Products with filtering, search, sorting & pagination
-app.get('/api/products', (req, res) => {
+app.get('/api/categories', needStore, async (req, res) => {
+  res.json((await catalog.storefront()).categories);
+});
+
+// Products with filtering, search, sorting & pagination (active products only).
+app.get('/api/products', needStore, async (req, res) => {
   const { category, q, minPrice, maxPrice, sort, page = 1, limit = 24 } = req.query;
-  let filtered = [...products];
+  let filtered = (await catalog.storefront()).products;
 
   if (category && category !== 'all') filtered = filtered.filter((p) => p.category === category);
   if (typeof q === 'string' && q.trim()) {
     const term = q.toLowerCase().trim();
-    filtered = filtered.filter(
-      (p) => p.title.toLowerCase().includes(term) || p.description?.toLowerCase().includes(term) || p.category.toLowerCase().includes(term) || p.handle.toLowerCase().includes(term),
-    );
+    filtered = filtered.filter((p) => p.title.toLowerCase().includes(term) || p.description?.toLowerCase().includes(term) || p.category.toLowerCase().includes(term) || p.handle.toLowerCase().includes(term));
   }
   const min = parseFloat(minPrice);
   const max = parseFloat(maxPrice);
@@ -167,110 +140,138 @@ app.get('/api/products', (req, res) => {
     'title-asc': (a, b) => a.title.localeCompare(b.title),
     'title-desc': (a, b) => b.title.localeCompare(a.title),
   };
-  if (sorters[sort]) filtered.sort(sorters[sort]);
+  if (sorters[sort]) filtered = [...filtered].sort(sorters[sort]);
 
   const total = filtered.length;
   const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 24));
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
-  res.json({
-    products: filtered.slice((pageNum - 1) * limitNum, pageNum * limitNum),
-    total,
-    page: pageNum,
-    limit: limitNum,
-    totalPages: Math.ceil(total / limitNum),
-  });
+  res.json({ products: filtered.slice((pageNum - 1) * limitNum, pageNum * limitNum), total, page: pageNum, limit: limitNum, totalPages: Math.ceil(total / limitNum) });
 });
 
-app.get('/api/products/:handle', (req, res) => {
-  const product = findProduct(req.params.handle);
-  if (!product) return res.status(404).json({ error: 'Product not found' });
-  const related = products.filter((p) => p.category === product.category && p.handle !== product.handle).slice(0, 4);
-  res.json({ product, related });
+app.get('/api/products/:handle', needStore, async (req, res) => {
+  const product = await catalog.find(req.params.handle);
+  if (!product || product.status !== 'active') return res.status(404).json({ error: 'Product not found' });
+  const { products } = await catalog.storefront();
+  res.json({ product: publicProduct(product), related: products.filter((p) => p.category === product.category && p.handle !== product.handle).slice(0, 4) });
 });
 
-// Create Order: prices, delivery and totals are calculated here from the catalogue.
-app.post('/api/orders', rateLimit({ windowMs: 10 * 60 * 1000, max: 10 }), async (req, res) => {
-  const idempotencyKey = req.get('Idempotency-Key')?.slice(0, 100);
-  let order;
+/** Order lines priced from the catalogue, for coupon checks before checkout. */
+async function pricedLines(items) {
+  const lines = [];
+  for (const item of Array.isArray(items) ? items.slice(0, 100) : []) {
+    const product = await catalog.find(item?.handle);
+    const quantity = Number(item?.quantity);
+    if (!product || !Number.isInteger(quantity) || quantity < 1) continue;
+    const mode = item.mode === 'wholesale' ? 'wholesale' : 'retail';
+    const price = unitPrice(product, mode, quantity);
+    lines.push({ handle: product.handle, mode, quantity, lineTotal: Math.round(price * quantity * 100) / 100 });
+  }
+  return lines;
+}
+
+// Checks a coupon for the cart: the discount shown before checkout. Orders re-check it.
+app.post('/api/coupons/validate', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 30 }), async (req, res) => {
+  const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase().slice(0, 30) : '';
+  if (!code) return res.status(400).json({ error: 'Enter a coupon code.' });
   try {
-    order = buildOrder(req.body, findProduct, { idempotencyKey });
+    const coupon = await store.get('coupons', code);
+    const lines = await pricedLines(req.body.items);
+    const subtotal = Math.round(lines.reduce((sum, line) => sum + line.lineTotal, 0) * 100) / 100;
+    const { index } = await catalog.load();
+    const discount = couponDiscount(coupon, lines, subtotal, { findProduct: (handle) => index.get(handle) });
+    res.json({ code, discount, title: coupon.title || '' });
+  } catch (err) {
+    sendError(res, err, 'Could not check the coupon.');
+  }
+});
+
+// Create Order: prices, delivery, coupons and stock are all decided here, never by the browser.
+app.post('/api/orders', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 10 }), async (req, res) => {
+  const idempotencyKey = req.get('Idempotency-Key')?.slice(0, 100);
+  let data;
+  let order;
+  // A repeated submit of the same checkout returns the order already saved, before anything
+  // (like a coupon that this very order used up) is checked again.
+  if (idempotencyKey) {
+    const existing = await store.get('orders', newOrderId(idempotencyKey)).catch(() => null);
+    if (existing) return res.status(200).json({ success: true, message: 'Order already received', order: existing });
+  }
+  try {
+    data = await catalog.load();
+    const code = typeof req.body?.couponCode === 'string' ? req.body.couponCode.trim().toUpperCase().slice(0, 30) : '';
+    const coupon = code ? ((await store.get('coupons', code)) ?? { code, active: false }) : null;
+    order = buildOrder(req.body, (handle) => data.index.get(handle), { idempotencyKey, delivery: data.settings.delivery, coupon });
   } catch (err) {
     return sendError(res, err, 'We could not check your order.');
   }
 
-  // Wholesale packs need a signed-in business account with a shop address.
+  // Wholesale lines need a signed-in business account with a shop address.
   const user = await signedInUser(req);
-  const wholesaleLines = order.items.filter((line) => isWholesale(findProduct(line.handle)));
-  if (wholesaleLines.length) {
+  if (order.items.some((line) => line.mode === 'wholesale')) {
     if (!user) return res.status(401).json({ error: 'Please sign in with your business account to buy wholesale products.' });
-    const profile = await readProfile(user.uid);
+    const profile = await store.get('customers', user.uid);
     if (!isBusinessProfile(profile)) return res.status(403).json({ error: 'Please add your shop name and address to your account to buy wholesale products.' });
     order.business = { name: profile.businessName, emirate: profile.emirate, area: profile.area, address: profile.address };
   }
   if (user) order.customerUid = user.uid;
-
-  const keepInMemory = () => {
-    if (memoryOrders.has(order.orderId)) return memoryOrders.get(order.orderId);
-    memoryOrders.set(order.orderId, order);
-    console.warn(`[Memory] Order kept in memory only (development): ${order.orderId}`);
-    return null;
-  };
+  order.statusHistory = [{ status: 'pending', at: order.createdAt, by: 'customer' }];
 
   try {
-    if (useFirestore()) {
-      const ref = db.collection('orders').doc(order.orderId);
-      try {
-        // create() fails if the number exists, so an order is never overwritten.
-        await devTimeout(ref.create(order));
-        console.log(`[Firestore] Order saved: ${order.orderId}`);
-      } catch (err) {
-        // gRPC 6 = ALREADY_EXISTS: the same checkout was submitted again.
-        if (err.code === 6 && idempotencyKey) {
-          const existing = (await ref.get()).data();
-          return res.status(200).json({ success: true, message: 'Order already received', order: existing });
-        }
-        markFirestoreDown(err);
-        const existing = keepInMemory();
-        if (existing) return res.status(200).json({ success: true, message: 'Order already received', order: existing });
-      }
-    } else if (!isProduction) {
-      const existing = keepInMemory();
-      if (existing) return res.status(200).json({ success: true, message: 'Order already received', order: existing });
-    } else {
-      throw new Error('No database configured');
-    }
+    // One transaction: the order, its stock and its coupon use are saved together or not at all,
+    // and stock can never go below zero, so two customers can't buy the last pack twice.
+    const result = await store.transaction(async (tx) => {
+      const existing = await tx.get('orders', order.orderId);
+      if (existing) return { existing };
+      const needed = new Map();
+      order.items.forEach((line) => needed.set(line.handle, (needed.get(line.handle) ?? 0) + line.quantity));
+      const handles = [...needed.keys()];
+      const docs = await Promise.all(handles.map((handle) => tx.get('products', handle)));
+      const couponDoc = order.coupon ? await tx.get('coupons', order.coupon) : null;
+      if (couponDoc?.usageLimit && (couponDoc.used ?? 0) >= couponDoc.usageLimit) throw new InvalidRequest('This coupon has reached its usage limit.', 422);
+
+      handles.forEach((handle, i) => {
+        const doc = docs[i];
+        if (!doc || doc.stock == null) return; // stock not tracked for this product
+        const want = needed.get(handle);
+        if (doc.stock < want) throw new InvalidRequest(doc.stock > 0 ? `Only ${doc.stock} left of ${doc.title}. Please lower the quantity.` : `${doc.title} is out of stock. Please remove it from your cart.`, 409);
+      });
+      handles.forEach((handle, i) => {
+        const doc = docs[i];
+        if (!doc || doc.stock == null) return;
+        const after = doc.stock - needed.get(handle);
+        tx.update('products', handle, { stock: after, in_stock: after > 0 });
+        tx.create('inventoryMovements', `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, { handle, sku: doc.sku ?? '', change: -needed.get(handle), before: doc.stock, after, reason: 'Order placed', ref: order.orderId, at: order.createdAt, by: 'checkout' });
+        order.items.filter((line) => line.handle === handle).forEach((line) => (line.stockTracked = true));
+      });
+      if (couponDoc) tx.update('coupons', order.coupon, { used: (couponDoc.used ?? 0) + 1 });
+      tx.create('orders', order.orderId, order);
+      return { created: true };
+    });
+    catalog.invalidate();
+    if (result.existing) return res.status(200).json({ success: true, message: 'Order already received', order: result.existing });
+    console.log(`[Store] Order saved: ${order.orderId}`);
     return res.status(201).json({ success: true, message: 'Order placed successfully', order });
   } catch (err) {
+    if (err instanceof InvalidRequest) return res.status(err.status).json({ error: err.message });
+    if (err instanceof Conflict) {
+      const existing = await store.get('orders', order.orderId);
+      if (existing) return res.status(200).json({ success: true, message: 'Order already received', order: existing });
+    }
     console.error('Order save failed:', err.message);
     return res.status(503).json({ error: 'We could not save your order right now. You have not been charged. Please try again or order on WhatsApp.' });
   }
 });
 
-// Enquiries (Contact, Wholesale, Customization)
-app.post('/api/inquiries', rateLimit({ windowMs: 10 * 60 * 1000, max: 5 }), async (req, res) => {
+// Enquiries (Contact, Wholesale, Customization, Newsletter)
+app.post('/api/inquiries', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 5 }), async (req, res) => {
   let inquiry;
   try {
     inquiry = buildEnquiry(req.body);
   } catch (err) {
     return sendError(res, err, 'We could not check your message.');
   }
-
   try {
-    let saved = false;
-    if (useFirestore()) {
-      try {
-        await devTimeout(db.collection('inquiries').doc(inquiry.id).create(inquiry));
-        console.log(`[Firestore] Inquiry saved: ${inquiry.id}`);
-        saved = true;
-      } catch (err) {
-        markFirestoreDown(err);
-      }
-    }
-    if (!saved) {
-      if (isProduction) throw new Error('No database configured');
-      memoryInquiries.push(inquiry);
-      console.warn(`[Memory] Enquiry kept in memory only (development): ${inquiry.id}`);
-    }
+    await store.create('inquiries', inquiry.id, { ...inquiry, status: 'new', notes: [] });
     return res.status(201).json({ success: true, message: 'Inquiry submitted successfully! Our team will contact you shortly.', inquiryId: inquiry.id });
   } catch (err) {
     console.error('Enquiry save failed:', err.message);
@@ -279,11 +280,11 @@ app.post('/api/inquiries', rateLimit({ windowMs: 10 * 60 * 1000, max: 5 }), asyn
 });
 
 // Customer account: the business details needed for wholesale buying.
-app.get('/api/account', async (req, res) => {
+app.get('/api/account', needStore, async (req, res) => {
   const user = await signedInUser(req);
   if (!user) return res.status(401).json({ error: 'Sign-in required' });
   try {
-    const profile = await readProfile(user.uid);
+    const profile = await store.get('customers', user.uid);
     res.json({ profile, wholesale: isBusinessProfile(profile) });
   } catch (err) {
     console.error('Profile read failed:', err.message);
@@ -291,7 +292,7 @@ app.get('/api/account', async (req, res) => {
   }
 });
 
-app.put('/api/account', rateLimit({ windowMs: 10 * 60 * 1000, max: 20 }), async (req, res) => {
+app.put('/api/account', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 20 }), async (req, res) => {
   const user = await signedInUser(req);
   if (!user) return res.status(401).json({ error: 'Sign-in required' });
   let profile;
@@ -302,7 +303,8 @@ app.put('/api/account', rateLimit({ windowMs: 10 * 60 * 1000, max: 20 }), async 
     throw err;
   }
   try {
-    await saveProfile(profile);
+    const existing = await store.get('customers', user.uid);
+    await store.update('customers', user.uid, { ...profile, createdAt: existing?.createdAt ?? profile.updatedAt });
     res.json({ profile, wholesale: isBusinessProfile(profile) });
   } catch (err) {
     console.error('Profile save failed:', err.message);
@@ -310,72 +312,21 @@ app.put('/api/account', rateLimit({ windowMs: 10 * 60 * 1000, max: 20 }), async 
   }
 });
 
-// Admin: only Firebase users with a verified email listed in ADMIN_EMAILS
+// ---- Admin API ----------------------------------------------------------------------
+
+// Verified emails in ADMIN_EMAILS act as super admins until roles are assigned with scripts/set-role.js.
 const adminEmails = (process.env.ADMIN_EMAILS || '')
   .split(',')
   .map((email) => email.trim().toLowerCase())
   .filter(Boolean);
 
-async function requireAdmin(req, res, next) {
-  const token = (req.headers.authorization || '').replace(/^Bearer /, '');
-  if (!token) return res.status(401).json({ error: 'Sign-in required' });
-
-  try {
-    const user = await admin.auth().verifyIdToken(token);
-    if (!user.email_verified || !adminEmails.includes((user.email || '').toLowerCase())) {
-      return res.status(403).json({ error: 'Admin access required' });
-    }
-    next();
-  } catch {
-    res.status(401).json({ error: 'Invalid sign-in' });
-  }
+if (store) {
+  const auth = createAdminAuth({ admin, adminEmails });
+  const saveImage = createUploader({ admin, driver: store.name, storageBucket });
+  app.use('/api/admin', adminRouter({ store, catalog, auth, bundled, saveImage, firebaseAdmin: admin }));
+  // Development: images uploaded to the local file store.
+  if (store.name === 'file') app.use('/uploads', express.static(path.join(DATA_DIR, 'uploads'), { maxAge: '1h', fallthrough: false }));
 }
-
-async function readRecent(collection, memory) {
-  let stored = [];
-  if (db) {
-    try {
-      const query = db.collection(collection).orderBy('createdAt', 'desc').limit(200).get();
-      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timed out')), 5000));
-      stored = (await Promise.race([query, timeout])).docs.map((doc) => doc.data());
-    } catch (err) {
-      console.warn(`[Firestore] Could not read ${collection}: ${err.message}`);
-    }
-  }
-  return [...memory, ...stored].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 200);
-}
-
-app.get('/api/admin/orders', requireAdmin, async (req, res) => {
-  res.json(await readRecent('orders', [...memoryOrders.values()]));
-});
-
-app.get('/api/admin/inquiries', requireAdmin, async (req, res) => {
-  res.json(await readRecent('inquiries', memoryInquiries));
-});
-
-// Copies the catalogue into Firestore. Admin only; `npm run seed` does the same from a terminal.
-app.post('/api/seed', requireAdmin, async (req, res) => {
-  if (!db) return res.status(400).json({ error: 'Firebase Firestore is not connected.' });
-
-  try {
-    let count = 0;
-    for (let i = 0; i < products.length; i += 100) {
-      const batch = db.batch();
-      products.slice(i, i + 100).forEach((p) => {
-        batch.set(db.collection('products').doc(p.handle), p, { merge: true });
-        count++;
-      });
-      await batch.commit();
-    }
-    const catBatch = db.batch();
-    categories.forEach((c) => catBatch.set(db.collection('categories').doc(c.handle), c, { merge: true }));
-    await catBatch.commit();
-    res.json({ success: true, message: `Seeded ${count} products and ${categories.length} categories.` });
-  } catch (err) {
-    console.error('Seed error:', err);
-    res.status(500).json({ error: 'Seeding failed' });
-  }
-});
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
@@ -388,6 +339,6 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`[Ideal Pack Backend] Server running on http://localhost:${PORT}`);
-  console.log(`[Ideal Pack Backend] Loaded ${products.length} products & ${categories.length} categories`);
+  console.log(`[Ideal Pack Backend] Bundled catalogue: ${bundled.products.length} products & ${bundled.categories.length} categories`);
   console.log(`[Ideal Pack Backend] Firebase target project: ${projectId}`);
 });

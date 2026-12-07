@@ -1,3 +1,5 @@
+import { runtime } from './runtime';
+
 // The two homepage hero slides. Headings and buttons are real HTML; the photos are
 // generated banner images (no text inside them) in frontend/public/hero/:
 //   <name>-1920.webp  1920 × 800  desktop
@@ -45,3 +47,36 @@ export const heroImage = (name) => ({
   medium: `/hero/${name}-1280.webp`,
   large: `/hero/${name}-1920.webp`,
 });
+
+/**
+ * The homepage slides: the admin dashboard's active homepage banners (at most two) when
+ * there are any, otherwise the built-in slides above. Wholesale banners are never included.
+ */
+export function homeSlides() {
+  const banners = runtime()?.banners?.home ?? [];
+  if (!banners.length) return heroSlides;
+  return banners.map(bannerSlide);
+}
+
+/** The wholesale page banner from the dashboard, or null for the built-in one. */
+export const wholesaleBanner = () => {
+  const banner = runtime()?.banners?.wholesale?.[0];
+  return banner ? bannerSlide(banner) : null;
+};
+
+function bannerSlide(banner) {
+  return {
+    id: banner.id,
+    theme: banner.theme === 'light' ? 'light' : 'dark',
+    eyebrow: banner.eyebrow ?? '',
+    title: banner.heading,
+    text: banner.subheading ?? '',
+    primary: banner.buttonText && banner.buttonLink ? { label: banner.buttonText, to: banner.buttonLink } : null,
+    image: {
+      urls: { mobile: banner.mobileImage || banner.desktopImage, medium: banner.desktopImage, large: banner.desktopImage },
+      alt: '',
+      position: '70% 50%',
+      mobilePosition: '50% 50%',
+    },
+  };
+}

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Banknote, Building2, CheckCircle2, Lock, MessageCircle, Store } from 'lucide-react';
+import CouponField from '../components/catalog/CouponField';
 import OrderSummary from '../components/catalog/OrderSummary';
 import Button from '../components/ui/Button';
 import Field from '../components/ui/Field';
@@ -10,7 +11,7 @@ import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import { useAuth } from '../context/auth';
 import { useCart } from '../context/cart';
 import { whatsappLink } from '../data/site';
-import { api } from '../lib/api';
+import { api, isApiConfigured } from '../lib/api';
 import { formatAED, imageUrl } from '../lib/catalog';
 import { rules, validate } from '../lib/validation';
 
@@ -105,6 +106,9 @@ export default function Checkout() {
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState(null);
   const [order, setOrder] = useState(null);
+  // A coupon the server accepted for this cart: { code, discount }. Re-checked when the order is placed.
+  const [coupon, setCoupon] = useState(null);
+  const payable = Math.round((total - (coupon?.discount ?? 0)) * 100) / 100;
   const sending = useRef(false);
   // One id per checkout, so a retried or repeated submit can't create a second order.
   const requestId = useRef(null);
@@ -147,11 +151,12 @@ export default function Checkout() {
         headers: { 'Idempotency-Key': requestId.current },
         body: {
           // The server looks up prices itself; it only needs what and how many.
-          items: cart.map(({ handle, quantity }) => ({ handle, quantity })),
+          items: cart.map(({ handle, quantity, mode }) => ({ handle, quantity, mode })),
+          couponCode: coupon?.code,
           customer: { name: `${form.firstName} ${form.lastName}`.trim(), email: form.email.trim(), phone: form.phone.trim() },
           shippingAddress: { emirate: form.emirate, city: form.city.trim() || form.emirate, address: form.address.trim(), buildingVilla: form.building.trim() },
           paymentMethod: form.paymentMethod,
-          expectedTotal: total,
+          expectedTotal: payable,
           notes: form.notes.trim(),
         },
       });
@@ -264,16 +269,17 @@ export default function Checkout() {
         </div>
 
         <div className="lg:sticky lg:top-36">
-          <OrderSummary>
+          <OrderSummary discount={coupon?.discount ?? 0}>
             <ul className="mt-5 max-h-64 space-y-3 overflow-y-auto border-t border-line pt-4">
               {cart.map((item) => (
-                <li key={item.handle} className="flex items-center gap-3">
+                <li key={item.key} className="flex items-center gap-3">
                   <img src={imageUrl(item.image, 96)} alt="" width="44" height="44" className="size-11 shrink-0 rounded border border-line object-contain p-0.5" />
                   <span className="line-clamp-1 flex-1 text-[13px] text-navy">{item.quantity} × {item.title}</span>
                   <span className="shrink-0 font-mono text-[12.5px] text-navy">{formatAED(item.price * item.quantity)}</span>
                 </li>
               ))}
             </ul>
+            {isApiConfigured && <CouponField key={cart.map((item) => `${item.key}${item.quantity}`).join()} cart={cart} applied={coupon} onApply={setCoupon} />}
             {failure && (
               <div role="alert" className="mt-4 rounded-md border border-red/40 p-3 text-[13.5px] text-ink">
                 <p className="font-semibold text-red">
@@ -295,7 +301,7 @@ export default function Checkout() {
               </div>
             )}
             <Button type="submit" variant="red" size="lg" className="mt-5 w-full" disabled={submitting || blocked}>
-              {submitting ? 'Placing order…' : `Place order · ${formatAED(total)}`}
+              {submitting ? 'Placing order…' : `Place order · ${formatAED(payable)}`}
             </Button>
             <p className="mt-3 text-center text-[12.5px] leading-relaxed text-ink/70">
               By placing your order you agree to our <Link to="/terms" className="font-semibold text-blue underline-offset-2 hover:underline">Terms</Link> and{' '}

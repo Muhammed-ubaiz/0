@@ -22,7 +22,10 @@ test('delivery is AED 15 below AED 200 and free from AED 200', () => {
 
 test('totals add delivery and avoid floating-point noise', () => {
   const totals = totalsFor([{ price: 0.1, quantity: 3 }, { price: 8, quantity: 2 }]);
-  assert.deepEqual(totals, { subtotal: 16.3, delivery: 15, total: 31.3, items: 5, toFreeDelivery: 183.7 });
+  assert.deepEqual(totals, { subtotal: 16.3, discount: 0, delivery: 15, total: 31.3, items: 5, toFreeDelivery: 183.7 });
+  // A coupon discount comes off the goods before delivery is added, and never below zero.
+  assert.equal(totalsFor([{ price: 50, quantity: 2 }], 10).total, 105);
+  assert.equal(totalsFor([{ price: 5, quantity: 1 }], 50).discount, 5);
 });
 
 test('quantities are whole numbers from 1 to the maximum', () => {
@@ -51,6 +54,14 @@ test('a saved cart is rebuilt from the catalogue, so edited prices are ignored',
   assert.equal(cart[0].quantity, 7);
   assert.ok(totalsFor(cart).total > 0);
   assert.deepEqual(cleanCart('{not an array', lookup), []);
+});
+
+test('retail and wholesale lines are kept apart and priced by their own rules', () => {
+  const both = { handle: 'tray', title: 'Foil Tray', price: 12, channel: 'both', wholesale: { price: 9, tiers: [{ minQty: 10, price: 8 }] } };
+  const onlyWholesale = { handle: 'carton', title: 'Cup Carton', price: 90, channel: 'wholesale' };
+  const find = (handle) => ({ tray: both, carton: onlyWholesale })[handle];
+  const cart = cleanCart([{ handle: 'tray', quantity: 1 }, { handle: 'tray', quantity: 10, mode: 'wholesale' }, { handle: 'carton', quantity: 1, mode: 'retail' }], find);
+  assert.deepEqual(cart.map((line) => [line.key, line.price]), [['tray:retail', 12], ['tray:wholesale', 8]]);
 });
 
 test('the wishlist keeps known products once', () => {

@@ -1,11 +1,13 @@
 rules_version = '2';
 
-// The website reads its catalogue from the build, and orders and enquiries are
-// written by the backend with the Admin SDK, which bypasses these rules.
-// Browsers therefore need no direct access to customer data at all.
+// Every write, and every read of private data, goes through the backend API
+// (Firebase Admin SDK, which bypasses these rules after checking the staff role).
+// Browsers therefore get no direct access to customer, order or admin data at all,
+// and an admin's role (a custom claim) never has to be trusted from the client.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Public catalogue data (read-only).
+    // Public catalogue data (read-only). The website loads it through /api/storefront;
+    // direct reads are allowed because nothing here is private.
     match /products/{productId} {
       allow read: if true;
       allow write: if false;
@@ -16,14 +18,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Orders and enquiries contain personal data: backend only.
-    match /orders/{orderId} {
-      allow read, write: if false;
-    }
-
-    match /inquiries/{inquiryId} {
-      allow read, write: if false;
-    }
+    // Orders, enquiries, customers, coupons, banners, settings, inventory movements
+    // and audit logs: backend only. Listed explicitly so the intent is clear.
+    match /orders/{id} { allow read, write: if false; }
+    match /inquiries/{id} { allow read, write: if false; }
+    match /customers/{id} { allow read, write: if false; }
+    match /coupons/{id} { allow read, write: if false; }
+    match /banners/{id} { allow read, write: if false; }
+    match /settings/{id} { allow read, write: if false; }
+    match /inventoryMovements/{id} { allow read, write: if false; }
+    match /auditLogs/{id} { allow read, write: if false; }
 
     // Anything not listed above is closed.
     match /{document=**} {

@@ -1,8 +1,10 @@
 import { useCart } from '../../context/cart';
 import { formatAED } from '../../lib/catalog';
 
-export default function OrderSummary({ children }) {
-  const { subtotal, shipping, total } = useCart();
+/** discount: a coupon discount the server has confirmed (checkout only). */
+export default function OrderSummary({ children, discount = 0 }) {
+  const { subtotal, shipping, total: cartTotal } = useCart();
+  const total = Math.round((cartTotal - discount) * 100) / 100;
   const row = 'flex justify-between text-[14.5px]';
   const vat = total - total / 1.05;
 
@@ -14,6 +16,12 @@ export default function OrderSummary({ children }) {
           <span className="text-ink/75">Subtotal</span>
           <span className="font-mono text-[14px] text-navy">{formatAED(subtotal)}</span>
         </div>
+        {discount > 0 && (
+          <div className={row}>
+            <span className="text-success">Coupon discount</span>
+            <span className="font-mono text-[14px] text-success">−{formatAED(discount)}</span>
+          </div>
+        )}
         <div className={row}>
           <span className="text-ink/75">UAE delivery</span>
           <span className="font-mono text-[14px] text-navy">{shipping ? formatAED(shipping) : 'Free'}</span>

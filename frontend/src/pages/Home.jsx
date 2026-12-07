@@ -4,7 +4,8 @@ import ProductShelf from '../components/home/ProductShelf';
 import PromoBanners from '../components/home/PromoBanners';
 import WhyChoose from '../components/home/WhyChoose';
 import Seo from '../components/ui/Seo';
-import { bestSellers, categoryName, featuredProducts, hasBestSellerData, inCategory, newArrivals, retailProducts } from '../lib/catalog';
+import { runtime } from '../data/runtime';
+import { bestSellers, categoryName, featuredProducts, getProduct, hasBestSellerData, inCategory, newArrivals, retailProducts } from '../lib/catalog';
 import { collections } from '../lib/collections';
 import { organizationLd } from '../lib/seo';
 
@@ -39,13 +40,43 @@ const trending = [
   ...TRENDING_CATEGORIES.map((handle) => ({ key: handle, label: categoryName(handle), items: take(inCategory(handle), 10), linkTo: `/category/${handle}` })),
 ];
 const offers = collections.offers;
+
+// Homepage settings from the admin dashboard: order, visibility, titles and hand-picked
+// products. Picks are kept only if they are retail products, so wholesale items never show here.
+const config = new Map((runtime()?.homepage?.sections ?? []).map((section) => [section.key, section]));
+const retailSet = new Set(retailProducts);
+const picked = (key, fallback) => {
+  const handles = config.get(key)?.handles ?? [];
+  const chosen = handles.map(getProduct).filter((product) => product && retailSet.has(product));
+  return chosen.length ? chosen : fallback;
+};
+const titled = (key, fallback) => config.get(key)?.title || fallback;
+
 const sections = {
-  offers: single('offers', offers.title, take(offers.items()), '/offers', { highlightPrice: true }),
-  best: single('best', 'Best sellers', take(bestSellers()), '/shop'),
-  fresh: single('new', 'New arrivals', take(newArrivals(40)), '/new-arrivals', { badge: 'New' }),
-  food: single('food', 'Food packaging', take(collections.food.items()), '/food-packaging'),
-  eco: single('eco', 'Eco-friendly', take(collections.eco.items()), '/category/eco-friendly-products'),
-  recommended: single('recommended', 'Recommended', take(retailProducts.filter((product) => product.images?.length > 1).slice(40)), '/shop'),
+  offers: single('offers', offers.title, take(picked('offers', offers.items())), '/offers', { highlightPrice: true }),
+  best: single('best', 'Best sellers', take(picked('best', bestSellers())), '/shop'),
+  fresh: single('new', 'New arrivals', take(picked('new', newArrivals(40))), '/new-arrivals', { badge: 'New' }),
+  food: single('food', 'Food packaging', take(picked('food', collections.food.items())), '/food-packaging'),
+  eco: single('eco', 'Eco-friendly', take(picked('eco', collections.eco.items())), '/category/eco-friendly-products'),
+  recommended: single('recommended', 'Recommended', take(picked('recommended', retailProducts.filter((product) => product.images?.length > 1).slice(40))), '/shop'),
+};
+const trendingPicks = picked('trending', null);
+if (trendingPicks) trending.unshift({ key: 'picked', label: 'Top picks', items: take(trendingPicks), linkTo: '/shop' });
+
+const DEFAULT_ORDER = ['categories', 'trending', 'offers', 'best', 'promo', 'new', 'food', 'eco', 'recommended', 'why'];
+const order = config.size ? [...config.values()].sort((a, b) => a.order - b.order).filter((section) => section.visible !== false).map((section) => section.key) : DEFAULT_ORDER;
+
+const RENDER = {
+  categories: () => <CategoryRail key="categories" title={titled('categories', 'Shop by Category')} featured={config.get('categories')?.handles ?? []} />,
+  trending: () => <ProductShelf key="trending" id="home-trending" eyebrow="Popular right now" title={titled('trending', 'Trending Products')} tabs={trending} tinted />,
+  offers: () => <ProductShelf key="offers" id="home-offers" eyebrow={offers.eyebrow} title={titled('offers', offers.title === 'Special offers' ? 'Special Offers' : 'Special Offers: Everyday Low Prices')} tabs={sections.offers} />,
+  best: () => <ProductShelf key="best" id="home-best" eyebrow={hasBestSellerData ? 'Customer favourites' : 'Everyday essentials'} title={titled('best', hasBestSellerData ? 'Best Sellers' : 'Everyday Essentials')} tabs={sections.best} tinted />,
+  promo: () => <PromoBanners key="promo" />,
+  new: () => <ProductShelf key="new" id="home-new" eyebrow="Just added" title={titled('new', 'New Arrivals')} tabs={sections.fresh} tinted />,
+  food: () => <ProductShelf key="food" id="home-food" eyebrow="Takeaway and catering" title={titled('food', 'Food Packaging Essentials')} tabs={sections.food} />,
+  eco: () => <ProductShelf key="eco" id="home-eco" eyebrow="Lower-impact range" title={titled('eco', 'Eco-Friendly Packaging')} tabs={sections.eco} tinted />,
+  recommended: () => <ProductShelf key="recommended" id="home-recommended" eyebrow="Picked for you" title={titled('recommended', 'Recommended Products')} tabs={sections.recommended} />,
+  why: () => <WhyChoose key="why" />,
 };
 
 export default function Home() {
@@ -56,16 +87,7 @@ export default function Home() {
         description={`${retailProducts.length} packaging products for homes and businesses: food containers, aluminium foil, kraft and paper packaging, cleaning and hygiene supplies. Delivered across all 7 emirates from Sharjah.`}
       />
       <HeroSlider />
-      <CategoryRail />
-      <ProductShelf id="home-trending" eyebrow="Popular right now" title="Trending Products" tabs={trending} tinted />
-      <ProductShelf id="home-offers" eyebrow={offers.eyebrow} title={offers.title === 'Special offers' ? 'Special Offers' : 'Special Offers: Everyday Low Prices'} tabs={sections.offers} />
-      <ProductShelf id="home-best" eyebrow={hasBestSellerData ? 'Customer favourites' : 'Everyday essentials'} title={hasBestSellerData ? 'Best Sellers' : 'Everyday Essentials'} tabs={sections.best} tinted />
-      <PromoBanners />
-      <ProductShelf id="home-new" eyebrow="Just added" title="New Arrivals" tabs={sections.fresh} tinted />
-      <ProductShelf id="home-food" eyebrow="Takeaway and catering" title="Food Packaging Essentials" tabs={sections.food} />
-      <ProductShelf id="home-eco" eyebrow="Lower-impact range" title="Eco-Friendly Packaging" tabs={sections.eco} tinted />
-      <ProductShelf id="home-recommended" eyebrow="Picked for you" title="Recommended Products" tabs={sections.recommended} />
-      <WhyChoose />
+      {order.map((key) => RENDER[key]?.())}
     </>
   );
 }
