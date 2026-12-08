@@ -165,6 +165,60 @@ export function ColumnChart({ data, series, format, axisFormat = axisAed, height
   );
 }
 
+/**
+ * A ring chart. `segments`: [{ key, label, value, color }]. With no data it shows an empty grey
+ * ring and `empty`. Each segment can be hovered (or focused) to see its value.
+ */
+export function DonutChart({ segments, format, centerLabel, centerValue, empty = 'No sales data available', size = 176 }) {
+  const [hover, setHover] = useState(null);
+  const total = segments.reduce((sum, item) => sum + Math.max(0, item.value), 0);
+  const stroke = 18;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const gap = total > 0 && segments.filter((item) => item.value > 0).length > 1 ? 3 : 0;
+  let offset = 0;
+  const shown = hover != null ? segments[hover] : null;
+  return (
+    <div className="flex flex-col items-center">
+      <div className="relative" style={{ width: size, height: size }}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={total ? segments.map((item) => `${item.label}: ${format(item.value)}`).join(', ') : empty} className="-rotate-90">
+          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#eef1f5" strokeWidth={stroke} />
+          {total > 0 && segments.map((item, index) => {
+            const length = (Math.max(0, item.value) / total) * circumference;
+            const dash = Math.max(0, length - gap);
+            const circle = (
+              <circle
+                key={item.key}
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke={item.color}
+                strokeWidth={hover === index ? stroke + 4 : stroke}
+                strokeDasharray={`${dash} ${circumference - dash}`}
+                strokeDashoffset={-offset}
+                strokeLinecap="butt"
+                className="cursor-default transition-[stroke-width] duration-150"
+                opacity={hover == null || hover === index ? 1 : 0.45}
+                onMouseEnter={() => setHover(index)}
+                onMouseLeave={() => setHover(null)}
+              />
+            );
+            offset += length;
+            return item.value > 0 ? circle : null;
+          })}
+        </svg>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="text-[11.5px] font-medium text-ink/50">{shown ? shown.label : centerLabel}</span>
+          <span className="mt-0.5 text-[19px] font-bold tracking-[-0.02em] text-ink tabular-nums">{shown ? format(shown.value) : centerValue}</span>
+          {shown && total > 0 && <span className="text-[11.5px] font-semibold text-ink/50">{Math.round((shown.value / total) * 100)}%</span>}
+        </div>
+      </div>
+      {!total && <p className="mt-2 text-[12.5px] text-ink/50">{empty}</p>}
+    </div>
+  );
+}
+
 /** Horizontal bars for ranked or categorical values (order statuses, top products). */
 export function BarList({ items, format = String, color = SERIES.retail, empty = 'No data yet.' }) {
   const max = Math.max(1, ...items.map((item) => item.value));
