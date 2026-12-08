@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/auth';
 import { isFirebaseConfigured } from '../firebase';
+import { isTrustedAdminSession } from './adminSignIn';
 import { claimInitialAdmin, createAdminApi, readStaff } from './firebaseAdmin';
 import { ROLES, can, permissionsFor } from './shared/roles';
 import { SessionContext } from './useSession';
@@ -16,8 +17,18 @@ function explain(error) {
 // on every sign-in and page load, so a role change applies straight away. Firestore's rules
 // check the same record on every read and write; hiding menu items here is only convenience.
 export function AdminSessionProvider({ children }) {
-  const { user, loading, isAuthConfigured } = useAuth();
+  const { user: authUser, loading, isAuthConfigured, signOut } = useAuth();
   const [staff, setStaff] = useState({ status: 'loading', data: null, error: '' });
+  // A session Firebase restored from the browser is never used here: the dashboard
+  // always starts at the login form (see adminSignIn.js).
+  const user = isTrustedAdminSession(authUser) ? authUser : null;
+  const stale = Boolean(authUser) && !user;
+
+  useEffect(() => {
+    // Clear the restored session (an older admin login saved in the browser, or a customer
+    // signed in on the store), so it can't be picked up again.
+    if (!loading && stale) signOut().catch(() => {});
+  }, [loading, stale, signOut]);
 
   useEffect(() => {
     if (loading) return undefined;

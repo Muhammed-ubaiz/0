@@ -90,11 +90,13 @@ export function AuthProvider({ children }) {
       // True when the signed-in customer has a business account with a shop address.
       canBuyWholesale: Boolean(user && account.wholesale),
       // "Remember me" keeps the session after the browser closes; otherwise it lasts for this tab session.
+      // 'memory' (the admin dashboard) keeps it only until the page is refreshed or closed.
       async signIn(email, password, remember = true) {
         const sdk = await requireSdk();
+        const persistence = remember === 'memory' ? sdk.inMemoryPersistence : remember ? sdk.browserLocalPersistence : sdk.browserSessionPersistence;
         try {
-          await sdk.setPersistence(sdk.auth, remember ? sdk.browserLocalPersistence : sdk.browserSessionPersistence);
-          await sdk.signInWithEmailAndPassword(sdk.auth, email, password);
+          await sdk.setPersistence(sdk.auth, persistence);
+          return (await sdk.signInWithEmailAndPassword(sdk.auth, email, password)).user;
         } catch (error) {
           throw friendly(error);
         }

@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../../context/auth';
 import AccountId from '../AccountId';
+import { beginAdminSignIn, endAdminSignIn } from '../adminSignIn';
 import { useSession } from '../useSession';
 
 // Every "wrong email or password" answer from Firebase gets the same message, so the form
@@ -42,12 +43,15 @@ export default function AdminLogin() {
     try {
       // An account without access (or whose check failed) is signed out first, so only the new attempt's result shows.
       if (status === 'denied' || status === 'error') await signOut();
-      await signIn(form.email.trim(), form.password, true);
+      // Kept in memory only: a refresh or a new tab asks for the password again.
+      beginAdminSignIn();
+      endAdminSignIn(await signIn(form.email.trim(), form.password, 'memory'));
     } catch (error) {
       // Network, rate-limit and setup problems keep their own message so they can be fixed.
       setMessage({ tone: 'error', text: BAD_CREDENTIALS.has(error.code) ? 'Invalid username or password' : error.message });
       setForm((current) => ({ ...current, password: '' }));
     } finally {
+      endAdminSignIn();
       setBusy(false);
     }
   };
