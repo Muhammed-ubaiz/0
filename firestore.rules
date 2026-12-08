@@ -107,11 +107,46 @@ service cloud.firestore {
 
     // ---- Private data --------------------------------------------------------------------
 
+    // Order and payment rules, the same as backend/lib/orderRules.js, so they hold even for a
+    // request that doesn't come through the dashboard.
+    function orderStatusOk() {
+      let before = resource.data.get('orderStatus', 'pending');
+      let after = request.resource.data.get('orderStatus', 'pending');
+      let next = {
+        'received': ['confirmed', 'cancelled'],
+        'pending': ['confirmed', 'cancelled'],
+        'confirmed': ['processing', 'cancelled'],
+        'processing': ['packed', 'cancelled'],
+        'packed': ['shipped', 'cancelled'],
+        'shipped': ['delivered', 'delivery_failed', 'returned'],
+        'delivery_failed': ['shipped', 'returned', 'cancelled'],
+        'delivered': ['returned']
+      };
+      return after == before || after in next.get(before, []);
+    }
+
+    // A payment is marked paid only with proof: a bank transfer needs its reference; cash on
+    // delivery needs the order delivered or a receipt number. Online payments (any other
+    // method) can't be changed by staff at all: only the payment provider confirms them.
+    function paymentOk() {
+      let before = resource.data.get('paymentStatus', 'pending');
+      let after = request.resource.data.get('paymentStatus', 'pending');
+      let next = { 'pending': ['paid', 'failed'], 'failed': ['pending', 'paid'], 'paid': ['refunded'] };
+      let method = resource.data.get('paymentMethod', '');
+      let reference = request.resource.data.get('paymentReference', '');
+      let proof = (method == 'bank_transfer' && reference != '')
+        || (method == 'cash_on_delivery' && (reference != '' || request.resource.data.get('orderStatus', 'pending') == 'delivered'));
+      return after == before
+        || (method in ['cash_on_delivery', 'bank_transfer'] && after in next.get(before, []) && (after != 'paid' || proof));
+    }
+
     // Created by the backend at checkout; staff update status, tracking and payment.
     match /orders/{id} {
       allow read: if canManageOrders();
       allow update: if canManageOrders()
-        && onlyChanges(['orderStatus', 'paymentStatus', 'paymentReference', 'tracking', 'statusHistory', 'restocked', 'updatedAt']);
+        && onlyChanges(['orderStatus', 'paymentStatus', 'paymentReference', 'tracking', 'statusHistory', 'restocked', 'updatedAt'])
+        && orderStatusOk()
+        && paymentOk();
       allow create, delete: if false;
     }
 

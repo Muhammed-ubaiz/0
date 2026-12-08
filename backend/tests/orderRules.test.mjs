@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { buildOrder } from '../lib/orders.js';
-import { paymentProblem, statusProblem } from '../lib/orderRules.js';
+import { NEXT_STATUS, PAYMENT_NEXT, paymentProblem, statusProblem } from '../lib/orderRules.js';
 import { settingsInput } from '../lib/validate.js';
 
 test('order statuses: failed deliveries can be sent again, returned or cancelled', () => {
@@ -53,6 +53,21 @@ test('settings: payment methods and the sales launch date are checked', () => {
   assert.throws(() => settingsInput({ ...base, payments: { cashOnDelivery: false, bankTransfer: false } }), /at least one payment method/);
   assert.equal(settingsInput({ ...base, salesStartDate: '2026-12-01' }).salesStartDate, '2026-12-01');
   assert.throws(() => settingsInput({ ...base, salesStartDate: '01/12/2026' }), /must be a date/);
+});
+
+test('firestore.rules enforce the same order and payment steps', () => {
+  const rules = fs.readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
+  const table = (fn) => {
+    const body = rules.slice(rules.indexOf(`function ${fn}()`));
+    const literal = body.slice(body.indexOf('let next = {') + 'let next = '.length, body.indexOf('};') + 1);
+    return JSON.parse(literal.replace(/'/g, '"'));
+  };
+  const orders = table('orderStatusOk');
+  delete orders.received; // old records' name for pending
+  const expected = Object.fromEntries(Object.entries(NEXT_STATUS).filter(([, next]) => next.length));
+  assert.deepEqual(orders, expected);
+  const payments = table('paymentOk');
+  assert.deepEqual(payments, Object.fromEntries(Object.entries(PAYMENT_NEXT).filter(([, next]) => next.length)));
 });
 
 test('the dashboard copy of the order rules matches the backend', () => {
