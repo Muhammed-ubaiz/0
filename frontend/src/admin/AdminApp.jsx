@@ -63,12 +63,14 @@ function SidebarNav({ collapsed, onNavigate }) {
   const { can } = useSession();
   const items = NAV.filter((item) => item.group || can(item.permission));
   return (
-    <nav aria-label="Admin" className="no-scrollbar flex-1 overflow-y-auto overscroll-contain px-2 py-3">
+    // Item heights follow the screen height, so the whole menu fits without scrolling
+    // (it only scrolls on very short screens).
+    <nav aria-label="Admin" className="no-scrollbar flex-1 overflow-y-auto overscroll-contain px-2 py-2">
       {items.map((item, index) =>
         item.group ? (
           // A group label only when an item of that group follows.
           items[index + 1] && !items[index + 1].group ? (
-            <p key={item.group} className={cx('px-3 pb-1 pt-4 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/40', collapsed && 'sr-only')}>{item.group}</p>
+            <p key={item.group} className={cx('px-3 pb-0.5 pt-[clamp(4px,1.4vh,14px)] text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/40', collapsed && 'sr-only')}>{item.group}</p>
           ) : null
         ) : (
           <NavLink
@@ -78,7 +80,7 @@ function SidebarNav({ collapsed, onNavigate }) {
             onClick={onNavigate}
             title={collapsed ? item.label : undefined}
             className={({ isActive }) =>
-              cx('mb-0.5 flex h-10 items-center gap-3 rounded-md px-3 text-[14px] font-medium transition-colors', isActive ? 'bg-white/12 text-white' : 'text-white/70 hover:bg-white/8 hover:text-white', collapsed && 'justify-center px-0')
+              cx('mb-px flex h-[clamp(28px,calc((100dvh-190px)/17),38px)] items-center gap-3 rounded-md px-3 text-[14px] font-medium transition-colors', isActive ? 'bg-white/12 text-white' : 'text-white/70 hover:bg-white/8 hover:text-white', collapsed && 'justify-center px-0')
             }
           >
             <item.icon size={18} className="shrink-0" aria-hidden="true" />
