@@ -63,7 +63,7 @@ function SidebarNav({ collapsed, onNavigate }) {
   const { can } = useSession();
   const items = NAV.filter((item) => item.group || can(item.permission));
   return (
-    <nav aria-label="Admin" className="flex-1 overflow-y-auto px-2 py-3">
+    <nav aria-label="Admin" className="no-scrollbar flex-1 overflow-y-auto overscroll-contain px-2 py-3">
       {items.map((item, index) =>
         item.group ? (
           // A group label only when an item of that group follows.
