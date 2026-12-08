@@ -1,25 +1,10 @@
 // Shared helpers for the admin dashboard: API calls, formatting, CSV, and the metric
 // definitions every page uses (so "revenue" means the same thing everywhere).
-import { API_BASE, ApiError, api } from '../lib/api';
+import { uploadToStorage } from './firebaseAdmin';
 
-/** Admin API call with the signed-in staff member's Firebase ID token. */
-export async function adminApi(user, path, options = {}) {
-  if (!user) throw new ApiError('Please sign in again.', { status: 401 });
-  return api(`/api/admin${path}`, { ...options, token: await user.getIdToken() });
-}
-
-/** Uploads one image file; the server checks its type and size and returns its URL. */
+/** Uploads one image to Firebase Storage and returns its URL (the Storage rules check role, type and size). */
 export async function uploadImage(user, file, folder) {
-  if (!file.type.match(/^image\/(png|jpeg|webp)$/)) throw new Error('Please choose a JPG, PNG or WebP image.');
-  if (file.size > 5 * 1024 * 1024) throw new Error('Images can be up to 5 MB.');
-  const response = await fetch(`${API_BASE}/api/admin/uploads?folder=${folder}`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': file.type },
-    body: file,
-  });
-  const data = await response.json().catch(() => null);
-  if (!response.ok || !data?.url) throw new Error(data?.error || 'The upload failed.');
-  return data.url;
+  return uploadToStorage(file, folder);
 }
 
 export const aed = (value) =>

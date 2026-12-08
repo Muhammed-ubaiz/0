@@ -1,33 +1,142 @@
 rules_version = '2';
 
-// Every write, and every read of private data, goes through the backend API
-// (Firebase Admin SDK, which bypasses these rules after checking the staff role).
-// Browsers therefore get no direct access to customer, order or admin data at all,
-// and an admin's role (a custom claim) never has to be trusted from the client.
+// Ideal Pack security rules.
+//
+// Admin access comes only from a record in admins/{uid}, written by a super admin (or by
+// hand in the Firebase console for the very first one). An email address alone never grants
+// anything. The roles and what each may do match frontend/src/admin/shared/roles.js and
+// backend/lib/roles.js:
+//   super_admin      everything, including the team (admins collection)
+//   admin            everything except the team
+//   product_manager  products, categories, inventory, banners, homepage, reading coupons
+//   order_manager    orders, customers, enquiries, reading products and inventory
+//
+// Orders, checkout coupons, stock taken at checkout and customer business profiles are
+// written by the backend API (Admin SDK, which bypasses these rules), because prices and
+// totals must be checked by trusted code.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Public catalogue data (read-only). The website loads it through /api/storefront;
-    // direct reads are allowed because nothing here is private.
-    match /products/{productId} {
+
+    // ---- Who is signed in, and their role --------------------------------------------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function adminDoc() {
+      return /databases/$(database)/documents/admins/$(request.auth.uid);
+    }
+
+    function isStaff() {
+      return signedIn()
+        && exists(adminDoc())
+        && get(adminDoc()).data.active != false
+        && get(adminDoc()).data.role in ['super_admin', 'admin', 'product_manager', 'order_manager'];
+    }
+
+    function hasRole(roles) {
+      return isStaff() && get(adminDoc()).data.role in roles;
+    }
+
+    function canManageProducts() { return hasRole(['super_admin', 'admin', 'product_manager']); }
+    function canDeleteProducts() { return hasRole(['super_admin', 'admin']); }
+    function canReadProducts()   { return hasRole(['super_admin', 'admin', 'product_manager', 'order_manager']); }
+    function canManageOrders()   { return hasRole(['super_admin', 'admin', 'order_manager']); }
+    function canManageContent()  { return hasRole(['super_admin', 'admin', 'product_manager']); }
+    function canReadOffers()     { return hasRole(['super_admin', 'admin', 'product_manager']); }
+    function canManageOffers()   { return hasRole(['super_admin', 'admin']); }
+    function canManageSettings() { return hasRole(['super_admin', 'admin']); }
+    function isSuperAdmin()      { return hasRole(['super_admin']); }
+
+    // Only these fields change in an update.
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // ---- Admin team --------------------------------------------------------------------
+
+    // Each person can read their own record (so the dashboard knows their role).
+    // Only a super admin can add, change or remove records, and never their own,
+    // so nobody can raise their own access.
+    match /admins/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isSuperAdmin());
+      allow create, update: if isSuperAdmin()
+        && request.auth.uid != uid
+        && request.resource.data.role in ['super_admin', 'admin', 'product_manager', 'order_manager']
+        && request.resource.data.keys().hasOnly(['role', 'email', 'name', 'active', 'updatedAt', 'updatedBy']);
+      allow delete: if isSuperAdmin() && request.auth.uid != uid;
+    }
+
+    // ---- Public catalogue ----------------------------------------------------------------
+
+    // Anyone can read active products; staff also see drafts and archived ones.
+    match /products/{handle} {
+      allow read: if resource.data.status == 'active' || canReadProducts();
+      allow create, update: if canManageProducts();
+      // Order managers may only put stock back (cancelled or returned orders).
+      allow update: if canManageOrders() && onlyChanges(['stock', 'in_stock', 'updatedAt']);
+      allow delete: if canDeleteProducts();
+    }
+
+    match /categories/{handle} {
       allow read: if true;
+      allow write: if canManageProducts();
+    }
+
+    match /banners/{id} {
+      allow read: if true;
+      allow write: if canManageContent();
+    }
+
+    // settings/site (contact details, delivery fee, tax) and settings/homepage are public
+    // because the store shows them.
+    match /settings/{name} {
+      allow read: if true;
+      allow write: if (name == 'site' && canManageSettings()) || (name == 'homepage' && canManageContent());
+    }
+
+    // ---- Private data --------------------------------------------------------------------
+
+    // Created by the backend at checkout; staff update status, tracking and payment.
+    match /orders/{id} {
+      allow read: if canManageOrders();
+      allow update: if canManageOrders()
+        && onlyChanges(['orderStatus', 'paymentStatus', 'paymentReference', 'tracking', 'statusHistory', 'restocked', 'updatedAt']);
+      allow create, delete: if false;
+    }
+
+    // Created by the backend (contact, wholesale and newsletter forms); staff set status and notes.
+    match /inquiries/{id} {
+      allow read: if canManageOrders();
+      allow update: if canManageOrders() && onlyChanges(['status', 'notes', 'updatedAt']);
+      allow create, delete: if false;
+    }
+
+    // Business profiles: written by the backend; each customer reads their own.
+    match /customers/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || canManageOrders();
       allow write: if false;
     }
 
-    match /categories/{categoryId} {
-      allow read: if true;
-      allow write: if false;
+    // Coupons are checked at checkout by the backend; customers never read them directly.
+    match /coupons/{code} {
+      allow read: if canReadOffers();
+      allow write: if canManageOffers();
     }
 
-    // Orders, enquiries, customers, coupons, banners, settings, inventory movements
-    // and audit logs: backend only. Listed explicitly so the intent is clear.
-    match /orders/{id} { allow read, write: if false; }
-    match /inquiries/{id} { allow read, write: if false; }
-    match /customers/{id} { allow read, write: if false; }
-    match /coupons/{id} { allow read, write: if false; }
-    match /banners/{id} { allow read, write: if false; }
-    match /settings/{id} { allow read, write: if false; }
-    match /inventoryMovements/{id} { allow read, write: if false; }
-    match /auditLogs/{id} { allow read, write: if false; }
+    // Stock history: added with every stock change, never edited or removed.
+    match /inventoryMovements/{id} {
+      allow read: if canReadProducts();
+      allow create: if canManageProducts() || canManageOrders();
+      allow update, delete: if false;
+    }
+
+    // Audit log: each staff member adds entries under their own ID; nobody edits or deletes them.
+    match /auditLogs/{id} {
+      allow read: if canManageSettings();
+      allow create: if isStaff() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
 
     // Anything not listed above is closed.
     match /{document=**} {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../../context/auth';
+import AccountId from '../AccountId';
 import { useSession } from '../useSession';
 
 // Staff sign-in. There is no sign-up here: admin access is granted by a super admin
@@ -71,9 +72,10 @@ export default function AdminLogin() {
           {(status === 'denied' || status === 'error') && !message && !busy && (
             <div role="alert" className="mt-5 rounded-md border border-red/30 bg-[#fdecee] px-3 py-2.5 text-[13px] text-[#8a0f18]">
               {status === 'denied'
-                ? `${user?.email ?? 'This account'} doesn’t have admin access yet. A super admin can give it a role.`
+                ? `${user?.email ?? 'This account'} doesn’t have admin access yet. A super admin can give it a role in Settings → Team, using this account ID:`
                 : sessionError}{' '}
-              <button type="button" className="font-semibold underline" onClick={() => signOut()}>Use another account</button>
+              {status === 'denied' && <AccountId uid={user?.uid} />}
+              <button type="button" className="mt-1 font-semibold underline" onClick={() => signOut()}>Use another account</button>
             </div>
           )}
           {message && (

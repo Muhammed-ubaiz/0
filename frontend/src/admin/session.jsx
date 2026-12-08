@@ -1,31 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/auth';
-import { isApiConfigured } from '../lib/api';
-import { adminApi } from './lib';
-
-/**
- * The staff profile for a signed-in user. A role given after the user signed in is only in
- * a fresh ID token, so a refusal (403) is retried once with a refreshed token before it counts.
- */
-async function loadStaff(user) {
-  try {
-    return await adminApi(user, '/me');
-  } catch (error) {
-    if (error.status !== 403) throw error;
-    await user.getIdToken(true);
-    return adminApi(user, '/me');
-  }
-}
+import { isFirebaseConfigured } from '../firebase';
+import { createAdminApi, readStaff } from './firebaseAdmin';
+import { ROLES, can, permissionsFor } from './shared/roles';
+import { SessionContext } from './useSession';
 
 /** A message the person signing in can act on, for each way the role check can fail. */
 function explain(error) {
-  if (!isApiConfigured) return 'The admin service is not connected on this site yet (VITE_API_URL is not set), so your role can’t be checked.';
-  if (error.unavailable && !error.status) return 'We couldn’t reach the admin service. Check that the backend is running, then try again.';
-  if (error.status === 401) return `The server couldn’t verify your sign-in (${error.message}). Sign out and sign in again.`;
-  return error.message;
+  if (!isFirebaseConfigured) return 'Firebase is not set up on this site (VITE_FIREBASE_API_KEY, VITE_FIREBASE_APP_ID).';
+  if (error.status === 403) return 'Your access could not be checked: the Firestore security rules may not be deployed yet.';
+  return error.message || 'Your access could not be checked. Please try again.';
 }
-import { SessionContext } from './useSession';
 
+// The signed-in staff member, from their admins/{uid} record in Firestore. It is read again
+// on every sign-in and page load, so a role change applies straight away. Firestore's rules
+// check the same record on every read and write; hiding menu items here is only convenience.
 export function AdminSessionProvider({ children }) {
   const { user, loading, isAuthConfigured } = useAuth();
   const [staff, setStaff] = useState({ status: 'loading', data: null, error: '' });
@@ -39,27 +28,32 @@ export function AdminSessionProvider({ children }) {
     }
     Promise.resolve()
       .then(() => !cancelled && setStaff((current) => ({ ...current, status: 'loading' })))
-      .then(() => loadStaff(user))
-      .then((data) => !cancelled && setStaff({ status: 'ready', data, error: '' }))
+      .then(() => readStaff(user))
+      .then((record) => {
+        if (cancelled) return;
+        if (!record) return setStaff({ status: 'denied', data: null, error: '' });
+        setStaff({ status: 'ready', data: { ...record, api: createAdminApi(user, record) }, error: '' });
+      })
       .catch((error) => {
         if (cancelled) return;
-        // Signed in, but no access or no answer: say why instead of looping back to the login page.
-        setStaff({ status: error.status === 403 ? 'denied' : 'error', data: null, error: explain(error) });
+        // Signed in, but the check itself failed: say why instead of looping back to the login page.
+        setStaff({ status: 'error', data: null, error: explain(error) });
       });
     return () => {
       cancelled = true;
     };
   }, [user, loading]);
 
-  const call = useCallback((path, options) => adminApi(user, path, options), [user]);
+  const api = staff.data?.api;
+  const call = useCallback((path, options) => (api ? api(path, options) : Promise.reject(new Error('Not signed in as staff.'))), [api]);
   const value = useMemo(
     () => ({
       user,
       isAuthConfigured,
       status: loading ? 'loading' : staff.status,
-      staff: staff.data,
+      staff: staff.data && { uid: user?.uid, email: user?.email, name: user?.displayName, role: staff.data.role, roleName: ROLES[staff.data.role], permissions: permissionsFor(staff.data.role) },
       error: staff.error,
-      can: (permission) => Boolean(staff.data?.permissions?.includes(permission)),
+      can: (permission) => can(staff.data?.role, permission),
       call,
     }),
     [user, loading, isAuthConfigured, staff, call],

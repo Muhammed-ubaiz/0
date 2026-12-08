@@ -2,7 +2,7 @@
 // checked here on the server; the dashboard's own route guards are only for display.
 import { can, isRole } from './roles.js';
 
-export function createAdminAuth({ admin, adminEmails, canCheckRevoked = true }) {
+export function createAdminAuth({ admin, adminEmails, canCheckRevoked = true, lookupRole = async () => null }) {
   /** The staff member behind a request's Firebase ID token, or null. */
   async function identify(req) {
     const token = (req.headers.authorization || '').replace(/^Bearer /, '');
@@ -17,6 +17,11 @@ export function createAdminAuth({ admin, adminEmails, canCheckRevoked = true }) 
       return { invalid: true };
     }
     let role = isRole(decoded.role) ? decoded.role : null;
+    // The dashboard's own role records (Firestore admins/{uid}), the same ones the security rules read.
+    if (!role) {
+      const record = await lookupRole(decoded.uid).catch(() => null);
+      if (record && isRole(record.role) && record.active !== false) role = record.role;
+    }
     // Backward compatible: verified emails in ADMIN_EMAILS act as super admins until roles are assigned.
     if (!role && decoded.email_verified && adminEmails.includes((decoded.email || '').toLowerCase())) role = 'super_admin';
     return { uid: decoded.uid, email: decoded.email ?? null, name: decoded.name ?? null, role };

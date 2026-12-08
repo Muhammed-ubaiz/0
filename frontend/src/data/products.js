@@ -8,7 +8,7 @@ import { runtime } from './runtime';
 // bundle; they are rebuilt here. Titles from the Shopify export can contain "&amp;" etc.
 const live = runtime();
 
-export const products = (live?.products ?? productsData).map((product) => {
+export const products = (live?.products?.length ? live.products : productsData).map((product) => {
   const title = decodeEntities(product.title);
   const images = product.images?.length ? product.images : product.image ? [product.image] : [];
   return {
@@ -28,7 +28,7 @@ const counts = new Map();
 products.forEach((product) => counts.set(product.category, (counts.get(product.category) ?? 0) + 1));
 
 // Live categories carry display order, visibility and parent (for subcategories).
-export const categories = (live?.categories ?? categoriesData).map((category, index) => ({
+export const categories = (live?.categories?.length ? live.categories : categoriesData).map((category, index) => ({
   ...category,
   name: decodeEntities(category.name),
   order: category.order ?? index,
@@ -38,6 +38,6 @@ export const categories = (live?.categories ?? categoriesData).map((category, in
 }));
 
 /** True when the catalogue came from the database (so admin order and flags apply). */
-export const isLiveCatalogue = Boolean(live);
+export const isLiveCatalogue = Boolean(live?.products?.length);
 
 export default products;

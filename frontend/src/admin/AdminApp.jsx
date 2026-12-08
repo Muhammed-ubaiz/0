@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/auth';
 import Toaster from '../components/ui/Toaster';
+import AccountId from './AccountId';
 import AdminLogin from './pages/Login';
 import { AdminSessionProvider } from './session';
 import { useAdminData, useSession } from './useSession';
@@ -238,7 +239,7 @@ function Guard({ permission, children }) {
 }
 
 function Protected() {
-  const { status, error } = useSession();
+  const { status, error, user } = useSession();
   const { signOut } = useAuth();
   const { pathname } = useLocation();
 
@@ -252,7 +253,8 @@ function Protected() {
         <div className="w-full max-w-md rounded-xl border border-line bg-white p-8 text-center shadow-card">
           <ShieldAlert size={30} className="mx-auto text-red" aria-hidden="true" />
           <h1 className="mt-3 font-sans text-[19px] font-bold tracking-normal">{status === 'denied' ? 'This account isn’t an admin' : 'We couldn’t reach the admin service'}</h1>
-          <p className="mt-2 text-[14px] text-ink/65">{status === 'denied' ? 'Admin access is given by a super admin. Customer accounts can’t open the dashboard.' : error}</p>
+          <p className="mt-2 text-[14px] text-ink/65">{status === 'denied' ? 'Admin access is given by a super admin in Settings → Team. Send them this account ID:' : error}</p>
+          {status === 'denied' && <AccountId uid={user?.uid} />}
           <div className="mt-5 flex justify-center gap-2">
             <AButton variant="secondary" onClick={() => signOut()}>Sign out</AButton>
             <AButton to="/">Go to the store</AButton>

@@ -88,15 +88,15 @@ function Team() {
   const { call, staff } = useSession();
   const confirm = useConfirm();
   const { data, error, loading, reload } = useAdminData('/team');
-  const [form, setForm] = useState({ email: '', role: 'product_manager' });
+  const [form, setForm] = useState({ uid: '', email: '', role: 'product_manager' });
   const [busy, setBusy] = useState(false);
 
-  const assign = async (email, role) => {
+  const assign = async (uid, email, role) => {
     setBusy(true);
     try {
-      await call('/team', { method: 'POST', body: { email, role } });
-      toast(role ? `${email} is now ${ROLE_NAMES[role]}. They need to sign in again.` : `Removed admin access for ${email}`);
-      setForm({ email: '', role: 'product_manager' });
+      await call('/team', { method: 'POST', body: { uid, email, role } });
+      toast(role ? `${email || uid} is now ${ROLE_NAMES[role]}. It applies the next time they open the dashboard.` : `Removed admin access for ${email || uid}`);
+      setForm({ uid: '', email: '', role: 'product_manager' });
       reload();
     } catch (err) {
       toast(err.message, { tone: 'error' });
@@ -108,13 +108,14 @@ function Team() {
   return (
     <div className="space-y-4">
       <Card title="Give someone admin access">
-        <p className="mb-3 text-[13.5px] text-ink/65">The person first creates a normal account on the store with their work email. Then give that account a role here. There is no public admin sign-up.</p>
-        <div className="grid gap-3 sm:grid-cols-[1fr_220px_auto] sm:items-end">
-          <Input label="Account email" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+        <p className="mb-3 text-[13.5px] text-ink/65">The person signs in at /admin/login with their store account. The “no access” screen shows their account ID: enter it here with their email. You can also find the ID (User UID) in Firebase → Authentication → Users. There is no public admin sign-up.</p>
+        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_200px_auto] sm:items-end">
+          <Input label="Account ID (UID)" value={form.uid} onChange={(event) => setForm({ ...form, uid: event.target.value.trim() })} />
+          <Input label="Email (for your reference)" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
           <Select label="Role" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
             {Object.entries(ROLE_NAMES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </Select>
-          <AButton onClick={() => assign(form.email.trim(), form.role)} loading={busy} disabled={!form.email.includes('@')}><UserPlus size={15} /> Give access</AButton>
+          <AButton onClick={() => assign(form.uid, form.email.trim(), form.role)} loading={busy} disabled={form.uid.length < 6}><UserPlus size={15} /> Give access</AButton>
         </div>
         <ul className="mt-4 grid gap-2 text-[12.5px] text-ink/65 sm:grid-cols-2">
           <li><strong className="text-ink">Super Admin:</strong> everything, including team and catalogue import.</li>
@@ -131,10 +132,10 @@ function Team() {
           <Table head={['Account', 'Role', 'Status', '']} minWidth={560}>
             {(data ?? []).map((member) => (
               <tr key={member.uid}>
-                <td className={td}><span className="block font-semibold">{member.name || member.email}</span><span className="block text-[12px] text-ink/55">{member.email}</span></td>
+                <td className={td}><span className="block font-semibold">{member.email || member.uid}</span><span className="block font-mono text-[11.5px] text-ink/50">{member.uid}</span></td>
                 <td className={td}>
                   {member.uid === staff.uid ? <Badge tone="navy">{ROLE_NAMES[member.role]} (you)</Badge> : (
-                    <select aria-label={`Role for ${member.email}`} value={member.role} onChange={(event) => assign(member.email, event.target.value)} className="h-8 rounded-md border border-line px-2 pr-7 text-[13px]">
+                    <select aria-label={`Role for ${member.email || member.uid}`} value={member.role} onChange={(event) => assign(member.uid, member.email, event.target.value)} className="h-8 rounded-md border border-line px-2 pr-7 text-[13px]">
                       {Object.entries(ROLE_NAMES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                     </select>
                   )}
@@ -142,7 +143,7 @@ function Team() {
                 <td className={td}>{member.disabled ? <Badge tone="red">Disabled</Badge> : <Badge tone="green">Active</Badge>}</td>
                 <td className={`${td} text-right`}>
                   {member.uid !== staff.uid && (
-                    <AButton variant="ghost" size="sm" className="text-red" onClick={async () => (await confirm({ title: 'Remove admin access?', message: `${member.email} keeps their store account but can no longer open the dashboard.`, danger: true, confirmLabel: 'Remove access' })) && assign(member.email, null)}>
+                    <AButton variant="ghost" size="sm" className="text-red" onClick={async () => (await confirm({ title: 'Remove admin access?', message: `${member.email || member.uid} keeps their store account but can no longer open the dashboard.`, danger: true, confirmLabel: 'Remove access' })) && assign(member.uid, member.email, null)}>
                       <Trash2 size={14} /> Remove
                     </AButton>
                   )}

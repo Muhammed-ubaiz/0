@@ -1,13 +1,13 @@
-// Live store content from the backend (GET /api/storefront): products, categories,
-// banners, homepage sections and site settings that the admin dashboard edits.
-// It is loaded once before the app starts (main.jsx). When the API isn't configured or
-// doesn't answer in time, the last copy saved in this browser is used, and failing that
-// the catalogue bundled with the site, so the store always opens.
-import { API_BASE, isApiConfigured } from '../lib/api';
+// Live store content from Firestore: products, categories, banners, homepage sections and
+// site settings that the admin dashboard edits. It is loaded once before the app starts
+// (main.jsx). Each part is read on its own: a part that can't be read (not set up yet, or
+// no connection in time) falls back to the last copy saved in this browser, and then to the
+// catalogue bundled with the site, so the store always opens.
+import { loadFirestore } from '../firebase';
 import { configureDelivery } from '../lib/pricing';
 import { announcements, contact, siteInfo, social } from './site';
 
-const CACHE_KEY = 'idealpack_storefront_v1';
+const CACHE_KEY = 'idealpack_storefront_v2';
 const WAIT_MS = 2500;
 
 let current = null;
@@ -23,27 +23,69 @@ function readCache() {
   }
 }
 
-function valid(data) {
-  return data && Array.isArray(data.products) && data.products.length > 0 && Array.isArray(data.categories);
+const live = (banner, iso) => banner.active !== false && (!banner.startsAt || banner.startsAt <= iso) && (!banner.endsAt || banner.endsAt > iso);
+const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
+const value = (result) => (result.status === 'fulfilled' ? result.value : null);
+
+async function readFirestore() {
+  const fs = await loadFirestore();
+  if (!fs) return null;
+  const { db } = fs;
+  const docs = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const [products, categories, banners, site, homepage] = await Promise.allSettled([
+    fs.getDocs(fs.query(fs.collection(db, 'products'), fs.where('status', '==', 'active'))).then(docs),
+    fs.getDocs(fs.collection(db, 'categories')).then(docs),
+    fs.getDocs(fs.collection(db, 'banners')).then(docs),
+    fs.getDoc(fs.doc(db, 'settings', 'site')).then((d) => (d.exists() ? d.data() : null)),
+    fs.getDoc(fs.doc(db, 'settings', 'homepage')).then((d) => (d.exists() ? d.data() : null)),
+  ]);
+  const iso = new Date().toISOString();
+  const activeCategories = (value(categories) ?? []).filter((category) => category.active !== false);
+  const open = new Set(activeCategories.map((category) => category.handle ?? category.id));
+  const list = value(products) ?? [];
+  const allBanners = value(banners) ?? [];
+  return {
+    // Empty until the catalogue is imported: then the bundled catalogue is used.
+    products: list.length && activeCategories.length ? list.filter((product) => open.has(product.category)).map(({ stock, lowStockThreshold, ...rest }) => rest) : null, // eslint-disable-line no-unused-vars
+    categories: activeCategories.length ? activeCategories.map((category) => ({ ...category, handle: category.handle ?? category.id })) : null,
+    banners: {
+      // At most two retail homepage slides; wholesale banners never reach the homepage list.
+      home: allBanners.filter((banner) => banner.placement === 'home' && live(banner, iso)).sort(byOrder).slice(0, 2),
+      wholesale: allBanners.filter((banner) => banner.placement === 'wholesale' && live(banner, iso)).sort(byOrder),
+    },
+    homepage: value(homepage),
+    settings: value(site) ?? {},
+  };
 }
 
-export async function loadStorefront() {
-  if (!isApiConfigured) return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), WAIT_MS);
+function save(data) {
   try {
-    const response = await fetch(`${API_BASE}/api/storefront`, { signal: controller.signal });
-    const data = response.ok ? await response.json() : null;
-    if (!valid(data)) throw new Error('No storefront data');
-    try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-    } catch {
-      // Storage full or blocked: the data still applies for this visit.
-    }
-    return data;
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data));
   } catch {
-    const cached = readCache();
-    return valid(cached) ? cached : null;
+    // Storage full or blocked: the data still applies for this visit.
+  }
+}
+
+/**
+ * Returning visitors get the copy saved on their last visit straight away (no waiting on
+ * the network), refreshed in the background for next time. A first visit waits for
+ * Firestore, at most WAIT_MS, then falls back to the bundled catalogue.
+ */
+export async function loadStorefront() {
+  const cached = readCache();
+  const fresh = readFirestore().then((data) => {
+    if (data) save(data);
+    return data;
+  });
+  if (cached) {
+    fresh.catch(() => {});
+    return cached;
+  }
+  let timer;
+  try {
+    return await Promise.race([fresh, new Promise((resolve) => (timer = setTimeout(() => resolve(null), WAIT_MS)))]);
+  } catch {
+    return null;
   } finally {
     clearTimeout(timer);
   }

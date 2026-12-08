@@ -1,0 +1,326 @@
+// Copy of backend/lib/validate.js (browser version). Keep the two in step.
+// Validation for everything the admin dashboard saves. The browser checks forms too,
+// but only what passes here is stored. Each builder returns a clean record or throws
+// InvalidRequest with a message the admin can act on.
+import { InvalidRequest, isEmail } from './errors';
+import { CHANNELS, STATUSES } from './product';
+
+const fail = (message) => {
+  throw new InvalidRequest(message, 400);
+};
+
+export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const slugify = (text) =>
+  String(text ?? '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^\w\s-]/g, '')
+    .trim()
+    .replace(/[\s_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 120);
+
+export function str(value, label, { min = 0, max = 200, multiline = false } = {}) {
+  if (value == null) value = '';
+  if (typeof value !== 'string') fail(`${label} must be text.`);
+  const clean = multiline ? value.trim() : value.trim().replace(/\s+/g, ' ');
+  if (clean.length < min) fail(min > 1 ? `${label} needs at least ${min} characters.` : `${label} is required.`);
+  if (clean.length > max) fail(`${label} can be up to ${max} characters.`);
+  return clean;
+}
+
+export function money(value, label, { required = false, min = 0, max = 1_000_000 } = {}) {
+  if (value === '' || value == null) {
+    if (required) fail(`${label} is required.`);
+    return null;
+  }
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < min || number > max) fail(`${label} must be a number from ${min} to ${max}.`);
+  return Math.round(number * 100) / 100;
+}
+
+export function int(value, label, { required = false, min = 0, max = 10_000_000 } = {}) {
+  if (value === '' || value == null) {
+    if (required) fail(`${label} is required.`);
+    return null;
+  }
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < min || number > max) fail(`${label} must be a whole number from ${min} to ${max}.`);
+  return number;
+}
+
+const bool = (value) => value === true || value === 'true' || value === 1;
+
+// Images are uploaded through the API (Firebase Storage, or local files in development) or
+// are existing catalogue links. Only http(s) URLs are accepted.
+export function imageList(value, label = 'Images', max = 12) {
+  if (value == null) return [];
+  if (!Array.isArray(value)) fail(`${label} must be a list.`);
+  if (value.length > max) fail(`Up to ${max} images.`);
+  return value.map((url) => imageUrlValue(url, label));
+}
+
+export function imageUrlValue(url, label = 'Image', { required = false } = {}) {
+  if (url === '' || url == null) {
+    if (required) fail(`${label} is required.`);
+    return '';
+  }
+  if (typeof url !== 'string' || url.length > 1000 || !/^https?:\/\/[^\s]+$/i.test(url)) fail(`${label} must be an http(s) link.`);
+  return url;
+}
+
+/** A store link (path on this site) or an https URL, for buttons and banners. */
+export function link(value, label, { required = false } = {}) {
+  const clean = str(value, label, { max: 300 });
+  if (!clean) {
+    if (required) fail(`${label} is required.`);
+    return '';
+  }
+  if (!/^\/[^\s]*$/.test(clean) && !/^https:\/\/[^\s]+$/i.test(clean)) fail(`${label} must start with / (a page on this site) or https://.`);
+  return clean;
+}
+
+function date(value, label) {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) fail(`${label} is not a valid date.`);
+  return parsed.toISOString();
+}
+
+// ---- Products ---------------------------------------------------------------------
+
+function tiers(value) {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > 10) fail('Up to 10 quantity price tiers.');
+  const list = value
+    .map((tier, index) => ({
+      minQty: int(tier?.minQty, `Tier ${index + 1} minimum quantity`, { required: true, min: 2, max: 100000 }),
+      price: money(tier?.price, `Tier ${index + 1} price`, { required: true, min: 0.01 }),
+    }))
+    .sort((a, b) => a.minQty - b.minQty);
+  list.forEach((tier, index) => {
+    if (index && tier.minQty === list[index - 1].minQty) fail('Each price tier needs a different minimum quantity.');
+    if (index && tier.price >= list[index - 1].price) fail('Each larger quantity tier needs a lower price.');
+  });
+  return list;
+}
+
+function variants(value) {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > 30) fail('Up to 30 variants.');
+  return value.map((variant, index) => ({
+    name: str(variant?.name, `Variant ${index + 1} name`, { min: 1, max: 80 }),
+    sku: str(variant?.sku, `Variant ${index + 1} SKU`, { max: 60 }),
+    price: money(variant?.price, `Variant ${index + 1} price`),
+    stock: int(variant?.stock, `Variant ${index + 1} stock`),
+  }));
+}
+
+/**
+ * A product from the admin form. Regular and sale price map onto the storefront's
+ * price / compare_at_price, so existing product pages keep working unchanged.
+ */
+export function productInput(body, { categories }) {
+  if (!body || typeof body !== 'object') fail('Missing product details.');
+  const title = str(body.title, 'Product name', { min: 2, max: 200 });
+  const handle = str(body.handle || slugify(title), 'Product slug', { min: 2, max: 150 });
+  if (!SLUG.test(handle)) fail('The slug can use lowercase letters, numbers and single dashes only.');
+  const channel = CHANNELS.includes(body.channel) ? body.channel : fail('Choose retail, wholesale or both.');
+  const status = STATUSES.includes(body.status) ? body.status : 'active';
+  const category = str(body.category, 'Category', { min: 1, max: 120 });
+  if (!categories.some((item) => item.handle === category)) fail('Choose an existing category.');
+  const subcategory = str(body.subcategory, 'Subcategory', { max: 120 }) || null;
+  if (subcategory && !categories.some((item) => item.handle === subcategory && item.parent === category)) fail('The subcategory must belong to the chosen category.');
+
+  const regular = money(body.regularPrice, 'Regular price', { required: channel !== 'wholesale', min: 0.01 });
+  const sale = money(body.salePrice, 'Sale price', { min: 0.01 });
+  if (sale != null && regular != null && sale >= regular) fail('The sale price must be lower than the regular price.');
+
+  const w = body.wholesale ?? {};
+  const wholesalePrice = money(w.price, 'Wholesale price', { required: channel !== 'retail', min: 0.01 });
+  const images = imageList(body.images);
+  const priceTiers = tiers(w.tiers);
+  if (priceTiers.length && wholesalePrice != null && priceTiers[0].price >= wholesalePrice) fail('Quantity tiers must be priced below the base wholesale price.');
+
+  return {
+    handle,
+    title,
+    sku: str(body.sku, 'SKU', { max: 60 }),
+    category,
+    subcategory,
+    description: str(body.description, 'Description', { max: 5000, multiline: true }),
+    shortDescription: str(body.shortDescription, 'Short description', { max: 300 }),
+    images,
+    image: images[0] ?? '',
+    channel,
+    status,
+    // Wholesale-only products have no retail price; the wholesale price stands in for old code paths.
+    price: sale ?? regular ?? wholesalePrice,
+    compare_at_price: sale != null ? regular : null,
+    stock: int(body.stock, 'Stock quantity'),
+    lowStockThreshold: int(body.lowStockThreshold, 'Low stock threshold') ?? 10,
+    size: str(body.size, 'Size', { max: 80 }),
+    material: str(body.material, 'Material', { max: 80 }),
+    color: str(body.color, 'Colour', { max: 80 }),
+    packQuantity: int(body.packQuantity, 'Pack quantity', { min: 1 }),
+    variants: variants(body.variants),
+    flags: { featured: bool(body.flags?.featured), bestSeller: bool(body.flags?.bestSeller), newArrival: bool(body.flags?.newArrival) },
+    seo: { title: str(body.seo?.title, 'SEO title', { max: 70 }), description: str(body.seo?.description, 'Meta description', { max: 160 }) },
+    vendor: str(body.vendor || 'Ideal Pack', 'Brand', { max: 80 }),
+    wholesale: {
+      price: wholesalePrice,
+      moq: int(w.moq, 'Minimum order quantity', { min: 1 }) ?? 1,
+      cartonQty: int(w.cartonQty, 'Carton quantity', { min: 1 }),
+      unitsPerCarton: int(w.unitsPerCarton, 'Units per carton', { min: 1 }),
+      bulkStock: int(w.bulkStock, 'Bulk stock quantity'),
+      tiers: priceTiers,
+      quote: w.quote !== false && w.quote !== 'false',
+      available: w.available !== false && w.available !== 'false',
+      enquiryNote: str(w.enquiryNote, 'Bulk enquiry note', { max: 300 }),
+    },
+  };
+}
+
+// ---- Categories -------------------------------------------------------------------
+
+export function categoryInput(body, { categories, editing }) {
+  if (!body || typeof body !== 'object') fail('Missing category details.');
+  const name = str(body.name, 'Category name', { min: 2, max: 80 });
+  const handle = str(body.handle || slugify(name), 'Category slug', { min: 2, max: 120 });
+  if (!SLUG.test(handle)) fail('The slug can use lowercase letters, numbers and single dashes only.');
+  const parent = str(body.parent, 'Parent category', { max: 120 }) || null;
+  if (parent) {
+    const parentCategory = categories.find((item) => item.handle === parent);
+    if (!parentCategory) fail('The parent category does not exist.');
+    if (parentCategory.parent) fail('Subcategories can only be one level deep.');
+    if (parent === handle || parent === editing) fail('A category cannot be its own parent.');
+  }
+  return {
+    handle,
+    name,
+    description: str(body.description, 'Description', { max: 500 }),
+    image: imageUrlValue(body.image, 'Category image'),
+    parent,
+    order: int(body.order, 'Display order') ?? 0,
+    active: body.active !== false,
+    visibility: { retail: body.visibility?.retail !== false, wholesale: body.visibility?.wholesale !== false },
+    featured: bool(body.featured),
+  };
+}
+
+// ---- Banners ----------------------------------------------------------------------
+
+export const PLACEMENTS = ['home', 'wholesale'];
+
+export function bannerInput(body) {
+  if (!body || typeof body !== 'object') fail('Missing banner details.');
+  const placement = PLACEMENTS.includes(body.placement) ? body.placement : fail('Choose where the banner shows.');
+  const startsAt = date(body.startsAt, 'Start date');
+  const endsAt = date(body.endsAt, 'End date');
+  if (startsAt && endsAt && endsAt <= startsAt) fail('The end date must be after the start date.');
+  return {
+    placement,
+    eyebrow: str(body.eyebrow, 'Label', { max: 60 }),
+    heading: str(body.heading, 'Heading', { min: 2, max: 90 }),
+    subheading: str(body.subheading, 'Subheading', { max: 200 }),
+    buttonText: str(body.buttonText, 'Button text', { max: 40 }),
+    buttonLink: link(body.buttonLink, 'Button link'),
+    desktopImage: imageUrlValue(body.desktopImage, 'Desktop image', { required: true }),
+    mobileImage: imageUrlValue(body.mobileImage, 'Mobile image'),
+    theme: body.theme === 'light' ? 'light' : 'dark',
+    order: int(body.order, 'Display order') ?? 0,
+    active: body.active !== false,
+    startsAt,
+    endsAt,
+  };
+}
+
+// ---- Coupons ----------------------------------------------------------------------
+
+export function couponInput(body) {
+  if (!body || typeof body !== 'object') fail('Missing offer details.');
+  const code = str(body.code, 'Coupon code', { min: 3, max: 30 }).toUpperCase();
+  if (!/^[A-Z0-9_-]+$/.test(code)) fail('Coupon codes can use letters, numbers, dashes and underscores.');
+  const type = body.type === 'fixed' ? 'fixed' : body.type === 'percent' ? 'percent' : fail('Choose a percentage or fixed discount.');
+  const value = money(body.value, 'Discount value', { required: true, min: 0.01, max: type === 'percent' ? 100 : 100000 });
+  const startsAt = date(body.startsAt, 'Start date');
+  const endsAt = date(body.endsAt, 'Expiry date');
+  if (startsAt && endsAt && endsAt <= startsAt) fail('The expiry date must be after the start date.');
+  const list = (value, label) => {
+    if (value == null) return [];
+    if (!Array.isArray(value) || value.length > 500) fail(`${label} must be a list.`);
+    return value.map((item) => str(item, label, { min: 1, max: 150 }));
+  };
+  return {
+    code,
+    title: str(body.title, 'Offer name', { max: 80 }),
+    type,
+    value,
+    minOrder: money(body.minOrder, 'Minimum order value') ?? 0,
+    maxDiscount: money(body.maxDiscount, 'Maximum discount'),
+    usageLimit: int(body.usageLimit, 'Usage limit', { min: 1 }),
+    startsAt,
+    endsAt,
+    products: list(body.products, 'Products'),
+    categories: list(body.categories, 'Categories'),
+    channel: ['retail', 'wholesale', 'both'].includes(body.channel) ? body.channel : 'retail',
+    active: body.active !== false,
+  };
+}
+
+// ---- Homepage and settings ---------------------------------------------------------
+
+export const HOME_SECTIONS = ['categories', 'trending', 'offers', 'best', 'promo', 'new', 'food', 'eco', 'recommended', 'why'];
+
+export function homepageInput(body, { isRetailHandle }) {
+  if (!body || typeof body !== 'object') fail('Missing homepage settings.');
+  const sections = Array.isArray(body.sections) ? body.sections : [];
+  const seen = new Set();
+  const clean = sections.map((section, index) => {
+    if (!HOME_SECTIONS.includes(section?.key) || seen.has(section.key)) fail('Unknown or repeated homepage section.');
+    seen.add(section.key);
+    const handles = Array.isArray(section.handles) ? section.handles.slice(0, 24) : [];
+    handles.forEach((handle) => {
+      if (section.key === 'categories') return;
+      if (!isRetailHandle(handle)) fail(`“${handle}” is not an active retail product, so it can't appear on the retail homepage.`);
+    });
+    return {
+      key: section.key,
+      visible: section.visible !== false,
+      order: index,
+      title: str(section.title, 'Section title', { max: 60 }),
+      handles: handles.map((handle) => str(handle, 'Product', { min: 1, max: 150 })),
+    };
+  });
+  const announcements = (Array.isArray(body.announcements) ? body.announcements : []).slice(0, 6).map((text) => str(text, 'Announcement', { min: 3, max: 120 }));
+  return { sections: clean, announcements };
+}
+
+export function settingsInput(body) {
+  if (!body || typeof body !== 'object') fail('Missing settings.');
+  const social = body.social ?? {};
+  const delivery = body.delivery ?? {};
+  const tax = body.tax ?? {};
+  const url = (value, label) => (value ? link(value, label) : '');
+  return {
+    companyName: str(body.companyName, 'Company name', { min: 2, max: 80 }),
+    logoUrl: imageUrlValue(body.logoUrl, 'Logo'),
+    phone: str(body.phone, 'Contact number', { min: 6, max: 30 }),
+    email: isEmail(body.email) ? String(body.email).trim() : fail('Enter a valid email address.'),
+    whatsapp: str(body.whatsapp, 'WhatsApp number', { max: 30 }),
+    address: str(body.address, 'Company address', { max: 200 }),
+    social: {
+      instagram: url(social.instagram, 'Instagram link'),
+      facebook: url(social.facebook, 'Facebook link'),
+      youtube: url(social.youtube, 'YouTube link'),
+    },
+    currency: 'AED',
+    delivery: {
+      fee: money(delivery.fee, 'Delivery fee', { required: true, max: 1000 }),
+      freeFrom: money(delivery.freeFrom, 'Free delivery threshold', { required: true, max: 100000 }),
+    },
+    tax: { vatRate: money(tax.vatRate, 'VAT rate', { required: true, max: 50 }), pricesInclude: tax.pricesInclude !== false },
+    footerText: str(body.footerText, 'Footer text', { max: 300 }),
+    seo: { title: str(body.seo?.title, 'Default SEO title', { max: 70 }), description: str(body.seo?.description, 'Default meta description', { max: 160 }) },
+  };
+}

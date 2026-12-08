@@ -1,16 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Download, Users } from 'lucide-react';
-import { toast } from '../../lib/toast';
 import { aed, date, dateTime, downloadCsv, number } from '../lib';
 import { useAdminData, useSession } from '../useSession';
 import { AButton, Badge, Card, Drawer, Empty, ErrorNote, FilterSelect, PageHeader, Pagination, SearchInput, StatusBadge, Table, TableSkeleton, td } from '../ui';
-import { useConfirm, usePaged } from '../hooks';
+import { usePaged } from '../hooks';
 
 const accountBadge = (customer) => (customer.guest ? <Badge>Guest</Badge> : customer.disabled ? <Badge tone="red">Disabled</Badge> : <Badge tone="green">Active</Badge>);
 
 export default function Customers() {
-  const { can, call } = useSession();
-  const confirm = useConfirm();
+  const { can } = useSession();
   const { data, error, loading, reload } = useAdminData('/customers');
   const [query, setQuery] = useState('');
   const [type, setType] = useState('');
@@ -21,18 +19,6 @@ export default function Customers() {
     return (data ?? []).filter((customer) => (!type || customer.type === type) && (!term || `${customer.name} ${customer.email} ${customer.phone} ${customer.business?.name ?? ''}`.toLowerCase().includes(term)));
   }, [data, query, type]);
   const paged = usePaged(rows, 25);
-
-  const setDisabled = async (customer, disabled) => {
-    if (!(await confirm({ title: disabled ? 'Disable this account?' : 'Enable this account?', message: disabled ? `${customer.email} will be signed out and can’t sign in until enabled again. Their orders are kept.` : `${customer.email} will be able to sign in again.`, danger: disabled, confirmLabel: disabled ? 'Disable' : 'Enable' }))) return;
-    try {
-      await call(`/customers/${customer.uid}`, { method: 'PATCH', body: { disabled } });
-      toast(disabled ? 'Account disabled' : 'Account enabled');
-      setOpen(null);
-      reload();
-    } catch (err) {
-      toast(err.message, { tone: 'error' });
-    }
-  };
 
   return (
     <>
@@ -82,7 +68,7 @@ export default function Customers() {
           title={open.name || open.email}
           subtitle={open.email}
           onClose={() => setOpen(null)}
-          footer={can('customers.write') && open.uid && <AButton variant={open.disabled ? 'primary' : 'danger'} onClick={() => setDisabled(open, !open.disabled)}>{open.disabled ? 'Enable account' : 'Disable account'}</AButton>}
+          footer={can('customers.write') && open.uid && <p className="mr-auto text-[12.5px] text-ink/55">To disable this sign-in account, use Firebase → Authentication → Users.</p>}
         >
           <div className="space-y-4">
             <Card title="Details">
