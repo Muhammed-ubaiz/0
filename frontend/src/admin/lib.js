@@ -26,18 +26,9 @@ export const date = (value) => (value ? new Date(value).toLocaleDateString('en-A
 
 // ---- Orders and revenue --------------------------------------------------------------
 
-export const ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'delivered', 'cancelled', 'returned'];
-export const NEXT_STATUS = {
-  pending: ['confirmed', 'cancelled'],
-  confirmed: ['processing', 'cancelled'],
-  processing: ['packed', 'cancelled'],
-  packed: ['shipped', 'cancelled'],
-  shipped: ['delivered', 'returned'],
-  delivered: ['returned'],
-  cancelled: [],
-  returned: [],
-};
-export const statusLabel = (status) => ({ in_progress: 'In progress' })[status] ?? String(status ?? '').replace(/^\w/, (c) => c.toUpperCase());
+// The same status rules the order API enforces.
+export { ORDER_STATUSES, NEXT_STATUS } from './shared/orderRules';
+export const statusLabel = (status) => ({ in_progress: 'In progress', delivery_failed: 'Delivery failed', cash_on_delivery: 'Cash on delivery', bank_transfer: 'Bank transfer' })[status] ?? String(status ?? '').replace(/^\w/, (c) => c.toUpperCase());
 
 /**
  * Revenue: the total of orders that were not cancelled or returned (goods, minus coupon
@@ -46,6 +37,70 @@ export const statusLabel = (status) => ({ in_progress: 'In progress' })[status] 
  */
 export const countsAsRevenue = (order) => !['cancelled', 'returned'].includes(order.orderStatus);
 export const revenueOf = (orders) => Math.round(orders.filter(countsAsRevenue).reduce((sum, order) => sum + (order.totalAmount || 0), 0) * 100) / 100;
+/**
+ * A real sale for the dashboard and reports: placed on or after the sales launch date
+ * (Settings → Store), and not marked as a test order. Orders before launch stay in the
+ * database and on the Orders page; they are only left out of the figures.
+ */
+export const isRealSale = (order, salesStart) => order.test !== true && (!salesStart || String(order.createdAt ?? '').slice(0, 10) >= salesStart);
+const round2 = (n) => Math.round(n * 100) / 100;
+const sum = (list, pick) => round2(list.reduce((total, item) => total + (Number(pick(item)) || 0), 0));
+export const SHIP_WAITING = ['confirmed', 'processing', 'packed'];
+
+/**
+ * The sales figures every page shares, from real orders only. Cancelled orders don't count.
+ *   gross      goods sold (before coupons, without delivery)
+ *   discounts  coupon discounts
+ *   delivery   delivery charges
+ *   refunds    totals of returned orders and refunded payments
+ *   net        gross − discounts + delivery − refunds (equals revenueOf)
+ *   completed  value of delivered orders (sales that are finished)
+ */
+export function salesSummary(orders) {
+  const placed = orders.filter((order) => order.orderStatus !== 'cancelled');
+  const refunded = placed.filter((order) => order.orderStatus === 'returned' || order.paymentStatus === 'refunded');
+  const gross = sum(placed, (o) => o.subtotal ?? o.totalAmount);
+  const discounts = sum(placed, (o) => o.discount);
+  const delivery = sum(placed, (o) => o.deliveryFee);
+  const refunds = sum(refunded, (o) => o.totalAmount);
+  const counted = orders.filter(countsAsRevenue);
+  const net = round2(gross - discounts + delivery - refunds);
+  const delivered = orders.filter((o) => o.orderStatus === 'delivered');
+  return {
+    gross, discounts, delivery, refunds, net,
+    orders: orders.length,
+    counted: counted.length,
+    average: counted.length ? round2(revenueOf(counted) / counted.length) : 0,
+    completed: sum(delivered, (o) => o.totalAmount),
+    completedCount: delivered.length,
+    cancelled: orders.filter((o) => o.orderStatus === 'cancelled').length,
+    pending: orders.filter((o) => o.orderStatus === 'pending').length,
+    pendingPayments: orders.filter((o) => countsAsRevenue(o) && (o.paymentStatus ?? 'pending') === 'pending'),
+    units: placed.filter(countsAsRevenue).reduce((total, o) => total + (o.items ?? []).reduce((n, line) => n + (line.quantity || 0), 0), 0),
+  };
+}
+
+/** The same number of days just before a range, for growth comparisons. */
+export function previousRange(from, to) {
+  const start = new Date(`${from}T00:00:00`);
+  const days = Math.round((new Date(`${to}T00:00:00`) - start) / 86400000) + 1;
+  const prevEnd = new Date(start);
+  prevEnd.setDate(prevEnd.getDate() - 1);
+  const prevStart = new Date(prevEnd);
+  prevStart.setDate(prevStart.getDate() - (days - 1));
+  return { from: dayKey(prevStart), to: dayKey(prevEnd) };
+}
+
+/** Change from the previous value, in percent; null when there is nothing to compare with. */
+export const growth = (current, previous) => (previous > 0 ? Math.round(((current - previous) / previous) * 1000) / 10 : null);
+
+/** Payment events (paid, failed, refunded) recorded in order histories, newest first. */
+export function paymentEvents(orders) {
+  return orders
+    .flatMap((order) => (order.statusHistory ?? []).filter((entry) => entry.payment).map((entry) => ({ order, status: entry.payment, at: entry.at, by: entry.by, reference: entry.note })))
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+
 export const orderChannel = (order) => order.channel ?? (order.items?.some((line) => line.mode === 'wholesale') ? 'wholesale' : 'retail');
 
 /** Revenue split by line type: each line's own total, so mixed orders are divided correctly. */

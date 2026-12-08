@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
-  BarChart3, Bell, Boxes, ChevronRight, ChevronsLeft, ChevronsRight, ExternalLink, FolderTree, Image, Inbox, LayoutDashboard, LogOut, Menu,
+  BarChart3, Bell, Boxes, CreditCard, Truck, ChevronRight, ChevronsLeft, ChevronsRight, ExternalLink, FolderTree, Image, Inbox, LayoutDashboard, LogOut, Menu,
   Package, Percent, Settings, ShieldAlert, ShoppingCart, Store, Users, Warehouse, X,
 } from 'lucide-react';
 import { useAuth } from '../context/auth';
@@ -22,6 +22,8 @@ const Customers = lazy(() => import('./pages/Customers'));
 const Banners = lazy(() => import('./pages/Banners'));
 const Offers = lazy(() => import('./pages/Offers'));
 const Enquiries = lazy(() => import('./pages/Enquiries'));
+const Payments = lazy(() => import('./pages/Payments'));
+const Shipping = lazy(() => import('./pages/Shipping'));
 const Reports = lazy(() => import('./pages/Reports'));
 const SettingsPage = lazy(() => import('./pages/Settings'));
 
@@ -35,6 +37,8 @@ const NAV = [
   { to: '/admin/inventory', label: 'Inventory', icon: Boxes, permission: 'inventory.read' },
   { group: 'Sales' },
   { to: '/admin/orders', label: 'Orders', icon: ShoppingCart, permission: 'orders.read' },
+  { to: '/admin/payments', label: 'Payments', icon: CreditCard, permission: 'orders.read' },
+  { to: '/admin/shipping', label: 'Shipping', icon: Truck, permission: 'orders.read' },
   { to: '/admin/customers', label: 'Customers', icon: Users, permission: 'customers.read' },
   { to: '/admin/enquiries', label: 'Enquiries', icon: Inbox, permission: 'enquiries.read' },
   { to: '/admin/offers', label: 'Offers & coupons', icon: Percent, permission: 'offers.read' },
@@ -279,6 +283,8 @@ function Protected() {
         <Route path="wholesale-products" element={page('products.read', <Products key="wholesale" channel="wholesale" />)} />
         <Route path="categories" element={page('products.read', <Categories />)} />
         <Route path="orders" element={page('orders.read', <Orders />)} />
+        <Route path="payments" element={page('orders.read', <Payments />)} />
+        <Route path="shipping" element={page('orders.read', <Shipping />)} />
         <Route path="inventory" element={page('inventory.read', <Inventory />)} />
         <Route path="customers" element={page('customers.read', <Customers />)} />
         <Route path="banners" element={page('content.write', <Banners />)} />

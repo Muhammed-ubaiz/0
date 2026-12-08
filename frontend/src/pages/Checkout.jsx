@@ -10,7 +10,7 @@ import Seo from '../components/ui/Seo';
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import { useAuth } from '../context/auth';
 import { useCart } from '../context/cart';
-import { whatsappLink } from '../data/site';
+import { siteInfo, whatsappLink } from '../data/site';
 import { api, isApiConfigured } from '../lib/api';
 import { formatAED, imageUrl } from '../lib/catalog';
 import { rules, validate } from '../lib/validation';
@@ -23,6 +23,9 @@ const PAYMENTS = [
 ];
 
 const PAYMENT_NAMES = Object.fromEntries(PAYMENTS.map(({ value, title }) => [value, title]));
+
+// The methods switched on in the admin settings (both until the settings load).
+const offeredPayments = () => PAYMENTS.filter(({ value }) => (value === 'cash_on_delivery' ? siteInfo.payments?.cashOnDelivery : siteInfo.payments?.bankTransfer) !== false);
 
 const CHECKS = {
   firstName: rules.name,
@@ -100,7 +103,7 @@ export default function Checkout() {
   // Wholesale packs in the cart need a signed-in business account with a shop address.
   const blocked = hasWholesale && !canBuyWholesale;
   const [form, setForm] = useState({
-    firstName: '', lastName: '', email: '', phone: '', emirate: 'Dubai', city: '', address: '', building: '', paymentMethod: 'cash_on_delivery', notes: state?.note ?? '',
+    firstName: '', lastName: '', email: '', phone: '', emirate: 'Dubai', city: '', address: '', building: '', paymentMethod: offeredPayments()[0]?.value ?? 'cash_on_delivery', notes: state?.note ?? '',
   });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -251,7 +254,7 @@ export default function Checkout() {
             <fieldset>
               <legend className="sr-only">Payment method</legend>
               <div className="grid gap-3 sm:grid-cols-2">
-                {PAYMENTS.map(({ value, icon: Icon, title, text }) => {
+                {offeredPayments().map(({ value, icon: Icon, title, text }) => {
                   const active = form.paymentMethod === value;
                   return (
                     <label key={value} className={`flex cursor-pointer gap-3 rounded-lg border p-4 transition-colors ${active ? 'border-blue bg-mist' : 'border-navy/15 hover:border-navy/40'}`}>

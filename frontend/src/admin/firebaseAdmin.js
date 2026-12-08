@@ -11,19 +11,8 @@ import { InvalidRequest } from './shared/errors';
 import { normalizeCategory, normalizeProduct, sellsRetail } from './shared/product';
 import { ROLES, can, isRole, permissionsFor } from './shared/roles';
 import { bannerInput, categoryInput, couponInput, homepageInput, productInput, settingsInput, str } from './shared/validate';
+import { paymentProblem, statusProblem } from './shared/orderRules';
 
-const ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'delivered', 'cancelled', 'returned'];
-const NEXT = {
-  pending: ['confirmed', 'cancelled'],
-  confirmed: ['processing', 'cancelled'],
-  processing: ['packed', 'cancelled'],
-  packed: ['shipped', 'cancelled'],
-  shipped: ['delivered', 'returned'],
-  delivered: ['returned'],
-  cancelled: [],
-  returned: [],
-};
-const PAYMENT_STATUSES = ['pending', 'paid', 'refunded'];
 const ENQUIRY_STATUSES = ['new', 'in_progress', 'replied', 'closed'];
 
 export const DEFAULT_SETTINGS = {
@@ -39,6 +28,8 @@ export const DEFAULT_SETTINGS = {
   tax: { vatRate: 5, pricesInclude: true },
   footerText: 'Food packaging, foil, paper, cleaning and storage supplies for businesses and homes across the UAE, from our base in Sharjah.',
   seo: { title: '', description: '' },
+  salesStartDate: '',
+  payments: { cashOnDelivery: true, bankTransfer: true, bankDetails: '' },
 };
 const DEFAULT_HOMEPAGE = {
   announcements: ['Free UAE delivery on orders over AED 200', 'Cash on delivery available across all 7 emirates', 'Buying in bulk? Ask our team for wholesale pricing'],
@@ -436,8 +427,8 @@ export function createAdminApi(user, staff) {
         const history = [...(order.statusHistory ?? [])];
         let restock = [];
         if (body.status && body.status !== current) {
-          if (!ORDER_STATUSES.includes(body.status)) bad('Unknown order status.');
-          if (!NEXT[current].includes(body.status)) bad(`An order that is ${current} can't be marked ${body.status}.`, 409);
+          const statusIssue = statusProblem(current, body.status);
+          if (statusIssue) bad(statusIssue.message, statusIssue.status);
           patch.orderStatus = body.status;
           history.push({ status: body.status, at: now(), by: user.email, note: str(body.note, 'Note', { max: 300 }) });
           if (['cancelled', 'returned'].includes(body.status) && !order.restocked) {
@@ -450,11 +441,10 @@ export function createAdminApi(user, staff) {
           if (patch.tracking.url && !/^https:\/\//i.test(patch.tracking.url)) bad('The tracking link must start with https://.');
         }
         if (body.paymentStatus && body.paymentStatus !== order.paymentStatus) {
-          if (!PAYMENT_STATUSES.includes(body.paymentStatus)) bad('Unknown payment status.');
-          // Only offline payments (cash on delivery, bank transfer) can be recorded by staff.
-          if (!['cash_on_delivery', 'bank_transfer'].includes(order.paymentMethod)) bad('Online payments can only be confirmed by the payment provider.', 409);
           const reference = str(body.paymentReference, 'Payment reference', { max: 120 });
-          if (body.paymentStatus === 'paid' && order.paymentMethod === 'bank_transfer' && !reference) bad('Enter the bank transfer reference to mark it paid.');
+          // Status order, offline methods only, and proof for "paid" (see orderRules).
+          const paymentIssue = paymentProblem({ method: order.paymentMethod, current: order.paymentStatus ?? 'pending', next: body.paymentStatus, reference, orderStatus: patch.orderStatus ?? current });
+          if (paymentIssue) bad(paymentIssue.message, paymentIssue.status);
           patch.paymentStatus = body.paymentStatus;
           patch.paymentReference = reference || order.paymentReference || '';
           history.push({ payment: body.paymentStatus, at: now(), by: user.email, note: reference });
@@ -483,7 +473,7 @@ export function createAdminApi(user, staff) {
       const [profiles, orders] = await Promise.all([all('customers'), all('orders', { order: 'createdAt', max: 5000 })]);
       const byKey = new Map();
       const entry = (key) => {
-        if (!byKey.has(key)) byKey.set(key, { key, uid: null, name: '', email: '', phone: '', business: null, registeredAt: null, disabled: false, orders: [], totalSpent: 0 });
+        if (!byKey.has(key)) byKey.set(key, { key, uid: null, name: '', email: '', phone: '', business: null, registeredAt: null, disabled: false, orders: [], totalSpent: 0, addresses: [] });
         return byKey.get(key);
       };
       profiles.forEach((profile) => {
@@ -503,9 +493,17 @@ export function createAdminApi(user, staff) {
         const status = orderStatus(order);
         row.orders.push({ id: order.id, createdAt: order.createdAt, totalAmount: order.totalAmount, status, channel: order.channel ?? 'retail' });
         if (!['cancelled', 'returned'].includes(status)) row.totalSpent += order.totalAmount ?? 0;
+        // Each different delivery address the customer has used, newest first.
+        const a = order.shippingAddress ?? {};
+        const address = [a.buildingVilla, a.address, a.city, a.emirate].filter(Boolean).join(', ');
+        if (address && !row.addresses.includes(address)) row.addresses.push(address);
       });
       return [...byKey.values()]
-        .map((row) => ({ ...row, type: row.business ? 'business' : 'retail', totalSpent: Math.round(row.totalSpent * 100) / 100, guest: !row.uid }))
+        .map((row) => {
+          const purchases = row.orders.filter((order) => !['cancelled', 'returned'].includes(order.status)).length;
+          // New: one purchase so far. Returning: two or more.
+          return { ...row, type: row.business ? 'business' : 'retail', totalSpent: Math.round(row.totalSpent * 100) / 100, guest: !row.uid, purchases, loyalty: purchases >= 2 ? 'returning' : purchases === 1 ? 'new' : 'none', lastOrderAt: row.orders.reduce((last, order) => (String(order.createdAt) > last ? String(order.createdAt) : last), '') || null };
+        })
         .sort((a, b) => String(b.registeredAt ?? '').localeCompare(String(a.registeredAt ?? '')));
     }],
     ['PATCH', /^\/customers\/([^/]+)$/, async () => bad('Disabling sign-in accounts needs the Firebase console (Authentication → Users → Disable account).', 501)],
@@ -618,6 +616,8 @@ export function createAdminApi(user, staff) {
       const site = await one('settings', 'site');
       return { ...DEFAULT_SETTINGS, ...(site ?? {}), inDatabase: (await catalogue()).inDatabase };
     }],
+    // The sales launch date, for every staff role's dashboard (settings/site is public anyway).
+    ['GET', /^\/sales-start$/, async () => ({ salesStartDate: (await one('settings', 'site'))?.salesStartDate ?? '' })],
     ['PUT', /^\/settings$/, async ({ body }) => {
       allow('settings.write');
       const settings = settingsInput(body);

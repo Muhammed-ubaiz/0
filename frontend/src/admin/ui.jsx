@@ -47,12 +47,12 @@ export function Badge({ tone = 'neutral', children, className = '' }) {
 }
 
 const STATUS_TONES = {
-  pending: 'amber', confirmed: 'blue', processing: 'blue', packed: 'blue', shipped: 'blue', delivered: 'green', cancelled: 'red', returned: 'red',
-  paid: 'green', refunded: 'red', active: 'green', draft: 'neutral', archived: 'red', new: 'amber', in_progress: 'blue', replied: 'green', closed: 'neutral',
+  pending: 'amber', confirmed: 'blue', processing: 'blue', packed: 'blue', shipped: 'blue', delivery_failed: 'red', delivered: 'green', cancelled: 'red', returned: 'red',
+  paid: 'green', failed: 'red', refunded: 'red', active: 'green', draft: 'neutral', archived: 'red', new: 'amber', in_progress: 'blue', replied: 'green', closed: 'neutral',
   out: 'red', low: 'amber', ok: 'green', untracked: 'neutral',
 };
 export const StatusBadge = ({ status, label }) => (
-  <Badge tone={STATUS_TONES[status] ?? 'neutral'}>{label ?? (status === 'in_progress' ? 'In progress' : String(status).replace(/^\w/, (c) => c.toUpperCase()))}</Badge>
+  <Badge tone={STATUS_TONES[status] ?? 'neutral'}>{label ?? ({ in_progress: 'In progress', delivery_failed: 'Delivery failed' }[status] || String(status).replace(/^\w/, (c) => c.toUpperCase()))}</Badge>
 );
 
 // ---- Layout pieces -------------------------------------------------------------------

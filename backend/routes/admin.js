@@ -7,21 +7,11 @@ import { normalizeCategory, normalizeProduct, sellsRetail } from '../lib/product
 import { ROLES, isRole, permissionsFor } from '../lib/roles.js';
 import { Conflict } from '../lib/store.js';
 import { bannerInput, categoryInput, couponInput, homepageInput, productInput, settingsInput, str } from '../lib/validate.js';
+import { ORDER_STATUSES, paymentProblem, statusProblem } from '../lib/orderRules.js';
 
-export const ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'delivered', 'cancelled', 'returned'];
-const NEXT = {
-  pending: ['confirmed', 'cancelled'],
-  confirmed: ['processing', 'cancelled'],
-  processing: ['packed', 'cancelled'],
-  packed: ['shipped', 'cancelled'],
-  shipped: ['delivered', 'returned'],
-  delivered: ['returned'],
-  cancelled: [],
-  returned: [],
-};
+export { ORDER_STATUSES };
 // Orders saved before statuses existed were "received".
 export const orderStatus = (order) => (order.orderStatus === 'received' || !order.orderStatus ? 'pending' : order.orderStatus);
-const PAYMENT_STATUSES = ['pending', 'paid', 'refunded'];
 const ENQUIRY_STATUSES = ['new', 'in_progress', 'replied', 'closed'];
 
 const now = () => new Date().toISOString();
@@ -433,8 +423,8 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
         let restock = [];
 
         if (body.status && body.status !== current) {
-          if (!ORDER_STATUSES.includes(body.status)) bad('Unknown order status.');
-          if (!NEXT[current].includes(body.status)) bad(`An order that is ${current} can't be marked ${body.status}.`, 409);
+          const statusIssue = statusProblem(current, body.status);
+          if (statusIssue) bad(statusIssue.message, statusIssue.status);
           patch.orderStatus = body.status;
           history.push({ status: body.status, at: now(), by: req.staff.email, note: str(body.note, 'Note', { max: 300 }) });
           // Cancelled or returned: put tracked stock back, once.
@@ -452,12 +442,10 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
           if (patch.tracking.url && !/^https:\/\//i.test(patch.tracking.url)) bad('The tracking link must start with https://.');
         }
         if (body.paymentStatus && body.paymentStatus !== order.paymentStatus) {
-          if (!PAYMENT_STATUSES.includes(body.paymentStatus)) bad('Unknown payment status.');
-          // Only offline payments are taken today (cash on delivery, bank transfer), recorded by staff with a reference.
-          // An online payment must never be marked paid by hand: that would come from the payment provider.
-          if (!['cash_on_delivery', 'bank_transfer'].includes(order.paymentMethod)) bad('Online payments can only be confirmed by the payment provider.', 409);
           const reference = str(body.paymentReference, 'Payment reference', { max: 120 });
-          if (body.paymentStatus === 'paid' && order.paymentMethod === 'bank_transfer' && !reference) bad('Enter the bank transfer reference to mark it paid.');
+          // Status order, offline methods only, and proof for "paid" (see orderRules).
+          const paymentIssue = paymentProblem({ method: order.paymentMethod, current: order.paymentStatus ?? 'pending', next: body.paymentStatus, reference, orderStatus: patch.orderStatus ?? current });
+          if (paymentIssue) bad(paymentIssue.message, paymentIssue.status);
           patch.paymentStatus = body.paymentStatus;
           patch.paymentReference = reference || order.paymentReference || '';
           history.push({ payment: body.paymentStatus, at: now(), by: req.staff.email, note: reference });

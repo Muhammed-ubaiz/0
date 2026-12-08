@@ -21,6 +21,8 @@ export const contact = {
 export const siteInfo = {
   companyName: 'Ideal Pack',
   logoUrl: '',
+  // Payment methods offered at checkout (Settings → Store → Payments).
+  payments: { cashOnDelivery: true, bankTransfer: true },
   footerText: 'Food packaging, foil, paper, cleaning and storage supplies for businesses and homes across the UAE, from our base in Sharjah.',
 };
 

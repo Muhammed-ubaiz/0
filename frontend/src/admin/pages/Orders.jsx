@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, Printer, ShoppingCart } from 'lucide-react';
+import { FileDown, ShoppingCart } from 'lucide-react';
+import ExportMenu from '../ExportMenu';
 import { siteInfo, contact } from '../../data/site';
 import { toast } from '../../lib/toast';
-import { NEXT_STATUS, ORDER_STATUSES, aed, dateTime, downloadCsv, inRange, orderChannel, statusLabel } from '../lib';
+import { NEXT_STATUS, ORDER_STATUSES, aed, dateTime, inRange, orderChannel, statusLabel } from '../lib';
 import { useAdminData, useSession } from '../useSession';
 import { AButton, Badge, Card, Drawer, Empty, ErrorNote, FilterSelect, Input, PageHeader, Pagination, SearchInput, Select, StatusBadge, Table, TableSkeleton, td } from '../ui';
 import { useConfirm, usePaged } from '../hooks';
@@ -20,7 +21,7 @@ function printInvoice(order) {
     .join('');
   const a = order.shippingAddress ?? {};
   win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Invoice ${escapeHtml(order.id)}</title>
-  <style>body{font:14px/1.5 Inter,Arial,sans-serif;color:#172033;margin:40px}h1{font-size:22px;margin:0}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top}.r{text-align:right}.muted{color:#667085}.grid{display:flex;justify-content:space-between;gap:24px;margin-top:24px}.tot td{border:0;padding:4px 8px}.big{font-size:16px;font-weight:700}@media print{button{display:none}}</style></head><body>
+  <style>body{font:14px/1.5 Inter,Arial,sans-serif;color:#172033;margin:40px}h1{font-size:22px;margin:0}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top}.r{text-align:right}.muted{color:#667085}.grid{display:flex;justify-content:space-between;gap:24px;margin-top:24px}.tot td{border:0;padding:4px 8px}.big{font-size:16px;font-weight:700}@media print{.no-print{display:none}}</style></head><body>
   <div class="grid" style="margin-top:0"><div><h1>${escapeHtml(siteInfo.companyName)}</h1><div class="muted">${escapeHtml(contact.address)}<br>${escapeHtml(contact.phone)} · ${escapeHtml(contact.email)}</div></div>
   <div style="text-align:right"><h1>Invoice</h1><div>${escapeHtml(order.id)}</div><div class="muted">${escapeHtml(dateTime(order.createdAt))}</div></div></div>
   <div class="grid"><div><strong>Bill to</strong><br>${escapeHtml(order.customer?.name)}${order.business ? `<br>${escapeHtml(order.business.name)}` : ''}<br>${escapeHtml(order.customer?.email)}<br>${escapeHtml(order.customer?.phone)}</div>
@@ -28,7 +29,7 @@ function printInvoice(order) {
   <div><strong>Payment</strong><br>${escapeHtml(PAYMENT[order.paymentMethod] ?? order.paymentMethod)}<br>Status: ${escapeHtml(statusLabel(order.paymentStatus))}</div></div>
   <table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Total</th></tr></thead><tbody>${rows}</tbody></table>
   <table style="width:320px;margin-left:auto" class="tot"><tr><td>Subtotal</td><td class="r">${aed(order.subtotal)}</td></tr>${order.discount ? `<tr><td>Discount (${escapeHtml(order.coupon)})</td><td class="r">−${aed(order.discount)}</td></tr>` : ''}<tr><td>Delivery</td><td class="r">${order.deliveryFee ? aed(order.deliveryFee) : 'Free'}</td></tr><tr class="big"><td>Total</td><td class="r">${aed(order.totalAmount)}</td></tr><tr><td class="muted">VAT included</td><td class="r muted">${aed(order.vatIncluded)}</td></tr></table>
-  <p class="muted" style="margin-top:40px">Thank you for your order.</p><button onclick="print()">Print</button></body></html>`);
+  <p class="muted" style="margin-top:40px">Thank you for your order.</p><p class="muted no-print">To save as a PDF: in the print window, choose “Save as PDF” as the printer (Ctrl+P opens it again).</p></body></html>`);
   win.document.close();
   win.focus();
   setTimeout(() => win.print(), 300);
@@ -71,7 +72,7 @@ function OrderDrawer({ order, onClose, onChanged }) {
       title={`Order ${order.id}`}
       subtitle={dateTime(order.createdAt)}
       onClose={onClose}
-      footer={<AButton variant="secondary" onClick={() => printInvoice(order)}><Printer size={15} /> Print invoice</AButton>}
+      footer={<AButton variant="secondary" onClick={() => printInvoice(order)} title="Opens the invoice; choose “Save as PDF” to download it"><FileDown size={15} /> Invoice (PDF)</AButton>}
     >
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2">
@@ -141,11 +142,12 @@ function OrderDrawer({ order, onClose, onChanged }) {
 
         {writable && (
           <Card title="Payment">
-            <p className="text-[13px] text-ink/65">{PAYMENT[order.paymentMethod] ?? order.paymentMethod}. Offline payments are recorded here once received{order.paymentMethod === 'bank_transfer' ? '; a bank transfer needs its reference' : ''}.</p>
+            <p className="text-[13px] text-ink/65">{PAYMENT[order.paymentMethod] ?? order.paymentMethod}. Mark it paid only once the money is received: {order.paymentMethod === 'bank_transfer' ? 'a bank transfer needs its reference.' : 'cash is collected at delivery, so mark the order delivered first or enter the receipt number.'}</p>
             <div className="mt-3 grid gap-3 sm:grid-cols-[180px_1fr_auto] sm:items-end">
               <Select label="Payment status" value={payment.status} onChange={(event) => setPayment({ ...payment, status: event.target.value })}>
                 <option value="pending">Pending</option>
                 <option value="paid">Paid</option>
+                <option value="failed">Failed</option>
                 <option value="refunded">Refunded</option>
               </Select>
               <Input label="Reference" value={payment.reference} onChange={(event) => setPayment({ ...payment, reference: event.target.value })} maxLength={120} />
@@ -201,20 +203,19 @@ export default function Orders() {
   const paged = usePaged(rows, 25);
   const open = (data ?? []).find((order) => order.id === openId);
 
-  const exportCsv = () =>
-    downloadCsv(`orders-${new Date().toISOString().slice(0, 10)}.csv`, rows, [
+  const exportColumns = [
       { label: 'Order ID', value: (o) => o.id }, { label: 'Date', value: (o) => o.createdAt }, { label: 'Customer', value: (o) => o.customer?.name },
       { label: 'Email', value: (o) => o.customer?.email }, { label: 'Phone', value: (o) => o.customer?.phone }, { label: 'Type', value: orderChannel },
-      { label: 'Items', value: (o) => (o.items ?? []).map((l) => `${l.quantity} x ${l.sku || l.handle}`).join('; ') }, { label: 'Subtotal', value: (o) => o.subtotal },
-      { label: 'Discount', value: (o) => o.discount ?? 0 }, { label: 'Delivery', value: (o) => o.deliveryFee }, { label: 'Total', value: (o) => o.totalAmount },
+      { label: 'Items', value: (o) => (o.items ?? []).map((l) => `${l.quantity} x ${l.sku || l.handle}`).join('; ') }, { label: 'Subtotal (AED)', type: 'number', value: (o) => o.subtotal },
+      { label: 'Discount (AED)', type: 'number', value: (o) => o.discount ?? 0 }, { label: 'Delivery (AED)', type: 'number', value: (o) => o.deliveryFee }, { label: 'Total (AED)', type: 'number', value: (o) => o.totalAmount },
       { label: 'Payment method', value: (o) => o.paymentMethod }, { label: 'Payment status', value: (o) => o.paymentStatus }, { label: 'Order status', value: (o) => o.orderStatus },
       { label: 'Emirate', value: (o) => o.shippingAddress?.emirate }, { label: 'Tracking', value: (o) => o.tracking?.number ?? '' },
-    ]);
+  ];
 
   const dateInput = 'h-10 rounded-md border border-line bg-white px-2 text-[13.5px]';
   return (
     <>
-      <PageHeader title="Orders" description="Every order placed on the store." actions={<AButton variant="secondary" onClick={exportCsv} disabled={!rows.length}><Download size={15} /> Export CSV</AButton>} />
+      <PageHeader title="Orders" description="Every order placed on the store." actions={<ExportMenu filename={`orders-${new Date().toISOString().slice(0, 10)}`} title="Order report" subtitle={[status && statusLabel(status), from && `from ${from}`, to && `to ${to}`].filter(Boolean).join(' · ') || 'All orders'} rows={rows} columns={exportColumns} summary={[['Orders', String(rows.length)], ['Value', aed(rows.reduce((s, o) => s + (o.totalAmount || 0), 0))]]} />} />
       <ErrorNote error={error} onRetry={reload} />
       <Card bodyClass="p-0">
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">

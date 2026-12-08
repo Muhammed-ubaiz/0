@@ -295,6 +295,22 @@ export function homepageInput(body, { isRetailHandle }) {
   return { sections: clean, announcements };
 }
 
+// A calendar date (YYYY-MM-DD), or '' when not set.
+const calendarDay = (value, label) => {
+  if (value == null || value === '') return '';
+  const text = String(value).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || Number.isNaN(Date.parse(`${text}T00:00:00Z`))) fail(`${label} must be a date.`);
+  return text;
+};
+
+// Payment methods offered at checkout, and the bank details sent for transfers.
+const paymentsValue = (payments) => {
+  const p = payments ?? {};
+  const value = { cashOnDelivery: p.cashOnDelivery !== false, bankTransfer: p.bankTransfer !== false, bankDetails: str(p.bankDetails, 'Bank details', { max: 500, multiline: true }) };
+  if (!value.cashOnDelivery && !value.bankTransfer) fail('Keep at least one payment method switched on.');
+  return value;
+};
+
 export function settingsInput(body) {
   if (!body || typeof body !== 'object') fail('Missing settings.');
   const social = body.social ?? {};
@@ -319,7 +335,10 @@ export function settingsInput(body) {
       freeFrom: money(delivery.freeFrom, 'Free delivery threshold', { required: true, max: 100000 }),
     },
     tax: { vatRate: money(tax.vatRate, 'VAT rate', { required: true, max: 50 }), pricesInclude: tax.pricesInclude !== false },
+    payments: paymentsValue(body.payments),
     footerText: str(body.footerText, 'Footer text', { max: 300 }),
+    // Orders before this day (for example test orders) are left out of dashboard and report figures.
+    salesStartDate: calendarDay(body.salesStartDate, 'Sales launch date'),
     seo: { title: str(body.seo?.title, 'Default SEO title', { max: 70 }), description: str(body.seo?.description, 'Default meta description', { max: 160 }) },
   };
 }

@@ -200,7 +200,9 @@ app.post('/api/orders', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 10
     data = await catalog.load();
     const code = typeof req.body?.couponCode === 'string' ? req.body.couponCode.trim().toUpperCase().slice(0, 30) : '';
     const coupon = code ? ((await store.get('coupons', code)) ?? { code, active: false }) : null;
-    order = buildOrder(req.body, (handle) => data.index.get(handle), { idempotencyKey, delivery: data.settings.delivery, coupon });
+    const payments = data.settings.payments ?? {};
+    const paymentMethods = [payments.cashOnDelivery !== false && 'cash_on_delivery', payments.bankTransfer !== false && 'bank_transfer'].filter(Boolean);
+    order = buildOrder(req.body, (handle) => data.index.get(handle), { idempotencyKey, delivery: data.settings.delivery, coupon, paymentMethods });
   } catch (err) {
     return sendError(res, err, 'We could not check your order.');
   }

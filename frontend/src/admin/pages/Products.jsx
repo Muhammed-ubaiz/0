@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { Copy, Database, Download, MoreHorizontal, Package, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { imageUrl } from '../../lib/catalog';
 import { toast } from '../../lib/toast';
-import { aed, downloadCsv, number, parseCsv, stockState } from '../lib';
+import { aed, countsAsRevenue, dateTime, downloadCsv, number, parseCsv, stockState } from '../lib';
+import { useSalesOrders } from '../useSalesOrders';
 import ProductForm from '../ProductForm';
 import { useAdminData, useSession } from '../useSession';
 import { AButton, Card, Empty, ErrorNote, FilterSelect, Modal, PageHeader, Pagination, SearchInput, StatusBadge, Table, TableSkeleton, td } from '../ui';
@@ -121,10 +122,54 @@ function RowMenu({ product, onEdit, onDuplicate, onArchive, onDelete, canDelete 
   );
 }
 
+/** One product's sales, from real orders: every order line, newest first. */
+function SalesHistory({ product, sales, onClose }) {
+  const lines = sales?.lines ?? [];
+  return (
+    <Modal title={`Sales history: ${product.title}`} onClose={onClose} size="lg">
+      <div className="mb-3 grid grid-cols-3 gap-3 text-[13px]">
+        <div className="rounded-md border border-line p-3"><p className="text-ink/55">Units sold</p><p className="font-mono text-[17px] font-bold">{number(sales?.quantity ?? 0)}</p></div>
+        <div className="rounded-md border border-line p-3"><p className="text-ink/55">Revenue</p><p className="font-mono text-[17px] font-bold">{aed(sales?.revenue ?? 0)}</p></div>
+        <div className="rounded-md border border-line p-3"><p className="text-ink/55">Orders</p><p className="font-mono text-[17px] font-bold">{number(lines.length)}</p></div>
+      </div>
+      {lines.length ? (
+        <Table head={['Order', 'Date', 'Type', 'Quantity', 'Line total']} minWidth={520}>
+          {lines.map((line) => (
+            <tr key={`${line.id}-${line.mode}`}>
+              <td className={`${td} font-mono text-[12px]`}><a href={`/admin/orders?open=${line.id}`} className="font-semibold text-blue hover:underline">{line.id}</a></td>
+              <td className={`${td} whitespace-nowrap text-ink/60`}>{dateTime(line.createdAt)}</td>
+              <td className={`${td} capitalize`}>{line.mode ?? 'retail'}</td>
+              <td className={`${td} font-mono`}>{number(line.quantity)}</td>
+              <td className={`${td} font-mono`}>{aed(line.lineTotal)}</td>
+            </tr>
+          ))}
+        </Table>
+      ) : (
+        <p className="py-6 text-center text-[13.5px] text-ink/55">No sales data available for this product.</p>
+      )}
+    </Modal>
+  );
+}
+
 export default function Products({ channel }) {
   const { can, call } = useSession();
   const confirm = useConfirm();
   const { data, error, loading, reload } = useAdminData('/products');
+  // Units sold per product, from real orders (cancelled and returned left out).
+  const showSales = can('orders.read');
+  const salesOrders = useSalesOrders({ enabled: showSales });
+  const [history, setHistory] = useState(null);
+  const sold = useMemo(() => {
+    const map = new Map();
+    salesOrders.data.filter(countsAsRevenue).forEach((order) => (order.items ?? []).forEach((line) => {
+      const row = map.get(line.handle) ?? { quantity: 0, revenue: 0, lines: [] };
+      row.quantity += line.quantity || 0;
+      row.revenue += line.lineTotal || 0;
+      row.lines.push({ id: order.id, createdAt: order.createdAt, mode: line.mode, quantity: line.quantity, lineTotal: line.lineTotal });
+      map.set(line.handle, row);
+    }));
+    return map;
+  }, [salesOrders.data]);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [stock, setStock] = useState('');
@@ -155,9 +200,11 @@ export default function Products({ channel }) {
       'price-asc': (a, b) => price(a) - price(b),
       'price-desc': (a, b) => price(b) - price(a),
       stock: (a, b) => (a.stock ?? Infinity) - (b.stock ?? Infinity),
+      best: (a, b) => (sold.get(b.handle)?.quantity ?? 0) - (sold.get(a.handle)?.quantity ?? 0) || a.title.localeCompare(b.title),
+      least: (a, b) => (sold.get(a.handle)?.quantity ?? 0) - (sold.get(b.handle)?.quantity ?? 0) || a.title.localeCompare(b.title),
     };
     return list.sort(sorters[sort]);
-  }, [data, wholesale, query, category, stock, status, sort]);
+  }, [data, wholesale, query, category, stock, status, sort, sold]);
   const paged = usePaged(rows, 25);
 
   const toggle = (handle) => setSelected((current) => {
@@ -245,6 +292,8 @@ export default function Products({ channel }) {
             <option value="price-asc">Price: low to high</option>
             <option value="price-desc">Price: high to low</option>
             <option value="stock">Stock: lowest first</option>
+            {showSales && <option value="best">Best-selling</option>}
+            {showSales && <option value="least">Least-selling</option>}
           </FilterSelect>
         </div>
 
@@ -273,7 +322,7 @@ export default function Products({ channel }) {
             <Table
               head={[
                 writable ? <input type="checkbox" aria-label="Select all on this page" checked={allOnPage} onChange={() => setSelected((current) => { const next = new Set(current); paged.rows.forEach((p) => (allOnPage ? next.delete(p.handle) : next.add(p.handle))); return next; })} className="size-4 accent-[var(--color-brand)]" /> : '',
-                'Product', 'Category', wholesale ? 'Wholesale price' : 'Price', wholesale ? 'MOQ' : 'Sold in', 'Stock', 'Status', '',
+                'Product', 'Category', wholesale ? 'Wholesale price' : 'Price', wholesale ? 'MOQ' : 'Sold in', 'Stock', ...(showSales ? ['Units sold'] : []), 'Status', '',
               ]}
               minWidth={860}
             >
@@ -301,6 +350,11 @@ export default function Products({ channel }) {
                     </td>
                     <td className={`${td} whitespace-nowrap`}>{wholesale ? `${product.wholesale?.moq ?? 1} packs` : <span className="capitalize">{product.channel === 'both' ? 'Retail + wholesale' : 'Retail'}</span>}</td>
                     <td className={td}><StatusBadge status={state} label={state === 'untracked' ? 'Not tracked' : state === 'out' ? 'Out of stock' : number(product.stock)} /></td>
+                    {showSales && (
+                      <td className={`${td} whitespace-nowrap`}>
+                        <button type="button" onClick={() => setHistory(product)} className="font-mono font-semibold text-blue hover:underline" title="Sales history">{number(sold.get(product.handle)?.quantity ?? 0)}</button>
+                      </td>
+                    )}
                     <td className={td}><StatusBadge status={product.status} /></td>
                     <td className={`${td} w-12 text-right`}>
                       {writable && data.inDatabase && (
@@ -336,6 +390,7 @@ export default function Products({ channel }) {
           }}
         />
       )}
+      {history && <SalesHistory product={history} sales={sold.get(history.handle)} onClose={() => setHistory(null)} />}
       {importing && <ImportDialog onClose={() => setImporting(false)} onDone={() => { setImporting(false); reload(); }} />}
     </>
   );

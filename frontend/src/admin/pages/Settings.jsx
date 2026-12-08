@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { KeyRound, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { useAuth } from '../../context/auth';
+import AccountId from '../AccountId';
 import { toast } from '../../lib/toast';
 import ImageManager from '../ImageManager';
 import { dateTime } from '../lib';
@@ -67,6 +69,24 @@ function StoreSettings() {
         </div>
         <div className="mt-2"><Toggle label="Prices include VAT" description="Product prices on the store are shown with VAT included." checked={form.tax?.pricesInclude !== false} onChange={(pricesInclude) => set({ tax: { ...form.tax, pricesInclude } })} /></div>
         <p className="mt-2 text-[12.5px] text-ink/55">The server uses these values for every order total, so the store and checkout always agree.</p>
+      </Card>
+      <Card title="Payments">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Toggle label="Cash on delivery" description="Customers pay when the order arrives." checked={form.payments?.cashOnDelivery !== false} onChange={(cashOnDelivery) => set({ payments: { ...form.payments, cashOnDelivery } })} />
+          <Toggle label="Bank transfer" description="Customers pay by transfer; record the reference on the order." checked={form.payments?.bankTransfer !== false} onChange={(bankTransfer) => set({ payments: { ...form.payments, bankTransfer } })} />
+        </div>
+        <Textarea className="mt-3" label="Bank details for transfers" rows={3} maxLength={500} hint="Account name, bank and IBAN, kept here for staff to send to customers who pay by transfer." value={form.payments?.bankDetails ?? ''} onChange={(event) => set({ payments: { ...form.payments, bankDetails: event.target.value } })} />
+        <p className="mt-2 text-[12.5px] text-ink/55">Checkout only offers the methods switched on here. Online card payments need a payment provider account, which isn’t connected yet.</p>
+      </Card>
+      <Card title="Sales reports">
+        <Input
+          className="max-w-xs"
+          label="Sales launch date"
+          type="date"
+          max="2100-12-31"
+          hint="The day you started selling. The dashboard and reports count orders from this day on, so test orders placed before it are left out. They stay on the Orders page. Leave empty to count every order."
+          {...bind('salesStartDate')}
+        />
       </Card>
       <Card title="Search engines">
         <div className="space-y-3">
@@ -181,14 +201,53 @@ function AuditLog() {
   );
 }
 
+/** The signed-in admin's own account: who they are, their role, and a password reset. */
+function Profile() {
+  const { staff, user } = useSession();
+  const { resetPassword } = useAuth();
+  const [sending, setSending] = useState(false);
+  const reset = async () => {
+    setSending(true);
+    try {
+      await resetPassword(staff.email);
+      toast(`A password reset link was sent to ${staff.email}.`);
+    } catch (err) {
+      toast(err.message, { tone: 'error' });
+    } finally {
+      setSending(false);
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <Card title="Admin profile">
+        <dl className="grid gap-4 text-[14px] sm:grid-cols-2">
+          <div><dt className="text-[12.5px] text-ink/55">Email</dt><dd className="font-semibold">{staff?.email}</dd></div>
+          <div><dt className="text-[12.5px] text-ink/55">Role</dt><dd><Badge tone="navy">{staff?.roleName}</Badge></dd></div>
+          <div><dt className="text-[12.5px] text-ink/55">Last sign-in</dt><dd>{user?.metadata?.lastSignInTime ? dateTime(user.metadata.lastSignInTime) : '–'}</dd></div>
+          <div><dt className="text-[12.5px] text-ink/55">Account created</dt><dd>{user?.metadata?.creationTime ? dateTime(user.metadata.creationTime) : '–'}</dd></div>
+          <div className="sm:col-span-2"><dt className="text-[12.5px] text-ink/55">Account ID</dt><dd><AccountId uid={staff?.uid} /></dd></div>
+        </dl>
+      </Card>
+      <Card title="Password and security">
+        <p className="text-[13.5px] text-ink/70">
+          Sign-in uses Firebase Authentication. The dashboard always asks for your password when it opens, and access is checked against your admin role on every request.
+          To change your password, we email you a secure reset link: the password itself is never seen or stored by this dashboard.
+        </p>
+        <AButton className="mt-3" variant="secondary" onClick={reset} loading={sending}><KeyRound size={15} /> Email me a password reset link</AButton>
+      </Card>
+    </div>
+  );
+}
+
 export default function Settings() {
   const { can } = useSession();
-  const [tab, setTab] = useState('store');
-  const tabs = [['store', 'Store settings'], can('team.manage') && ['team', 'Team and roles'], can('audit.read') && ['audit', 'Audit log']].filter(Boolean);
+  const [tab, setTab] = useState(can('settings.read') ? 'store' : 'profile');
+  const tabs = [can('settings.read') && ['store', 'Store settings'], ['profile', 'My profile'], can('team.manage') && ['team', 'Team and roles'], can('audit.read') && ['audit', 'Audit log']].filter(Boolean);
   return (
     <>
-      <PageHeader title="Settings" description="Company details, delivery, tax, team access and the record of admin actions." />
+      <PageHeader title="Settings" description="Company details, payments, delivery, tax, your profile, team access and the record of admin actions." />
       <div className="mb-4"><Tabs tabs={tabs} value={tab} onChange={setTab} /></div>
+      {tab === 'profile' && <Profile />}
       {tab === 'store' && <StoreSettings />}
       {tab === 'team' && <Team />}
       {tab === 'audit' && <AuditLog />}

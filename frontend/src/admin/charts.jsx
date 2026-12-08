@@ -26,7 +26,7 @@ function ViewToggle({ table, setTable }) {
  * two stack (retail below wholesale) with a 2px gap between the segments.
  * `format` is used in tooltips and the table; `axisFormat` gives the short axis labels.
  */
-export function ColumnChart({ data, series, format, axisFormat = axisAed, height = 220, caption, empty = 'No sales in this period yet' }) {
+export function ColumnChart({ data, series, format, axisFormat = axisAed, height = 220, caption, empty = 'No sales data available' }) {
   const [hover, setHover] = useState(null);
   const [table, setTable] = useState(false);
   const totals = data.map((row) => series.reduce((sum, item) => sum + (row[item.key] || 0), 0));

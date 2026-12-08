@@ -100,7 +100,8 @@ export function newOrderId(idempotencyKey, now = new Date()) {
  * Validates an order request and prices it from the catalogue.
  * Returns the order to save, or throws InvalidRequest with a message for the customer.
  */
-export function buildOrder(body, findProduct, { idempotencyKey, now = new Date(), delivery = DEFAULT_DELIVERY, coupon = null } = {}) {
+// `paymentMethods`: the methods switched on in the admin settings (all by default).
+export function buildOrder(body, findProduct, { idempotencyKey, now = new Date(), delivery = DEFAULT_DELIVERY, coupon = null, paymentMethods = PAYMENT_METHODS } = {}) {
   if (!body || typeof body !== 'object') fail('Missing order details.');
   const { items, customer = {}, shippingAddress = {}, paymentMethod, notes, expectedTotal } = body;
 
@@ -143,6 +144,7 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
 
   const method = paymentMethod ?? 'cash_on_delivery';
   if (!PAYMENT_METHODS.includes(method)) fail('Please choose a payment method.');
+  if (!paymentMethods.includes(method)) fail('That payment method is not available right now. Please choose another.');
   const cleanNotes = longText(notes, { max: 1000 });
   if (cleanNotes === null) fail('Order notes can be up to 1000 characters.');
 
