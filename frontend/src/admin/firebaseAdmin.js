@@ -687,6 +687,24 @@ export async function readStaff(user) {
   }
 }
 
+/**
+ * First-admin setup: tries to create the signed-in account's own admin record. The security
+ * rules allow this only for the store owner's account (pinned by UID in firestore.rules) and
+ * only while it has no record; for anyone else Firestore refuses and this returns null.
+ */
+export async function claimInitialAdmin(user) {
+  const fs = await loadFirestore();
+  if (!fs) return null;
+  const record = { role: 'admin', email: user.email ?? '', active: true, updatedAt: new Date().toISOString(), updatedBy: 'first-admin-setup' };
+  try {
+    await fs.setDoc(fs.doc(fs.db, 'admins', user.uid), record);
+    return record;
+  } catch (error) {
+    if (error.code === 'permission-denied') return null;
+    throw explain(error);
+  }
+}
+
 /** Uploads one image to Firebase Storage (catalog/<folder>/…); the rules check the role, type and size. */
 export async function uploadToStorage(file, folder) {
   if (!['products', 'categories', 'banners', 'brand'].includes(folder)) throw new Error('Unknown upload folder.');

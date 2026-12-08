@@ -64,6 +64,17 @@ service cloud.firestore {
         && request.resource.data.role in ['admin', 'product_manager', 'order_manager']
         && request.resource.data.keys().hasOnly(['role', 'email', 'name', 'active', 'updatedAt', 'updatedBy']);
       allow delete: if isAdmin() && request.auth.uid != uid;
+
+      // First-admin setup, so the first admin needs neither an existing admin nor server keys:
+      // only the store owner's account, pinned here by its Firebase user ID (UID), may create its
+      // OWN record, only as an active admin, and only while it has none. These rules can only be
+      // deployed by the project owner, so a browser can't change who this is.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && uid == 'hXHqJuiehNPhuHABobgruWqv2uC3'
+        && request.resource.data.role == 'admin'
+        && request.resource.data.active == true
+        && request.resource.data.keys().hasOnly(['role', 'email', 'active', 'updatedAt', 'updatedBy']);
     }
 
     // ---- Public catalogue ----------------------------------------------------------------
