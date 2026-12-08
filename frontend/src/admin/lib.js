@@ -13,6 +13,13 @@ export const aedShort = (value) => {
   const n = Number(value || 0);
   return n >= 10000 ? `AED ${(n / 1000).toLocaleString('en-AE', { maximumFractionDigits: 1 })}k` : aed(n);
 };
+// Short chart-axis labels: AED 0, AED 250, AED 2.5k, AED 1.2M.
+export const axisAed = (value) => {
+  const n = Number(value || 0);
+  if (n >= 1e6) return `AED ${+(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e3) return `AED ${+(n / 1e3).toFixed(1)}k`;
+  return `AED ${Math.round(n)}`;
+};
 export const number = (value) => Number(value || 0).toLocaleString('en-AE');
 export const dateTime = (value) => (value ? new Date(value).toLocaleString('en-AE', { dateStyle: 'medium', timeStyle: 'short' }) : '–');
 export const date = (value) => (value ? new Date(value).toLocaleDateString('en-AE', { dateStyle: 'medium' }) : '–');
