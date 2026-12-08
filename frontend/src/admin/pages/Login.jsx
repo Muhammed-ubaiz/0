@@ -8,12 +8,16 @@ import { useSession } from '../useSession';
 // (Settings → Team) or with backend/scripts/set-role.js.
 export default function AdminLogin() {
   const { signIn, resetPassword, signOut } = useAuth();
-  const { status, isAuthConfigured } = useSession();
+  const { status, isAuthConfigured, user, error: sessionError } = useSession();
   const { state } = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
+
+  // After Firebase accepts the password, the server still checks the role before the dashboard opens.
+  const checking = Boolean(user) && status === 'loading';
+  const working = busy || checking;
 
   if (status === 'ready') return <Navigate to={state?.from?.startsWith('/admin') ? state.from : '/admin'} replace />;
 
@@ -26,8 +30,8 @@ export default function AdminLogin() {
     setBusy(true);
     setMessage(null);
     try {
-      // An account without admin access is signed out first, so only the new attempt's result shows.
-      if (status === 'denied') await signOut();
+      // An account without access (or whose check failed) is signed out first, so only the new attempt's result shows.
+      if (status === 'denied' || status === 'error') await signOut();
       await signIn(form.email.trim(), form.password, true);
     } catch (error) {
       setMessage({ tone: 'error', text: error.message });
@@ -64,9 +68,11 @@ export default function AdminLogin() {
               Sign-in is not set up on this site yet: add the Firebase web keys (VITE_FIREBASE_API_KEY, VITE_FIREBASE_APP_ID) and rebuild.
             </p>
           )}
-          {status === 'denied' && !message && !busy && (
+          {(status === 'denied' || status === 'error') && !message && !busy && (
             <div role="alert" className="mt-5 rounded-md border border-red/30 bg-[#fdecee] px-3 py-2.5 text-[13px] text-[#8a0f18]">
-              This account doesn’t have admin access.{' '}
+              {status === 'denied'
+                ? `${user?.email ?? 'This account'} doesn’t have admin access yet. A super admin can give it a role.`
+                : sessionError}{' '}
               <button type="button" className="font-semibold underline" onClick={() => signOut()}>Use another account</button>
             </div>
           )}
@@ -97,9 +103,9 @@ export default function AdminLogin() {
                 </button>
               </span>
             </div>
-            <button type="submit" disabled={busy || !isAuthConfigured} className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-brand text-[14.5px] font-bold text-white transition-colors hover:bg-navy disabled:opacity-60">
-              {busy && <Loader2 size={17} className="animate-spin" aria-hidden="true" />}
-              {busy ? 'Signing in…' : 'Sign in'}
+            <button type="submit" disabled={working || !isAuthConfigured} aria-busy={working} className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-brand text-[14.5px] font-bold text-white transition-colors hover:bg-navy disabled:opacity-60">
+              {working && <Loader2 size={17} className="animate-spin" aria-hidden="true" />}
+              {checking ? 'Checking access…' : busy ? 'Signing in…' : 'Sign in'}
             </button>
           </form>
         </div>

@@ -1,6 +1,29 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/auth';
+import { isApiConfigured } from '../lib/api';
 import { adminApi } from './lib';
+
+/**
+ * The staff profile for a signed-in user. A role given after the user signed in is only in
+ * a fresh ID token, so a refusal (403) is retried once with a refreshed token before it counts.
+ */
+async function loadStaff(user) {
+  try {
+    return await adminApi(user, '/me');
+  } catch (error) {
+    if (error.status !== 403) throw error;
+    await user.getIdToken(true);
+    return adminApi(user, '/me');
+  }
+}
+
+/** A message the person signing in can act on, for each way the role check can fail. */
+function explain(error) {
+  if (!isApiConfigured) return 'The admin service is not connected on this site yet (VITE_API_URL is not set), so your role can’t be checked.';
+  if (error.unavailable && !error.status) return 'We couldn’t reach the admin service. Check that the backend is running, then try again.';
+  if (error.status === 401) return `The server couldn’t verify your sign-in (${error.message}). Sign out and sign in again.`;
+  return error.message;
+}
 import { SessionContext } from './useSession';
 
 export function AdminSessionProvider({ children }) {
@@ -16,12 +39,12 @@ export function AdminSessionProvider({ children }) {
     }
     Promise.resolve()
       .then(() => !cancelled && setStaff((current) => ({ ...current, status: 'loading' })))
-      .then(() => adminApi(user, '/me'))
+      .then(() => loadStaff(user))
       .then((data) => !cancelled && setStaff({ status: 'ready', data, error: '' }))
       .catch((error) => {
         if (cancelled) return;
-        // Signed in, but the server couldn't verify the session: show why instead of looping back to the login page.
-        setStaff({ status: error.status === 403 ? 'denied' : 'error', data: null, error: error.status === 401 ? `The server could not verify your sign-in (${error.message}). Sign out and sign in again; if it keeps happening, check the backend's Firebase setup.` : error.message });
+        // Signed in, but no access or no answer: say why instead of looping back to the login page.
+        setStaff({ status: error.status === 403 ? 'denied' : 'error', data: null, error: explain(error) });
       });
     return () => {
       cancelled = true;

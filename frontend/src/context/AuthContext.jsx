@@ -16,9 +16,19 @@ const MESSAGES = {
   'auth/popup-blocked': 'Your browser blocked the Google sign-in window. Please allow pop-ups and try again.',
   'auth/operation-not-allowed': 'Sign-in with email is not switched on yet. Please contact us to place your order.',
   'auth/configuration-not-found': 'Sign-in with email is not switched on yet. Please contact us to place your order.',
+  'auth/invalid-login-credentials': 'That email and password do not match. Check the email, or use “Forgot password?” to set a new password.',
+  'auth/missing-password': 'Please enter your password.',
+  'auth/user-disabled': 'This account has been disabled. Please contact the store.',
+  'auth/unauthorized-domain': 'Sign-in is not allowed from this web address. Add it under Firebase → Authentication → Settings → Authorized domains.',
+  'auth/invalid-api-key': 'Sign-in is set up with an invalid Firebase key. Check VITE_FIREBASE_API_KEY.',
+  'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'Sign-in is set up with an invalid Firebase key. Check VITE_FIREBASE_API_KEY.',
 };
 
-const friendly = (error) => new Error(MESSAGES[error.code] || 'Something went wrong. Please try again.');
+// Unknown errors keep Firebase's code, so the message is still something to act on.
+const friendly = (error) => {
+  const message = MESSAGES[error.code] || `Sign-in failed${error.code ? ` (${error.code.replace('auth/', '')})` : ''}. Please try again.`;
+  return Object.assign(new Error(message), { code: error.code });
+};
 
 async function requireSdk() {
   const sdk = await loadAuthSdk();
