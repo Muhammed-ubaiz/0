@@ -5,6 +5,11 @@ import { useAuth } from '../../context/auth';
 import AccountId from '../AccountId';
 import { useSession } from '../useSession';
 
+// Every "wrong email or password" answer from Firebase gets the same message, so the form
+// never reveals which emails have accounts.
+const BAD_CREDENTIALS = new Set(['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email', 'auth/missing-password']);
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 // Staff sign-in. There is no sign-up here: admin access is granted by an admin
 // (Settings → Team) or with backend/scripts/set-role.js.
 export default function AdminLogin() {
@@ -28,6 +33,10 @@ export default function AdminLogin() {
       setMessage({ tone: 'error', text: 'Enter your email and password.' });
       return;
     }
+    if (!EMAIL.test(form.email.trim())) {
+      setMessage({ tone: 'error', text: 'Invalid username or password' });
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
@@ -35,7 +44,9 @@ export default function AdminLogin() {
       if (status === 'denied' || status === 'error') await signOut();
       await signIn(form.email.trim(), form.password, true);
     } catch (error) {
-      setMessage({ tone: 'error', text: error.message });
+      // Network, rate-limit and setup problems keep their own message so they can be fixed.
+      setMessage({ tone: 'error', text: BAD_CREDENTIALS.has(error.code) ? 'Invalid username or password' : error.message });
+      setForm((current) => ({ ...current, password: '' }));
     } finally {
       setBusy(false);
     }
