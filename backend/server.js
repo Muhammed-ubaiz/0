@@ -314,7 +314,7 @@ app.put('/api/account', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 20
 
 // ---- Admin API ----------------------------------------------------------------------
 
-// Verified emails in ADMIN_EMAILS act as super admins until roles are assigned with scripts/set-role.js.
+// Verified emails in ADMIN_EMAILS act as admins until roles are assigned with scripts/set-role.js.
 const adminEmails = (process.env.ADMIN_EMAILS || '')
   .split(',')
   .map((email) => email.trim().toLowerCase())

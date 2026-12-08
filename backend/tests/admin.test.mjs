@@ -88,8 +88,10 @@ test('roles: order managers cannot edit products, product managers cannot read o
   assert.equal(can('order_manager', 'products.write'), false);
   assert.equal(can('product_manager', 'orders.read'), false);
   assert.equal(can('product_manager', 'products.write'), true);
-  assert.equal(can('admin', 'team.manage'), false);
-  assert.equal(can('super_admin', 'team.manage'), true);
+  assert.equal(can('admin', 'team.manage'), true);
+  assert.equal(can('admin', 'settings.write'), true);
+  assert.equal(can('product_manager', 'team.manage'), false);
+  assert.equal(can('super_admin', 'team.manage'), false);
   assert.equal(can(null, 'dashboard.view'), false);
 });
 

@@ -25,10 +25,10 @@ service firebase.storage {
     match /catalog/{folder}/{file} {
       allow read: if true;
       allow create, update: if isImage() && (
-        ((folder == 'products' || folder == 'categories' || folder == 'banners') && staffWith(['super_admin', 'admin', 'product_manager']))
-        || (folder == 'brand' && staffWith(['super_admin', 'admin']))
+        ((folder == 'products' || folder == 'categories' || folder == 'banners') && staffWith(['admin', 'product_manager']))
+        || (folder == 'brand' && staffWith(['admin']))
       );
-      allow delete: if staffWith(['super_admin', 'admin']);
+      allow delete: if staffWith(['admin']);
     }
 
     match /{allPaths=**} {

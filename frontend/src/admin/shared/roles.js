@@ -1,10 +1,9 @@
 // Copy of backend/lib/roles.js. Keep the two in step; firestore.rules enforces the same matrix.
-// Admin roles and what each may do. Roles are Firebase custom claims ({ role: 'admin' }),
-// set only from the server (scripts/set-role.js or the Settings page by a super admin),
+// Admin roles and what each may do. Admin has full access; the two managers are optional, limited roles. Roles are Firebase custom claims ({ role: 'admin' }),
+// set only by trusted code (scripts/set-role.js on the server, or an admin on Settings → Team),
 // so a browser can never give itself a role.
 
 export const ROLES = {
-  super_admin: 'Super Admin',
   admin: 'Admin',
   product_manager: 'Product Manager',
   order_manager: 'Order Manager',
@@ -12,28 +11,28 @@ export const ROLES = {
 
 // Permission → roles that have it.
 const MATRIX = {
-  'dashboard.view': ['super_admin', 'admin', 'product_manager', 'order_manager'],
-  'products.read': ['super_admin', 'admin', 'product_manager', 'order_manager'],
-  'products.write': ['super_admin', 'admin', 'product_manager'],
-  'products.delete': ['super_admin', 'admin'],
-  'categories.write': ['super_admin', 'admin', 'product_manager'],
-  'inventory.read': ['super_admin', 'admin', 'product_manager', 'order_manager'],
-  'inventory.write': ['super_admin', 'admin', 'product_manager'],
-  'orders.read': ['super_admin', 'admin', 'order_manager'],
-  'orders.write': ['super_admin', 'admin', 'order_manager'],
-  'customers.read': ['super_admin', 'admin', 'order_manager'],
-  'customers.write': ['super_admin', 'admin'],
-  'enquiries.read': ['super_admin', 'admin', 'order_manager'],
-  'enquiries.write': ['super_admin', 'admin', 'order_manager'],
-  'content.write': ['super_admin', 'admin', 'product_manager'],
-  'offers.read': ['super_admin', 'admin', 'product_manager'],
-  'offers.write': ['super_admin', 'admin'],
-  'reports.view': ['super_admin', 'admin'],
-  'settings.read': ['super_admin', 'admin'],
-  'settings.write': ['super_admin', 'admin'],
-  'team.manage': ['super_admin'],
-  'audit.read': ['super_admin', 'admin'],
-  'catalogue.import': ['super_admin'],
+  'dashboard.view': ['admin', 'product_manager', 'order_manager'],
+  'products.read': ['admin', 'product_manager', 'order_manager'],
+  'products.write': ['admin', 'product_manager'],
+  'products.delete': ['admin'],
+  'categories.write': ['admin', 'product_manager'],
+  'inventory.read': ['admin', 'product_manager', 'order_manager'],
+  'inventory.write': ['admin', 'product_manager'],
+  'orders.read': ['admin', 'order_manager'],
+  'orders.write': ['admin', 'order_manager'],
+  'customers.read': ['admin', 'order_manager'],
+  'customers.write': ['admin'],
+  'enquiries.read': ['admin', 'order_manager'],
+  'enquiries.write': ['admin', 'order_manager'],
+  'content.write': ['admin', 'product_manager'],
+  'offers.read': ['admin', 'product_manager'],
+  'offers.write': ['admin'],
+  'reports.view': ['admin'],
+  'settings.read': ['admin'],
+  'settings.write': ['admin'],
+  'team.manage': ['admin'],
+  'audit.read': ['admin'],
+  'catalogue.import': ['admin'],
 };
 
 export const PERMISSIONS = Object.keys(MATRIX);

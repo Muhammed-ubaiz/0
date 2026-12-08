@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 
-/** The signed-in account's ID, which a super admin needs to grant access (Settings → Team). */
+/** The signed-in account's ID, which an admin needs to grant access (Settings → Team). */
 export default function AccountId({ uid }) {
   const [copied, setCopied] = useState(false);
   if (!uid) return null;

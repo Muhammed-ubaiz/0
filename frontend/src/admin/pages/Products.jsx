@@ -215,7 +215,7 @@ export default function Products({ channel }) {
       {data && !data.inDatabase && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#f2a600]/40 bg-[#fff4dc] p-4 text-[13.5px] text-[#5c3b00]">
           <p className="flex items-start gap-2"><Database size={17} className="mt-0.5 shrink-0" aria-hidden="true" /> The store is showing the bundled catalogue. Import it into the database once to edit, add or remove products here.</p>
-          {can('catalogue.import') ? <AButton onClick={importCatalogue} loading={importingCatalogue}>Import catalogue</AButton> : <span className="font-semibold">Ask a super admin to import it.</span>}
+          {can('catalogue.import') ? <AButton onClick={importCatalogue} loading={importingCatalogue}>Import catalogue</AButton> : <span className="font-semibold">Ask an admin to import it.</span>}
         </div>
       )}
 

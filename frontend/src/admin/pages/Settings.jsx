@@ -7,7 +7,7 @@ import { useAdminData, useSession } from '../useSession';
 import { AButton, Badge, Card, Empty, ErrorNote, Input, PageHeader, Select, Skeleton, Table, TableSkeleton, Tabs, Textarea, Toggle, td } from '../ui';
 import { useConfirm } from '../hooks';
 
-const ROLE_NAMES = { super_admin: 'Super Admin', admin: 'Admin', product_manager: 'Product Manager', order_manager: 'Order Manager' };
+const ROLE_NAMES = { admin: 'Admin', product_manager: 'Product Manager', order_manager: 'Order Manager' };
 
 function StoreSettings() {
   const { call, can } = useSession();
@@ -118,8 +118,7 @@ function Team() {
           <AButton onClick={() => assign(form.uid, form.email.trim(), form.role)} loading={busy} disabled={form.uid.length < 6}><UserPlus size={15} /> Give access</AButton>
         </div>
         <ul className="mt-4 grid gap-2 text-[12.5px] text-ink/65 sm:grid-cols-2">
-          <li><strong className="text-ink">Super Admin:</strong> everything, including team and catalogue import.</li>
-          <li><strong className="text-ink">Admin:</strong> everything except managing the team.</li>
+          <li><strong className="text-ink">Admin:</strong> full access, including the team and the catalogue import.</li>
           <li><strong className="text-ink">Product Manager:</strong> products, categories, inventory, banners and homepage.</li>
           <li><strong className="text-ink">Order Manager:</strong> orders, customers and enquiries.</li>
         </ul>

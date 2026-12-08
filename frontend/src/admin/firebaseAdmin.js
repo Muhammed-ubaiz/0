@@ -127,7 +127,7 @@ export function createAdminApi(user, staff) {
   };
   const requireDatabase = async () => {
     const data = await catalogue();
-    if (!data.inDatabase) bad('The catalogue is not in the database yet. A super admin can import it from the Retail products page first.', 409);
+    if (!data.inDatabase) bad('The catalogue is not in the database yet. An admin can import it from the Retail products page first.', 409);
     return data;
   };
 

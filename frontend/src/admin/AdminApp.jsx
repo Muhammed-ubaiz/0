@@ -232,7 +232,7 @@ function Guard({ permission, children }) {
     <div className="mx-auto max-w-md rounded-lg border border-line bg-white p-8 text-center">
       <ShieldAlert size={28} className="mx-auto text-ink/40" aria-hidden="true" />
       <h1 className="mt-3 font-sans text-[18px] font-bold tracking-normal">You don’t have access to this page</h1>
-      <p className="mt-1 text-[14px] text-ink/60">Ask a super admin to change your role if you need it.</p>
+      <p className="mt-1 text-[14px] text-ink/60">Ask an admin to change your role if you need it.</p>
       <AButton to="/admin" className="mt-4">Back to dashboard</AButton>
     </div>
   );
@@ -253,7 +253,7 @@ function Protected() {
         <div className="w-full max-w-md rounded-xl border border-line bg-white p-8 text-center shadow-card">
           <ShieldAlert size={30} className="mx-auto text-red" aria-hidden="true" />
           <h1 className="mt-3 font-sans text-[19px] font-bold tracking-normal">{status === 'denied' ? 'This account isn’t an admin' : 'We couldn’t reach the admin service'}</h1>
-          <p className="mt-2 text-[14px] text-ink/65">{status === 'denied' ? 'Admin access is given by a super admin in Settings → Team. Send them this account ID:' : error}</p>
+          <p className="mt-2 text-[14px] text-ink/65">{status === 'denied' ? 'Admin access is given by an admin in Settings → Team. Send them this account ID:' : error}</p>
           {status === 'denied' && <AccountId uid={user?.uid} />}
           <div className="mt-5 flex justify-center gap-2">
             <AButton variant="secondary" onClick={() => signOut()}>Sign out</AButton>

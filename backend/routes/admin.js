@@ -50,7 +50,7 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
   const changed = () => catalog.invalidate();
   const requireDatabase = async () => {
     const data = await catalog.load();
-    if (!data.inDatabase) bad('The catalogue is not in the database yet. A super admin can import it from Settings first.', 409);
+    if (!data.inDatabase) bad('The catalogue is not in the database yet. An admin can import it from the Retail products page first.', 409);
     return data;
   };
 

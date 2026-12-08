@@ -2,12 +2,11 @@ rules_version = '2';
 
 // Ideal Pack security rules.
 //
-// Admin access comes only from a record in admins/{uid}, written by a super admin (or by
-// hand in the Firebase console for the very first one). An email address alone never grants
-// anything. The roles and what each may do match frontend/src/admin/shared/roles.js and
-// backend/lib/roles.js:
-//   super_admin      everything, including the team (admins collection)
-//   admin            everything except the team
+// Admin access comes only from a record in admins/{uid}. The first one is written on the
+// server by backend/scripts/set-role.js (npm run provision-admin), with the Admin SDK; after
+// that, admins manage the team in the dashboard. An email address alone never grants anything.
+// The roles and what each may do match frontend/src/admin/shared/roles.js and backend/lib/roles.js:
+//   admin            everything, including the team (admins collection)
 //   product_manager  products, categories, inventory, banners, homepage, reading coupons
 //   order_manager    orders, customers, enquiries, reading products and inventory
 //
@@ -31,22 +30,22 @@ service cloud.firestore {
       return signedIn()
         && exists(adminDoc())
         && get(adminDoc()).data.active != false
-        && get(adminDoc()).data.role in ['super_admin', 'admin', 'product_manager', 'order_manager'];
+        && get(adminDoc()).data.role in ['admin', 'product_manager', 'order_manager'];
     }
 
     function hasRole(roles) {
       return isStaff() && get(adminDoc()).data.role in roles;
     }
 
-    function canManageProducts() { return hasRole(['super_admin', 'admin', 'product_manager']); }
-    function canDeleteProducts() { return hasRole(['super_admin', 'admin']); }
-    function canReadProducts()   { return hasRole(['super_admin', 'admin', 'product_manager', 'order_manager']); }
-    function canManageOrders()   { return hasRole(['super_admin', 'admin', 'order_manager']); }
-    function canManageContent()  { return hasRole(['super_admin', 'admin', 'product_manager']); }
-    function canReadOffers()     { return hasRole(['super_admin', 'admin', 'product_manager']); }
-    function canManageOffers()   { return hasRole(['super_admin', 'admin']); }
-    function canManageSettings() { return hasRole(['super_admin', 'admin']); }
-    function isSuperAdmin()      { return hasRole(['super_admin']); }
+    function canManageProducts() { return hasRole(['admin', 'product_manager']); }
+    function canDeleteProducts() { return hasRole(['admin']); }
+    function canReadProducts()   { return hasRole(['admin', 'product_manager', 'order_manager']); }
+    function canManageOrders()   { return hasRole(['admin', 'order_manager']); }
+    function canManageContent()  { return hasRole(['admin', 'product_manager']); }
+    function canReadOffers()     { return hasRole(['admin', 'product_manager']); }
+    function canManageOffers()   { return hasRole(['admin']); }
+    function canManageSettings() { return hasRole(['admin']); }
+    function isAdmin()           { return hasRole(['admin']); }
 
     // Only these fields change in an update.
     function onlyChanges(fields) {
@@ -56,15 +55,15 @@ service cloud.firestore {
     // ---- Admin team --------------------------------------------------------------------
 
     // Each person can read their own record (so the dashboard knows their role).
-    // Only a super admin can add, change or remove records, and never their own,
-    // so nobody can raise their own access.
+    // Only an admin can add, change or remove records, and never their own,
+    // so nobody can raise or lose their own access by mistake.
     match /admins/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isSuperAdmin());
-      allow create, update: if isSuperAdmin()
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if isAdmin()
         && request.auth.uid != uid
-        && request.resource.data.role in ['super_admin', 'admin', 'product_manager', 'order_manager']
+        && request.resource.data.role in ['admin', 'product_manager', 'order_manager']
         && request.resource.data.keys().hasOnly(['role', 'email', 'name', 'active', 'updatedAt', 'updatedBy']);
-      allow delete: if isSuperAdmin() && request.auth.uid != uid;
+      allow delete: if isAdmin() && request.auth.uid != uid;
     }
 
     // ---- Public catalogue ----------------------------------------------------------------

@@ -22,8 +22,8 @@ export function createAdminAuth({ admin, adminEmails, canCheckRevoked = true, lo
       const record = await lookupRole(decoded.uid).catch(() => null);
       if (record && isRole(record.role) && record.active !== false) role = record.role;
     }
-    // Backward compatible: verified emails in ADMIN_EMAILS act as super admins until roles are assigned.
-    if (!role && decoded.email_verified && adminEmails.includes((decoded.email || '').toLowerCase())) role = 'super_admin';
+    // Backward compatible: verified emails in ADMIN_EMAILS act as admins until roles are assigned.
+    if (!role && decoded.email_verified && adminEmails.includes((decoded.email || '').toLowerCase())) role = 'admin';
     return { uid: decoded.uid, email: decoded.email ?? null, name: decoded.name ?? null, role };
   }
 

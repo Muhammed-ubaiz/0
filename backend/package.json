@@ -8,7 +8,8 @@
     "dev": "node --watch-path=server.js --watch-path=firebaseConfig.js --watch-path=lib --watch-path=data server.js",
     "seed": "node seed.js",
     "test": "node --test \"tests/*.test.mjs\"",
-    "set-role": "node scripts/set-role.js"
+    "set-role": "node scripts/set-role.js",
+    "provision-admin": "node scripts/set-role.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
