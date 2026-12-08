@@ -20,7 +20,8 @@ export function AdminSessionProvider({ children }) {
       .then((data) => !cancelled && setStaff({ status: 'ready', data, error: '' }))
       .catch((error) => {
         if (cancelled) return;
-        setStaff({ status: error.status === 403 ? 'denied' : error.status === 401 ? 'signed-out' : 'error', data: null, error: error.message });
+        // Signed in, but the server couldn't verify the session: show why instead of looping back to the login page.
+        setStaff({ status: error.status === 403 ? 'denied' : 'error', data: null, error: error.status === 401 ? `The server could not verify your sign-in (${error.message}). Sign out and sign in again; if it keeps happening, check the backend's Firebase setup.` : error.message });
       });
     return () => {
       cancelled = true;

@@ -321,7 +321,9 @@ const adminEmails = (process.env.ADMIN_EMAILS || '')
   .filter(Boolean);
 
 if (store) {
-  const auth = createAdminAuth({ admin, adminEmails });
+  // Checking for revoked sessions needs a service account; local development may run without one.
+  if (!hasCredentials) console.warn('[Admin] No service account: revoked admin sessions are not detected, and roles cannot be assigned (scripts/set-role.js).');
+  const auth = createAdminAuth({ admin, adminEmails, canCheckRevoked: hasCredentials });
   const saveImage = createUploader({ admin, driver: store.name, storageBucket });
   app.use('/api/admin', adminRouter({ store, catalog, auth, bundled, saveImage, firebaseAdmin: admin }));
   // Development: images uploaded to the local file store.

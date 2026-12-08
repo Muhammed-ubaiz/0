@@ -2,7 +2,7 @@
 // checked here on the server; the dashboard's own route guards are only for display.
 import { can, isRole } from './roles.js';
 
-export function createAdminAuth({ admin, adminEmails }) {
+export function createAdminAuth({ admin, adminEmails, canCheckRevoked = true }) {
   /** The staff member behind a request's Firebase ID token, or null. */
   async function identify(req) {
     const token = (req.headers.authorization || '').replace(/^Bearer /, '');
@@ -10,8 +10,10 @@ export function createAdminAuth({ admin, adminEmails }) {
     let decoded;
     try {
       // checkRevoked: a disabled account or revoked session is refused straight away.
-      decoded = await admin.auth().verifyIdToken(token, true);
-    } catch {
+      // It needs server credentials (a service account); without them only the token itself is checked.
+      decoded = await admin.auth().verifyIdToken(token, canCheckRevoked);
+    } catch (err) {
+      console.warn(`[Admin] Sign-in token refused: ${err.code ?? err.message}`);
       return { invalid: true };
     }
     let role = isRole(decoded.role) ? decoded.role : null;

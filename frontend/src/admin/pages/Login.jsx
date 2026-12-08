@@ -26,6 +26,8 @@ export default function AdminLogin() {
     setBusy(true);
     setMessage(null);
     try {
+      // An account without admin access is signed out first, so only the new attempt's result shows.
+      if (status === 'denied') await signOut();
       await signIn(form.email.trim(), form.password, true);
     } catch (error) {
       setMessage({ tone: 'error', text: error.message });
@@ -62,7 +64,7 @@ export default function AdminLogin() {
               Sign-in is not set up on this site yet: add the Firebase web keys (VITE_FIREBASE_API_KEY, VITE_FIREBASE_APP_ID) and rebuild.
             </p>
           )}
-          {status === 'denied' && (
+          {status === 'denied' && !message && !busy && (
             <div role="alert" className="mt-5 rounded-md border border-red/30 bg-[#fdecee] px-3 py-2.5 text-[13px] text-[#8a0f18]">
               This account doesn’t have admin access.{' '}
               <button type="button" className="font-semibold underline" onClick={() => signOut()}>Use another account</button>
@@ -79,7 +81,7 @@ export default function AdminLogin() {
               <label htmlFor="admin-email" className="mb-1 block text-[13px] font-semibold text-ink/80">Email address</label>
               <span className="relative block">
                 <Mail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/40" aria-hidden="true" />
-                <input id="admin-email" type="email" autoComplete="username" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} className={input} />
+                <input id="admin-email" type="email" autoComplete="username" value={form.email} onChange={(event) => { setForm({ ...form, email: event.target.value }); setMessage(null); }} className={input} />
               </span>
             </div>
             <div>
@@ -89,7 +91,7 @@ export default function AdminLogin() {
               </div>
               <span className="relative block">
                 <Lock size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/40" aria-hidden="true" />
-                <input id="admin-password" type={show ? 'text' : 'password'} autoComplete="current-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} className={`${input} pr-11`} />
+                <input id="admin-password" type={show ? 'text' : 'password'} autoComplete="current-password" value={form.password} onChange={(event) => { setForm({ ...form, password: event.target.value }); setMessage(null); }} className={`${input} pr-11`} />
                 <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded text-ink/50 hover:bg-mist hover:text-ink">
                   {show ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>

@@ -4,7 +4,7 @@ import { api } from '../lib/api';
 import { AuthContext } from './auth';
 
 const MESSAGES = {
-  'auth/invalid-credential': 'That email and password do not match.',
+  'auth/invalid-credential': 'That email and password do not match. Check the email, or use “Forgot password?” to set a new password.',
   'auth/wrong-password': 'That email and password do not match.',
   'auth/user-not-found': 'That email and password do not match.',
   'auth/email-already-in-use': 'An account with this email already exists. Try signing in.',
