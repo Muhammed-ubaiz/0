@@ -80,7 +80,7 @@ function SidebarNav({ collapsed, onNavigate }) {
             onClick={onNavigate}
             title={collapsed ? item.label : undefined}
             className={({ isActive }) =>
-              cx('mb-px flex h-[clamp(28px,calc((100dvh-190px)/17),38px)] items-center gap-3 rounded-md px-3 text-[14px] font-medium transition-colors', isActive ? 'bg-white/12 text-white' : 'text-white/70 hover:bg-white/8 hover:text-white', collapsed && 'justify-center px-0')
+              cx('mb-px flex h-[clamp(28px,calc((100dvh-234px)/17),38px)] items-center gap-3 rounded-md px-3 text-[14px] font-medium transition-colors', isActive ? 'bg-white/12 text-white' : 'text-white/70 hover:bg-white/8 hover:text-white', collapsed && 'justify-center px-0')
             }
           >
             <item.icon size={18} className="shrink-0" aria-hidden="true" />
@@ -164,6 +164,34 @@ function ProfileMenu() {
   );
 }
 
+/** Signs out of Firebase and returns to the login page. */
+function LogoutButton({ collapsed }) {
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await signOut();
+          navigate('/admin/login', { replace: true });
+        } finally {
+          setBusy(false);
+        }
+      }}
+      title={collapsed ? 'Log out' : undefined}
+      aria-label="Log out"
+      className={cx('flex h-11 shrink-0 items-center gap-2.5 border-t border-white/10 px-5 text-[13.5px] font-semibold text-[#ff9ea6] transition-colors hover:bg-red/15 hover:text-white disabled:opacity-60', collapsed && 'justify-center px-0')}
+    >
+      <LogOut size={17} aria-hidden="true" />
+      {!collapsed && (busy ? 'Logging out…' : 'Log out')}
+    </button>
+  );
+}
+
 function Shell({ children }) {
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('admin_sidebar') === 'collapsed');
@@ -194,6 +222,7 @@ function Shell({ children }) {
       <aside className={cx('on-dark fixed inset-y-0 left-0 z-40 hidden flex-col bg-navy transition-[width] duration-200 lg:flex', collapsed ? 'w-[68px]' : 'w-60')}>
         {brand}
         <SidebarNav collapsed={collapsed} />
+        <LogoutButton collapsed={collapsed} />
         <button type="button" onClick={() => setCollapsed(!collapsed)} className="flex h-11 items-center gap-2 border-t border-white/10 px-5 text-[13px] text-white/60 hover:text-white" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
           {collapsed ? <ChevronsRight size={17} /> : <><ChevronsLeft size={17} /> Collapse</>}
         </button>
@@ -207,6 +236,7 @@ function Shell({ children }) {
               <AButton variant="ghost" size="icon" className="text-white hover:bg-white/10" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={19} /></AButton>
             </div>
             <SidebarNav onNavigate={() => setMobileOpen(false)} />
+            <LogoutButton />
           </aside>
         </div>
       )}
