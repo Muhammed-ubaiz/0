@@ -169,9 +169,15 @@ function Shell({ children }) {
   }, [collapsed]);
 
   const brand = (
-    <Link to="/admin" className="flex h-14 shrink-0 items-center gap-2.5 border-b border-white/10 px-4">
-      <span className="grid size-8 place-items-center rounded-md bg-white text-[13px] font-black text-brand">IP</span>
-      {!collapsed && <span className="text-[15px] font-bold text-white">Ideal Pack <span className="font-medium text-white/55">Admin</span></span>}
+    <Link to="/admin" aria-label="Ideal Pack Admin, dashboard" className="flex h-14 shrink-0 items-center gap-2.5 overflow-hidden border-b border-white/10 px-4">
+      {collapsed ? (
+        <img src="/logo-white.png" width="303" height="72" alt="" className="h-6 w-[30px] max-w-none object-cover object-left" />
+      ) : (
+        <>
+          <img src="/logo-white.png" width="303" height="72" alt="" className="h-7 w-auto" />
+          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white/70">Admin</span>
+        </>
+      )}
     </Link>
   );
 
