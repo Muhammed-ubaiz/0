@@ -6,9 +6,9 @@ export default function AccountId({ uid }) {
   const [copied, setCopied] = useState(false);
   if (!uid) return null;
   return (
-    <span className="mt-2 flex items-center justify-center gap-2 text-[12px]">
-      <span className="text-ink/55">Account ID:</span>
-      <code className="rounded bg-mist px-1.5 py-0.5 font-mono text-ink">{uid}</code>
+    <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
+      <span className="whitespace-nowrap text-ink/55">Account ID:</span>
+      <code className="select-all break-all rounded bg-white px-1.5 py-0.5 font-mono text-ink ring-1 ring-line">{uid}</code>
       <button
         type="button"
         onClick={() => navigator.clipboard?.writeText(uid).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}
