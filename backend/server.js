@@ -341,8 +341,14 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: status === 413 ? 'Request too large.' : status < 500 ? 'Invalid request.' : 'Server error.' });
 });
 
-app.listen(PORT, () => {
-  console.log(`[Ideal Pack Backend] Server running on http://localhost:${PORT}`);
-  console.log(`[Ideal Pack Backend] Bundled catalogue: ${bundled.products.length} products & ${bundled.categories.length} categories`);
-  console.log(`[Ideal Pack Backend] Firebase target project: ${projectId}`);
-});
+// Run directly (npm start / npm run dev): listen on PORT. Imported by index.js (Cloud
+// Functions): the platform serves the app, so it must not open a port of its own.
+export { app };
+const runDirectly = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (runDirectly) {
+  app.listen(PORT, () => {
+    console.log(`[Ideal Pack Backend] Server running on http://localhost:${PORT}`);
+    console.log(`[Ideal Pack Backend] Bundled catalogue: ${bundled.products.length} products & ${bundled.categories.length} categories`);
+    console.log(`[Ideal Pack Backend] Firebase target project: ${projectId}`);
+  });
+}

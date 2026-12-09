@@ -41,7 +41,10 @@ try {
     isFirebaseConnected = true;
     console.log(`[Firebase] Initialized with application default credentials for project: ${projectId}`);
   } else {
-    // Initialize with project ID default
+    // Initialize with project ID default. On Google Cloud (Cloud Functions / Cloud Run, which
+    // set K_SERVICE) this picks up the runtime's own service account automatically, so no key
+    // file is needed or deployed. The local emulator also sets K_SERVICE; STORE_DRIVER=file
+    // keeps emulator tests off the production database.
     try {
       admin.initializeApp({
         projectId: projectId,
@@ -49,7 +52,8 @@ try {
       });
       db = admin.firestore();
       isFirebaseConnected = true;
-      console.log(`[Firebase] Initialized with projectId: ${projectId}`);
+      if (process.env.K_SERVICE && !process.env.FUNCTIONS_EMULATOR) hasCredentials = true;
+      console.log(`[Firebase] Initialized with projectId: ${projectId}${hasCredentials ? ' (Google Cloud runtime credentials)' : ''}`);
     } catch (err) {
       console.warn(`[Firebase] Cloud connection fallback: local mode enabled (${err.message})`);
     }

@@ -9,6 +9,8 @@
     "seed": "npm --prefix backend run seed",
     "deploy:hosting": "npm run build && firebase deploy --only hosting",
     "deploy:firestore": "firebase deploy --only firestore:rules",
-    "deploy:all": "npm run build && firebase deploy"
+    "deploy:all": "npm run build && firebase deploy",
+    "deploy:api": "firebase deploy --only functions",
+    "deploy:store": "npm run build && firebase deploy --only functions,hosting"
   }
 }

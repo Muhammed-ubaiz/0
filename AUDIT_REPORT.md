@@ -1,0 +1,352 @@
+# Ideal Pack Store: Project Audit
+
+**Date:** 9 December 2026  
+**Scope:** the whole codebase (React storefront, admin dashboard, Express backend, Firebase configuration) and the live site at https://idealpack-store.web.app  
+**Code version:** branch `redesign-retail-wholesale`, commit `cdcef75` (not merged into `main`)
+
+**Method:** inspection and testing only. No code was changed, no file was deleted, nothing was pushed to GitHub or deployed to Firebase. The production database was only read, never written. The test build went to a temporary folder, not to `frontend/dist`. No credential appears in this report.
+
+---
+
+## 1. Summary
+
+The storefront, the admin dashboard and the Firebase security set-up are built and working. **The business flow is not yet complete in production, for one main reason: the order server (Express backend) is not deployed.** Because of that, the live site cannot:
+
+- save an order to the database (checkout falls back to WhatsApp);
+- send a wholesale enquiry, contact message or newsletter sign-up to the database;
+- save a customer's business details, so **no customer can unlock wholesale buying**;
+- validate coupon codes.
+
+The second gap is **Firebase Storage**, which has not been created, so product, category and banner images **cannot be uploaded** from the admin. All product images are still loaded from the old shop's domain (`idealpackstore.com`).
+
+**Production data today:** 377 products and 12 categories (real catalogue); 0 orders, 0 customers, 0 enquiries, 0 coupons, 0 banners; 1 admin; no store settings saved yet.
+
+### Status overview
+
+| # | Area | Status |
+|---|---|---|
+| 1 | Frontend pages and functionality | Completed and verified (build); in-browser behaviour **not verified** |
+| 2 | Mobile and desktop responsiveness | **Not verified** (no browser access during audit) |
+| 3 | Firebase configuration and database | Partially completed: Auth and Firestore verified; Storage **not implemented** |
+| 4 | Admin login and authentication | Completed and verified |
+| 5 | Admin dashboard | Completed; verified by tests and code; clicks **not verified** |
+| 6 | Product and category management | Partially completed: create, edit and delete work; image upload **broken** |
+| 7 | Inventory and stock | Completed; not exercised on live data |
+| 8 | Customer authentication | Partially completed: sign-in works; account details **broken** in production |
+| 9 | Cart and wishlist | Completed (stored in the browser) |
+| 10 | Checkout | **Broken** in production (WhatsApp fallback only) |
+| 11 | Order management | Completed in the admin; no order can reach it yet |
+| 12 | Payment integration | **Not implemented** (offline methods only) |
+| 13 | Wholesale enquiry system | **Broken** in production |
+| 14 | Security rules and protected routes | Completed and verified, with 4 improvements recommended |
+| 15 | SEO and performance | Partially completed |
+
+---
+
+## 2. Tests that were run
+
+| Check | Result | Evidence |
+|---|---|---|
+| ESLint on `frontend/src` | **Pass**, 0 errors, 0 warnings | `npx eslint src` |
+| Production build (Vite) | **Pass**, built in 2.3 s | `vite build` to a temporary folder |
+| Backend tests (`node --test`) | **Pass**, 26 of 26 | Orders, pricing, wholesale tiers, coupons, roles, validation, local store transactions, order and payment rules, and a check that `firestore.rules` matches the dashboard's rules |
+| Live pages | **Pass**, every route answers 200 | `/`, `/shop`, `/wholesale`, `/cart`, `/checkout`, `/account`, `/login`, `/admin`, `/admin/login` |
+| Live security headers | **Pass** | CSP, HSTS (preload), `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy |
+| Live caching | **Pass** | HTML `no-cache`; built JS and CSS `max-age=31536000, immutable` |
+| Firestore: public reads | **Pass** | Query for active products returns 377; categories return 12 |
+| Firestore: private data without sign-in | **Pass**, refused (403) | `orders`, `customers`, `admins` |
+| Firebase Storage bucket | **Fail**, 404 | Neither `idealpack-store.firebasestorage.app` nor `idealpack-store.appspot.com` exists |
+| Local backend (read-only calls) | **Pass** | `/api/health` 200; `/api/storefront` 200; unknown coupon refused; empty order refused (400); admin API without a token refused (401) |
+| Secrets in Git | **Pass** | No `.env` or service-account file is tracked. The only key-like string in history is a placeholder, not the live key |
+| Browser test (layout, clicks, console) | **Not run** | The Chrome extension was not connected |
+| Firestore rules emulator tests | **Not run** | The emulator needs Java, which isn't installed |
+
+Earlier in development the dashboard's sales calculations and the Excel export were also tested (8 checks, all passing); those tests aren't part of the project's test command yet.
+
+---
+
+## 3. Findings by area
+
+### 3.1 Frontend pages and functionality
+
+**Completed and verified (build); in-browser behaviour not verified.**
+
+- 30 storefront routes (including the not-found page and legacy Shopify addresses such as `/products/…` and `/collections/…` that redirect to the new ones) and 15 admin routes. All build and lint cleanly.
+- Pages: home, shop, categories, category, product, wholesale, retail, new arrivals, offers, food packaging, compare, FAQ, wishlist, cart, checkout, login, register, account, about, contact, privacy, terms, refund policy.
+- The storefront reads products, categories, banners and settings from Firestore, with a browser cache and a fallback to the bundled catalogue (`frontend/src/data/products.json`) if Firestore is slow or unreachable.
+
+**Note:** the bundled catalogue is a second copy of the products. If Firestore can't be reached, the store shows this copy, which doesn't include edits made in the admin.
+
+### 3.2 Mobile and desktop responsiveness
+
+**Not verified** in this audit: the browser could not be used.
+
+Code evidence of responsive design: the storefront uses about 440 breakpoint classes (`sm:` 202, `lg:` 179, `md:` 33, `xl:` 20). It has a mobile menu, a mobile bottom navigation and responsive product grids, and earlier screenshot-driven fixes covered mobile. The admin has a slide-in menu below 1280 px and scrollable tables.
+
+**Recommended:** a manual pass at 375 px, 768 px, 1024 px and 1440 px, or automated screenshots (see the roadmap).
+
+### 3.3 Firebase configuration and database connection
+
+**Partially completed.**
+
+| Service | Status | Evidence |
+|---|---|---|
+| Authentication | Working | Admin sign-in works; Firebase answers "invalid credentials" correctly |
+| Firestore | Working | Public reads succeed; private reads are refused; rules deployed |
+| Storage | **Not implemented** | Bucket missing (404); `storage.rules` exists but was never deployed |
+| Hosting | Working | Site live with security headers |
+| App Check | **Not implemented** | Not configured anywhere in the code |
+
+- Web configuration comes from `frontend/.env` (`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_APP_ID`, `VITE_SITE_URL`). **`VITE_API_URL` is empty**, which is the cause of the production gaps in sections 3.8, 3.10 and 3.13.
+- `settings/site` doesn't exist yet. The store uses built-in defaults for contact details, delivery fee, VAT and payment methods, and no sales launch date is set.
+- The backend has no service-account key (`backend/serviceAccountKey.json` missing). Locally it stores data in `backend/.data`, not Firestore.
+
+### 3.4 Admin login and authentication
+
+**Completed and verified.**
+
+- Email and password through Firebase Auth. Wrong credentials show "Invalid username or password".
+- Sessions are kept **in memory only**: a refresh or new tab asks for the password again. Sessions restored from the browser are refused and signed out.
+- Access requires an active record in `admins/{uid}` with a valid role (admin, product manager, order manager). An email address alone never grants access.
+- Every `/admin/*` address goes through the same guard; signed-out visitors are sent to the login page.
+- Log out is in the profile menu and the mobile menu.
+- The store owner's sign-in and dashboard access were confirmed earlier through the owner's own screenshots.
+
+### 3.5 Admin dashboard
+
+**Completed; verified by tests and code review; clicking through every page was not verified in this audit.**
+
+- 15 pages: Dashboard, Retail products, Wholesale products, Categories, Inventory, Orders, Payments, Shipping, Customers, Enquiries, Offers & coupons, Banners & homepage, Reports, Settings, Login.
+- All figures are calculated from Firestore. No demo data, sample orders or hardcoded figures were found (searched for demo, dummy, mock, sample, fake and random-number generation).
+- Sales figures respect a "sales launch date" and leave out orders marked as tests.
+- Exports in Excel (.xlsx), PDF (through the browser's "Save as PDF") and CSV.
+- With today's empty data, every module shows zeros and "No sales data available".
+
+### 3.6 Product and category management
+
+**Partially completed.**
+
+| Feature | Status |
+|---|---|
+| Add, edit, duplicate, archive, permanently delete products | Completed (Firestore, permission-checked, audit-logged) |
+| Bulk actions, CSV import and export | Completed |
+| SKU, variants, retail and sale price, wholesale price, tiers, MOQ, carton details | Completed (validated) |
+| Categories (with parent categories) | Completed |
+| Units sold, sales history, best- and least-selling | Completed |
+| **Image upload** (products, categories, banners, logo) | **Broken**: Firebase Storage doesn't exist |
+| Images of the existing catalogue | **Risk**: all 1,112 image links point to `idealpackstore.com` |
+
+If the old shop at `idealpackstore.com` is closed or its files move, **every product photo on the new site breaks**.
+
+### 3.7 Inventory and stock management
+
+**Completed; not exercised on live data** (0 stock movements so far).
+
+- Current stock, low-stock threshold per product, low-stock and out-of-stock alerts.
+- Stock adjustment (set, add, remove) with a reason, saved together with a movement record.
+- Movement history per product; inventory report and export.
+- Checkout reserves stock and cancellations or returns put it back. This needs the order server.
+
+### 3.8 Customer authentication
+
+**Partially completed.**
+
+| Feature | Status |
+|---|---|
+| Register, sign in, sign out, password reset (email and password) | Completed |
+| "Continue with Google" | Wired in code; whether Google sign-in is switched on in the Firebase console is **not verified** |
+| Account page: business details and wholesale access | **Broken in production**: it calls `/api/account` on the order server, which isn't deployed. Signed-in customers see "We couldn't load your account right now" |
+| Register with business details | **Broken in production**: the account is created, but the shop details fail to save |
+
+### 3.9 Cart and wishlist
+
+**Completed** (behaviour in the browser not verified in this audit).
+
+- Cart, wishlist, compare, recently viewed and view preferences are stored in the browser (`idealpack_cart`, `idealpack_wishlist`, `idealpack_compare`, `idealpack_recent`, `idealpack_view`).
+- Retail and wholesale lines are kept separately, with MOQ and tier pricing for wholesale.
+- **Limitation:** the cart and wishlist aren't linked to the customer's account, so they don't follow the customer to another device.
+
+### 3.10 Checkout
+
+**Broken in production** (works only as a WhatsApp fallback).
+
+- The checkout form, validation, delivery fee and VAT display are complete.
+- Placing an order calls `/api/orders`. With `VITE_API_URL` empty it fails at once, and the customer is offered **"Send order on WhatsApp"** with the order text filled in.
+- So **no order is saved in Firestore, no stock is reserved, and the admin never sees the order.**
+- The coupon box is hidden in production for the same reason.
+- The server side is complete and tested: prices recalculated on the server, coupon checks, stock transactions, repeat-submit protection, rate limiting and payment methods following the admin settings.
+
+### 3.11 Order management
+
+**Completed in the admin; not reachable with real data yet.**
+
+- Order list with search, filters by status, type and date, and an order detail panel (customer, items, address, totals).
+- Status changes follow a fixed order: pending → confirmed → processing → packed → shipped → delivered, plus delivery failed, returned and cancelled.
+- Tracking, payment recording, status history, printable or PDF invoice, and export.
+- The same status and payment rules are enforced by Firestore's security rules and covered by tests.
+
+### 3.12 Payment integration
+
+**Not implemented** (offline payments only).
+
+- Cash on delivery and bank transfer, each of which can be switched on or off in Settings.
+- Payments are recorded by staff with proof: a bank transfer needs its reference; cash on delivery needs the order delivered or a receipt number. These rules are enforced in the dashboard and in the Firestore rules.
+- There is **no card payment gateway**, no payment webhooks and no gateway reference IDs.
+- Bank details entered in Settings aren't shown to customers or on invoices yet.
+
+### 3.13 Wholesale enquiry system
+
+**Broken in production.**
+
+| Form | Production behaviour |
+|---|---|
+| Wholesale bulk enquiry (`/wholesale`) | Fails at once with "We couldn't send your enquiry right now…". **No WhatsApp fallback**: the enquiry is lost unless the customer phones or messages |
+| Contact form | Fails, but offers a pre-filled WhatsApp message |
+| Footer newsletter | Fails with an error message |
+| Wholesale buying (business account) | Blocked: business details can't be saved (see 3.8) |
+
+The admin Enquiries page is complete (statuses, notes, filters) but receives nothing until the order server is live.
+
+### 3.14 Security rules and protected routes
+
+**Completed and verified.**
+
+- **Firestore rules:**
+  - Public can read active products, categories, banners and settings only.
+  - Orders, enquiries, customers, coupons, stock movements, the audit log and admin records are staff-only, by role.
+  - Staff can change only the order fields they need, in a valid order, and can't mark a payment paid without proof.
+  - Anything not listed is closed.
+- **Site headers:** a strict content security policy (no inline scripts), HSTS with preload, clickjacking protection.
+- **Admin routes:** in-memory sessions, a role check from Firestore, a permission per page.
+- **Order server:** a CORS allow-list, a 1 MB request limit, per-route rate limits, token checks on admin and account routes, and prices calculated on the server.
+- **Secrets:** `.env`, the service-account file and `backend/.data` are git-ignored; no secret is in Git.
+
+**Recommended improvements:**
+
+1. **Remove the first-admin set-up rule** (`firestore.rules` line 74). It pins the owner's account ID so it could create its own admin record once. The record now exists, so the rule is no longer needed. It's harmless while the record exists, but it would let that one account re-create its admin record if the record were deleted.
+2. **Turn on Firebase App Check** for Firestore and Auth, to block scripted abuse of the public web key, such as mass sign-ups or heavy reads.
+3. **Restrict the web API key** in Google Cloud to the site's domains. Whether this is already done was **not verified**.
+4. **Product, banner and category writes by staff aren't checked field by field in the rules.** The dashboard validates them, but a staff account writing directly could save malformed data. This is low risk (staff are trusted), but it can be tightened.
+
+### 3.15 SEO and website performance
+
+**Partially completed.**
+
+**What's in place:**
+- Title, description, Open Graph tags, canonical URL and structured data (JSON-LD) set per page.
+- `noindex` on cart, checkout, account, login, register, wishlist, compare and not-found pages.
+- `robots.txt` blocks admin, cart, checkout and sign-in pages.
+- `sitemap.xml` lists 403 URLs on the live domain.
+- Long-term caching of built files; code split by page; the dashboard only loads for admin visitors.
+
+| Issue | Impact |
+|---|---|
+| **Single-page app without pre-rendering.** Every address returns the same 2 KB HTML shell; titles, descriptions and content are added by JavaScript | Search engines that don't run JavaScript, and social-media link previews, see only the generic home title for every page |
+| **Unknown addresses return 200 OK**, not 404 | The not-found page has `noindex`, which softens it, but crawlers still treat missing pages as real |
+| **Images served from `idealpackstore.com`** | Out of your control, not resized or optimised for this site, and a single point of failure (see 3.6) |
+| Largest script files: main bundle 230 KB (73 KB compressed), app 133 KB, animation library 135 KB, bundled catalogue 177 KB (33 KB compressed) | Acceptable, but the bundled catalogue and animation library are worth trimming for mobile users |
+| Sitemap uses `idealpack-store.web.app` | Fine if that stays the main address; it must change if you move to your own domain |
+
+Page speed (Lighthouse) was **not measured** in this audit.
+
+---
+
+## 4. Errors, missing features and risks
+
+### Errors (broken in production)
+
+1. Checkout doesn't save orders: WhatsApp fallback only (3.10).
+2. Wholesale bulk enquiry fails with no fallback (3.13).
+3. Newsletter sign-up fails (3.13).
+4. Customer account page can't load business details; wholesale buying can't be unlocked (3.8).
+5. Admin image upload fails because Storage doesn't exist (3.6).
+6. Coupons can't be used at checkout (3.10).
+
+### Missing features
+
+1. Card payment gateway and payment webhooks (3.12).
+2. Bank details shown to customers or on invoices (3.12).
+3. Cart and wishlist saved to the customer's account (3.9).
+4. Pre-rendering for search engines and link previews (3.15).
+5. Order emails to customers and to staff. No email sending exists in the project.
+6. Automated browser tests, Firestore rules tests and CI.
+
+### Risks
+
+1. Product images depend on the old shop's domain (3.6, 3.15).
+2. The first-admin rule is still present (3.14).
+3. App Check isn't enabled; API key restrictions aren't verified (3.14).
+4. The bundled catalogue fallback can show stale products if Firestore is unreachable (3.1).
+
+### Mock or placeholder data
+
+- **None in production paths.** The only placeholder content is three testimonial entries in `frontend/src/data/site.js`, marked `placeholder: true`. They're shown in development only and aren't currently used on any page.
+
+### Incomplete database connections
+
+| Data | Written by | Production status |
+|---|---|---|
+| Orders | Order server | Not connected (server not deployed) |
+| Enquiries and newsletter | Order server | Not connected |
+| Customer business profiles | Order server | Not connected |
+| Coupon checks | Order server | Not connected |
+| Images | Firebase Storage | Not connected (Storage missing) |
+| Store settings | Admin → `settings/site` | Connected, but never saved yet |
+
+### Housekeeping (no action needed for the site)
+
+- The project root also holds research and scraping scripts (`*.py`, `scraped/`, `_backup/`, `audit-evidence/`) and two older reports (`ECOMMERCE_AUDIT_REPORT.md`, `FINAL_AUDIT_REPORT.md`). Consider moving them out of the app repository or archiving them.
+- The redesign branch `redesign-retail-wholesale` hasn't been merged into `main`.
+
+---
+
+## 5. Prioritised roadmap
+
+### P0: needed before taking real orders
+
+| # | Task | Fixes | Notes |
+|---|---|---|---|
+| 1 | **Deploy the order server** (for example Cloud Run or Cloud Functions) with a Firebase service account | Checkout, enquiries, newsletter, accounts, wholesale buying, coupons, stock | The code is ready. It needs the service account stored as a server secret (never in the frontend), `ALLOWED_ORIGINS` set to the site's address, `VITE_API_URL` set in `frontend/.env`, the server's address added to `connect-src` in `firebase.json`, then a rebuild |
+| 2 | Test one real order end to end: place it, see it in the admin, move it to delivered, record the payment | Proves the core flow | Then set the **sales launch date** so this test order isn't counted |
+| 3 | Add a WhatsApp fallback to the wholesale enquiry form | No lost enquiries in the meantime | Small change; the contact form already has one |
+
+### P1: soon after launch
+
+| # | Task | Fixes |
+|---|---|---|
+| 4 | Create Firebase Storage and deploy `storage.rules` | Image upload in the admin |
+| 5 | Move product images from `idealpackstore.com` into Storage | Removes the dependency on the old shop |
+| 6 | Save store settings once (contact details, delivery, VAT, payments, launch date) | Removes the reliance on defaults |
+| 7 | Security: remove the first-admin rule, enable App Check, restrict the API key, confirm Google sign-in in the Firebase console | Section 3.14 |
+| 8 | Order confirmation emails (customer and staff) | Customer trust and staff awareness |
+| 9 | Show bank details after a bank-transfer order and on the invoice | Payment collection |
+
+### P2: growth
+
+| # | Task | Fixes |
+|---|---|---|
+| 10 | Card payment gateway (for example Network International, Telr or Stripe) with server-side webhooks that mark orders paid | Online payment |
+| 11 | Pre-render product, category and home pages, and return real 404s | SEO and link previews |
+| 12 | Image optimisation (resized and compressed images) and a lighter animation library on the storefront | Mobile speed |
+| 13 | Automated tests: browser tests for checkout, account and admin; Firestore rules tests (needs Java for the emulator); CI on every push | Prevents regressions |
+| 14 | Merge `redesign-retail-wholesale` into `main` | Release hygiene |
+
+### P3: nice to have
+
+15. Save cart and wishlist to the customer's account.
+16. Genuine customer reviews, collected after delivery (never invented).
+17. Archive the research scripts and old reports out of the repository.
+
+---
+
+## 6. Items not verified, and how to verify them
+
+| Item | Why not verified | How to verify |
+|---|---|---|
+| Layout on phones, tablets and desktops | Browser not available | Manual check at 375, 768, 1024 and 1440 px, or automated screenshots |
+| Clicking through every admin page | Needs the owner's password | Owner signs in and opens each page; or a test admin account |
+| Google sign-in | Needs the Firebase console | Firebase console → Authentication → Sign-in method |
+| API key restrictions | Needs Google Cloud console | APIs & Services → Credentials |
+| Firestore rules in an emulator | Java not installed | Install Java, run `firebase emulators:start --only firestore` with rules tests |
+| Page speed | Not measured | Lighthouse in Chrome DevTools on the live site |
+| Full local checkout | Would write test orders to local data | Run once the order server is deployed (P0 item 2) |
