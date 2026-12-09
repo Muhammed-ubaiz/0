@@ -94,7 +94,7 @@ const surface = 'rounded-xl border border-line/80 bg-white shadow-[0_1px_2px_rgb
 
 export function Card({ title, actions, children, className = '', bodyClass = 'p-4 sm:p-5' }) {
   return (
-    <section className={cx(surface, className)}>
+    <section className={cx(surface, 'min-w-0', className)}>
       {(title || actions) && (
         <header className="flex min-h-[52px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line/70 px-4 py-2.5 sm:px-5">
           <h2 className="font-sans text-[14px] font-semibold tracking-[-0.005em] text-ink">{title}</h2>
@@ -118,7 +118,7 @@ export function StatCard({ label, value, note, icon: Icon, tone = 'blue', to, tr
             <Icon size={16} aria-hidden="true" />
           </span>
         )}
-        <p className="min-w-0 truncate text-[12.5px] font-medium text-ink/60">{label}</p>
+        <p className="min-w-0 text-[12.5px] font-medium leading-snug text-ink/60">{label}</p>
         {to && <ChevronRight size={15} className="ml-auto shrink-0 text-ink/25 transition-transform group-hover:translate-x-0.5 group-hover:text-ink/50" aria-hidden="true" />}
       </div>
       <p className="mt-3 text-[22px] font-bold leading-none tracking-[-0.02em] text-ink tabular-nums sm:text-[24px]">{value}</p>

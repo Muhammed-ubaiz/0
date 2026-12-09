@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, CheckCircle2, Loader2, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CheckCircle2, Clock, Loader2, Mail, MapPin, Phone, Send } from 'lucide-react';
 import Field from '../components/ui/Field';
 import { Breadcrumbs } from '../components/ui/PageIntro';
 import Reveal from '../components/ui/Reveal';
@@ -213,6 +213,7 @@ function Sidebar() {
         </span>
         <h3 className="mt-5 text-xl font-bold text-white">Visit us in Sharjah</h3>
         <p className="mt-2 text-[15px] leading-relaxed text-white/80">{contact.address}</p>
+        {contact.hours && <p className="mt-2 flex items-center gap-2 text-[14.5px] text-white/80"><Clock size={15} aria-hidden="true" /> {contact.hours}</p>}
         <a href={contact.mapUrl} target="_blank" rel="noreferrer" className="group mt-6 inline-flex h-11 items-center gap-2 rounded-lg bg-white px-4 text-[14px] font-semibold text-navy transition-colors hover:bg-mist">
           Open in Google Maps <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </a>

@@ -11,9 +11,11 @@ import QuantityStepper from '../components/ui/QuantityStepper';
 import Seo from '../components/ui/Seo';
 import { useCart } from '../context/cart';
 import { formatAED, imageUrl } from '../lib/catalog';
+import { totalsFor } from '../lib/pricing';
 
 export default function Cart() {
   const { cart, updateQuantity, removeFromCart, totalItems } = useCart();
+  const { toMinimum, minOrder } = totalsFor(cart);
   const [note, setNote] = useState('');
 
   if (!cart.length) {
@@ -62,6 +64,11 @@ export default function Cart() {
 
         <div className="lg:sticky lg:top-36">
           <OrderSummary>
+            {toMinimum > 0 && (
+              <p role="status" className="mt-4 rounded-md border border-blue/30 bg-sky px-3 py-2.5 text-[13.5px] text-navy">
+                The minimum order is <strong>{formatAED(minOrder)}</strong>. Add <strong>{formatAED(toMinimum)}</strong> more to check out.
+              </p>
+            )}
             <Button to="/checkout" state={{ note }} variant="red" size="lg" className="mt-5 w-full">
               Proceed to checkout <ArrowRight size={18} />
             </Button>

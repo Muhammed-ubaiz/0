@@ -340,6 +340,9 @@ export function settingsInput(body) {
     tax: { vatRate: money(tax.vatRate, 'VAT rate', { required: true, max: 50 }), pricesInclude: tax.pricesInclude !== false },
     payments: paymentsValue(body.payments),
     footerText: str(body.footerText, 'Footer text', { max: 300 }),
+    // Goods total (before coupons and delivery) an order must reach; 0 = no minimum.
+    minOrder: money(body.minOrder, 'Minimum order value', { max: 100000 }) ?? 0,
+    businessHours: str(body.businessHours, 'Business hours', { max: 120 }),
     // Orders before this day (for example test orders) are left out of dashboard and report figures.
     salesStartDate: calendarDay(body.salesStartDate, 'Sales launch date'),
     seo: { title: str(body.seo?.title, 'Default SEO title', { max: 70 }), description: str(body.seo?.description, 'Default meta description', { max: 160 }) },

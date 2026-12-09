@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '../context/auth';
 import { isFirebaseConfigured } from '../firebase';
-import { isTrustedAdminSession } from './adminSignIn';
+import { adminSignInSnapshot, isSigningIn, isTrustedAdminSession, noteAuthState, subscribeAdminSignIn } from './adminSignIn';
 import { claimInitialAdmin, createAdminApi, readStaff } from './firebaseAdmin';
 import { ROLES, can, permissionsFor } from './shared/roles';
 import { SessionContext } from './useSession';
@@ -21,8 +21,15 @@ export function AdminSessionProvider({ children }) {
   const [staff, setStaff] = useState({ status: 'loading', data: null, error: '' });
   // A session Firebase restored from the browser is never used here: the dashboard
   // always starts at the login form (see adminSignIn.js).
+  // Re-checked whenever the login form starts or finishes a sign-in.
+  const signInState = useSyncExternalStore(subscribeAdminSignIn, adminSignInSnapshot);
   const user = isTrustedAdminSession(authUser) ? authUser : null;
-  const stale = Boolean(authUser) && !user;
+  // While the form is signing in, nobody is trusted yet and nothing is signed out.
+  const stale = Boolean(authUser) && !user && !isSigningIn() && !signInState.endsWith('|1');
+
+  useEffect(() => {
+    if (!loading) noteAuthState(authUser);
+  }, [authUser, loading]);
 
   useEffect(() => {
     // Clear the restored session (an older admin login saved in the browser, or a customer

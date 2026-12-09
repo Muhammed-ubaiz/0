@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Banknote, Building2, Check, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { Banknote, Building2, Check, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { contact, siteInfo, social, whatsappLink } from '../../data/site';
 import { api } from '../../lib/api';
 import { categoriesBySize } from '../../lib/catalog';
@@ -195,6 +195,11 @@ export default function Footer() {
           <li>
             <a href={contact.mapUrl} target="_blank" rel="noreferrer" className={contactRow}><MapPin size={16} className="mt-0.5 shrink-0" aria-hidden="true" /><span className="link-underline">{contact.address}</span></a>
           </li>
+          {contact.hours && (
+            <li>
+              <p className={contactRow}><Clock size={16} className="mt-0.5 shrink-0" aria-hidden="true" /><span>{contact.hours}</span></p>
+            </li>
+          )}
         </Column>
         <Link to="/wholesale#bulk-enquiry" className="mt-5 flex items-center justify-between gap-3 rounded-md border border-white/15 bg-white/5 px-4 py-3 transition-colors hover:border-white/40 hover:bg-white/10">
           <span>

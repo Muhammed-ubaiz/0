@@ -72,7 +72,7 @@ Sections 1 to 6 below are the original audit, kept as the starting point. This s
 - **"Remember me".** Browser session persistence was checked by code review only.
 - **Wishlist and cart.** Stored in the browser on each device, not on the account; checked by code review only.
 
-### Phase D: coupons and discounts (emulators; not yet committed or deployed)
+### Phase D: coupons and discounts (commit `87527de`; rules and website deployed)
 
 **Already there and kept:** create, edit and delete coupons; percentage and fixed AED discounts; minimum order; maximum discount; start and expiry dates; total usage limit; retail/wholesale restriction; product and category restrictions; the server calculates every discount; apply and remove at checkout.
 
@@ -106,6 +106,69 @@ Sections 1 to 6 below are the original audit, kept as the starting point. This s
 
 **Policy note:** a coupon use is counted when the order is placed and stays counted if the order is later cancelled.
 
+### Phase E: complete admin dashboard audit (emulators and real browser; not yet committed or deployed)
+
+**Checked against your list.** Already working and not rebuilt:
+- **Dashboard:** real figures, charts and date filters.
+- **Products:** add, edit, duplicate, archive and delete; search, filters, sorting, pagination and bulk actions; retail and wholesale; CSV import and export.
+- **Categories:** with reorder.
+- **Inventory:** adjustments, alerts and history.
+- **Orders:** status flow, cancellations with restock, invoices and exports.
+- **Customers:** list, profiles and wholesale approval.
+- **Marketing:** coupons, banners and homepage, featured products, newsletter list and export, enquiries.
+- **Reports:** with Excel, PDF and CSV.
+- **Settings:** company, contact, WhatsApp, delivery, VAT and payments.
+- **Team, roles and audit log.**
+
+**Added:**
+- **Minimum order value** (Settings). The order server refuses orders below it, telling the customer how much to add, and the cart and checkout show the same message and keep the order button off.
+- **Business hours** (Settings), shown on the contact page and in the footer.
+- **Block or unblock online ordering** for a customer (Customers → customer panel, admins only):
+  - The order server refuses that account and its email, including as a guest.
+  - Security rules stop customers from changing the block themselves.
+  - The customer sees a notice on their account page.
+  - Disabling the sign-in itself still needs the Firebase console, or a server with Admin SDK credentials.
+- **Image uploads prepared for Storage.** The upload button is switched off, with a clear note, until Firebase Storage exists; it switches on with `VITE_STORAGE_ENABLED=true`. Pasted image links are now checked against the hosts the store's security policy allows, so an image that would be blocked on the live store can't be added by mistake.
+
+**Bugs found and fixed:**
+1. **Admin sign-in race.** If a customer's saved shop session was still being restored when an admin submitted the login form (within about a second of the page opening), the dashboard trusted the customer's session. It then tried, and was refused, a first-admin write, and the admin's sign-in didn't take effect. Now only the exact account returned by the login form is trusted. Reproduced in Edge, then verified fixed.
+2. **Dashboard scrolled sideways at tablet width (768px)** by 212px: wide tables stretched the grid. Cards now shrink and their tables scroll inside them.
+3. **My account page at phone width was clipped** on the right: the section tabs stretched the layout, and the shop hides sideways scrolling, so it showed as cut-off content. Fixed.
+4. **Phone layout:** dashboard stat labels were cut off ("Total prod…"), and the sales-launch notice broke into three columns. Fixed.
+
+**Test results:**
+
+| Suite | Result |
+|---|---|
+| Admin actions on the emulators (real dashboard code, rules enforced) | **25 of 25**. Settings (save, persist, refuse invalid), minimum order, categories, products, inventory (add, remove and set with history; never below zero; low-stock alert), banners, homepage, enquiries and newsletter, blocking customers, team roles and audit log. Roles: a product manager can't reach orders, customers, settings or coupons; an order manager can't edit or delete products; a customer has no admin access at all |
+| Real browser (Microsoft Edge, headless, emulator site) | **70 of 70**. Admin login (wrong and right password); all 14 admin pages at 1440, 1024, 768 and 390px with no console errors, no error messages and no clipped or sideways content; top-menu dropdown, section tabs, phone menu, product form on a phone, logout and the redirect after it; customer login; every My account section on a phone; business hours on the contact page |
+| Regression on fresh emulators | Checkout 33/33, accounts 24/24, coupons 19/19 |
+| Backend tests, lint, production build, Firestore rules | 51/51; clean; passes; compiles |
+
+**Not verified:** physical phones and tablets (Edge rendered phone and tablet sizes on a desktop); Safari and Firefox; Google sign-in.
+
+**Server catalogue cache:** the order server caches products for 60 seconds. A product added or repriced in the admin takes up to a minute to reach checkout; meanwhile the website shows "Prices have changed" instead of charging a stale price.
+
+### Security issues (current)
+
+1. **Launch blocker: rate limits can be bypassed with a forged `X-Forwarded-For` header.** Confirmed on the emulators. It affects orders, coupons, enquiries and the newsletter. It must be fixed and verified with a live request during the production deployment, before real orders are taken.
+2. **The first-admin set-up rule is still in `firestore.rules`** (owner account pinned). It's harmless while the admin record exists; remove it.
+3. **App Check is not enabled,** and the web API key's restrictions aren't verified.
+4. **Staff writes to products, banners and categories are checked by the dashboard, not field by field in the rules.** Low risk: staff are trusted.
+5. **A blocked customer can still order as a guest with a different email and phone.** Blocking is a deterrent, not identity checking.
+
+### Features that need Blaze or Firebase Storage
+
+| Needs | Features |
+|---|---|
+| **Blaze:** the order server (Cloud Functions) | Saving orders; stock reservation; coupons at checkout; order history and tracking for customers; wholesale buying; wholesale enquiry and newsletter forms; server-side minimum order and blocked-customer checks; the rate-limit fix |
+| **Blaze:** Firebase Storage (new buckets need Blaze) | Image uploads for products, categories, banners and the logo; moving images off `idealpackstore.com` |
+| **A server with Admin SDK credentials** | Disabling customer sign-ins from the dashboard; listing sign-in accounts that never made a profile or an order |
+| **Free (Spark)** | Everything else already live: the admin dashboard, rules, accounts, wholesale approval, store settings |
+
+### Missing functionality (not built yet)
+Card payments; order confirmation emails; cart and wishlist saved to the account; newsletter unsubscribe handling (list and export only); pre-rendering for SEO.
+
 ### Updated status (changes from section 1)
 
 | # | Area | Status now |
@@ -127,13 +190,13 @@ Sections 1 to 6 below are the original audit, kept as the starting point. This s
 | Coupon per-customer limits, usage history, on/off switch, new messages | No | Yes |
 
 ### Remaining tasks
-1. **Commit Phase D** (waiting for your approval to push).
-2. **Final production deployment:** switch on Blaze; deploy the order server, website and Firestore rules; **fix and verify the rate-limit address check with a live request**; then place one approved live test order.
-3. Firebase Storage for image uploads, and moving product images off `idealpackstore.com`.
+1. **Commit Phase E** (waiting for your approval to push).
+2. **Final production deployment:** switch on Blaze; deploy the order server, website and Firestore rules; **fix the `X-Forwarded-For` rate-limit bypass and verify it with a live request (launch blocker)**; then place one approved live test order and set the sales launch date.
+3. Firebase Storage: create it (Blaze), deploy `storage.rules`, set `VITE_STORAGE_ENABLED=true`, and move product images off `idealpackstore.com`.
 4. A WhatsApp fallback on the wholesale enquiry form while the server is offline.
-5. A manual mobile and desktop check of the account and offers pages, and of Google sign-in in production.
+5. A check on real phones and tablets, in Safari and Firefox, and of Google sign-in in production.
 6. Security tidy-up: remove the first-admin rule, enable App Check, restrict the API key.
-7. Card payments, order emails, pre-rendering for SEO, and automated browser tests (roadmap P1–P2).
+7. Card payments, order emails, account-saved cart and wishlist, pre-rendering for SEO, and automated browser tests in the repository (roadmap P1–P2).
 
 ---
 

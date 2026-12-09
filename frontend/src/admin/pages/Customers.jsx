@@ -1,19 +1,51 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, Repeat, Store, UserPlus, Users, Wallet, X } from 'lucide-react';
+import { Ban, Check, Repeat, Store, UserCheck, UserPlus, Users, Wallet, X } from 'lucide-react';
 import { toast } from '../../lib/toast';
 import ExportMenu from '../ExportMenu';
 import { aed, date, dateTime, number, statusLabel } from '../lib';
 import { useAdminData, useSession } from '../useSession';
 import { AButton, Badge, Card, Drawer, Empty, ErrorNote, FilterSelect, Input, PageHeader, Pagination, SearchInput, StatCard, StatusBadge, Table, TableSkeleton, td } from '../ui';
-import { usePaged } from '../hooks';
+import { useConfirm, usePaged } from '../hooks';
 
-const accountBadge = (customer) => (customer.guest ? <Badge>Guest</Badge> : customer.disabled ? <Badge tone="red">Disabled</Badge> : <Badge tone="green">Active</Badge>);
+const accountBadge = (customer) => (customer.guest ? <Badge>Guest</Badge> : customer.disabled ? <Badge tone="red">Blocked</Badge> : <Badge tone="green">Active</Badge>);
 const WHOLESALE = { pending: ['amber', 'Request pending'], approved: ['green', 'Approved'], rejected: ['red', 'Not approved'] };
 const wholesaleBadge = (customer) => {
   const [tone, label] = WHOLESALE[customer.wholesale?.status] ?? [];
   return label ? <Badge tone={tone}>{label}</Badge> : <span className="text-ink/40">–</span>;
 };
+
+/** Block or unblock online ordering for a registered customer (admins). */
+function AccountStatus({ customer, onChanged }) {
+  const { call } = useSession();
+  const confirm = useConfirm();
+  const [busy, setBusy] = useState(false);
+  const blocked = customer.disabled;
+  const change = async () => {
+    const ok = await confirm(blocked
+      ? { title: 'Unblock this customer?', message: `${customer.email} can order online again.`, confirmLabel: 'Unblock' }
+      : { title: 'Block online ordering?', message: `${customer.email} won’t be able to place orders online, signed in or as a guest with this email. Their past orders stay. They can still contact you.`, danger: true, confirmLabel: 'Block ordering' });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await call(`/customers/${customer.uid}`, { method: 'PATCH', body: { blocked: !blocked } });
+      toast(blocked ? 'Customer unblocked' : 'Online ordering blocked');
+      onChanged(!blocked);
+    } catch (err) {
+      toast(err.message, { tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mr-auto flex flex-wrap items-center gap-3">
+      <AButton variant={blocked ? 'secondary' : 'danger'} size="sm" onClick={change} loading={busy}>
+        {blocked ? <UserCheck size={14} /> : <Ban size={14} />} {blocked ? 'Unblock ordering' : 'Block ordering'}
+      </AButton>
+      <p className="text-[12px] text-ink/55">To disable the sign-in itself, use Firebase → Authentication → Users.</p>
+    </div>
+  );
+}
 
 /** A customer's wholesale request: their shop details, and approve or reject (admins). */
 function WholesaleReview({ customer, onChanged }) {
@@ -158,7 +190,16 @@ export default function Customers() {
           title={open.name || open.email}
           subtitle={open.email}
           onClose={() => setOpen(null)}
-          footer={can('customers.write') && open.uid && <p className="mr-auto text-[12.5px] text-ink/55">To disable this sign-in account, use Firebase → Authentication → Users.</p>}
+          footer={can('customers.write') && open.uid && (
+            <AccountStatus
+              customer={open}
+              onChanged={(blocked) => {
+                const next = { ...open, disabled: blocked };
+                setOpen(next);
+                setData((current) => (current ?? []).map((c) => (c.key === open.key ? next : c)));
+              }}
+            />
+          )}
         >
           <div className="space-y-4">
             <Card title="Profile">

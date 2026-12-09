@@ -120,7 +120,9 @@ export default function Checkout() {
   const { state, pathname } = useLocation();
   const profile = account.profile;
   // Wholesale packs in the cart need a signed-in business account with a shop address.
-  const blocked = hasWholesale && !canBuyWholesale;
+  // Below the store's minimum order (admin settings), the order can't be placed yet.
+  const { toMinimum, minOrder } = totalsFor(cart);
+  const blocked = (hasWholesale && !canBuyWholesale) || toMinimum > 0;
   const [form, setForm] = useState({
     firstName: '', lastName: '', email: '', phone: '', emirate: 'Dubai', city: '', address: '', building: '', paymentMethod: offeredPayments()[0]?.value ?? 'cash_on_delivery', notes: state?.note ?? '',
   });
@@ -335,6 +337,11 @@ export default function Checkout() {
                   </>
                 )}
               </div>
+            )}
+            {toMinimum > 0 && (
+              <p role="status" className="mt-4 rounded-md border border-blue/30 bg-sky px-3 py-2.5 text-[13.5px] text-navy">
+                The minimum order is <strong>{formatAED(minOrder)}</strong>. Add <strong>{formatAED(toMinimum)}</strong> more to place your order.
+              </p>
             )}
             <Button type="submit" variant="red" size="lg" className="mt-5 w-full" disabled={submitting || blocked}>
               {submitting ? 'Placing order…' : `Place order · ${formatAED(payable)}`}

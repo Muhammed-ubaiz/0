@@ -30,6 +30,8 @@ function shape(user, profile, patch = {}) {
     phone: String(next.phone ?? '').slice(0, 30),
     addresses: Array.isArray(next.addresses) ? next.addresses.slice(0, MAX_ADDRESSES) : [],
     wholesale: next.wholesale && typeof next.wholesale === 'object' ? next.wholesale : NONE,
+    // Set only by an admin; kept unchanged (the rules refuse any change by the customer).
+    ...(typeof profile?.blocked === 'boolean' ? { blocked: profile.blocked } : {}),
     createdAt: profile?.createdAt ?? now(),
     updatedAt: now(),
   };

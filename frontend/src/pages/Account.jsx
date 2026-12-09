@@ -54,7 +54,7 @@ export default function Account() {
       <Seo title="My account" noindex />
       <PageIntro title="My account" intro={`Signed in as ${user.email}`} crumbs={[{ label: 'My account' }]} />
       <div className="shell grid items-start gap-6 py-8 lg:grid-cols-[240px_1fr] lg:py-12">
-        <aside className="space-y-4 lg:sticky lg:top-36">
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-36">
           <div className="rounded-md border border-line bg-white p-4">
             <p className="truncate text-[15px] font-bold text-navy">{account.profile?.name || user.displayName || 'Your account'}</p>
             <p className="truncate text-[13.5px] text-ink/65">{user.email}</p>
@@ -93,6 +93,11 @@ export default function Account() {
         </aside>
 
         <section className="min-w-0 rounded-md border border-line bg-white p-5 sm:p-7" aria-labelledby="account-section-title">
+          {account.profile?.blocked && (
+            <p role="alert" className="mb-5 rounded-md border border-red/30 bg-[#fdecee]/50 px-4 py-3 text-[14px] text-ink/80">
+              <span className="font-semibold text-navy">Online ordering isn’t available for this account.</span> Please contact us by phone or WhatsApp to place an order.
+            </p>
+          )}
           <h2 id="account-section-title" className="text-xl font-bold">{tab.title}</h2>
           <p className="mt-1 max-w-xl text-[14.5px] leading-relaxed text-ink/70">{tab.intro}</p>
           <div className="mt-6">{body}</div>

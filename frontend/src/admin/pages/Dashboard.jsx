@@ -86,7 +86,7 @@ export default function Dashboard() {
       {showOrders && !orders.loading && !orders.salesStart && can('settings.write') && (
         <p className="mb-4 flex items-center gap-2 rounded-xl border border-line/80 bg-white px-4 py-2.5 text-[12.5px] text-ink/65">
           <Clock size={14} className="shrink-0 text-blue" aria-hidden="true" />
-          Every order in the database is counted. To leave out test orders placed before you started selling, set the <Link to="/admin/settings" className="font-semibold text-blue hover:underline">sales launch date</Link>.
+          <span>Every order in the database is counted. To leave out test orders placed before you started selling, set the <Link to="/admin/settings" className="font-semibold text-blue hover:underline">sales launch date</Link>.</span>
         </p>
       )}
       <ErrorNote error={orders.error || catalogue.error} onRetry={() => { orders.reload(); catalogue.reload(); }} />

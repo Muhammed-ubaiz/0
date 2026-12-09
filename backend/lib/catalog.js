@@ -18,6 +18,8 @@ export const DEFAULT_SETTINGS = {
   currency: 'AED',
   delivery: { fee: 15, freeFrom: 200 },
   tax: { vatRate: 5, pricesInclude: true },
+  minOrder: 0,
+  businessHours: '',
   footerText: 'Food packaging, foil, paper, cleaning and storage supplies for businesses and homes across the UAE, from our base in Sharjah.',
   seo: { title: '', description: '' },
 };

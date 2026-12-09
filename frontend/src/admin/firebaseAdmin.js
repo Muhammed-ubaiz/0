@@ -29,6 +29,8 @@ export const DEFAULT_SETTINGS = {
   footerText: 'Food packaging, foil, paper, cleaning and storage supplies for businesses and homes across the UAE, from our base in Sharjah.',
   seo: { title: '', description: '' },
   salesStartDate: '',
+  minOrder: 0,
+  businessHours: '',
   payments: { cashOnDelivery: true, bankTransfer: true, bankDetails: '' },
 };
 const DEFAULT_HOMEPAGE = {
@@ -484,7 +486,7 @@ export function createAdminApi(user, staff) {
       profiles.forEach((profile) => {
         const row = entry((profile.email || profile.id).toLowerCase());
         const w = profile.wholesale ?? (profile.businessName ? { status: 'pending', businessName: profile.businessName, emirate: profile.emirate, area: profile.area, address: profile.address, phone: profile.phone } : { status: 'none' });
-        Object.assign(row, { uid: profile.uid ?? profile.id, email: profile.email ?? '', name: profile.name || profile.contactName || w.contactName || '', phone: profile.phone || w.phone || '', registeredAt: profile.createdAt ?? profile.updatedAt ?? null, wholesale: w });
+        Object.assign(row, { uid: profile.uid ?? profile.id, email: profile.email ?? '', name: profile.name || profile.contactName || w.contactName || '', phone: profile.phone || w.phone || '', registeredAt: profile.createdAt ?? profile.updatedAt ?? null, wholesale: w, disabled: profile.blocked === true });
         if (w.businessName) row.business = { name: w.businessName, emirate: w.emirate, area: w.area, address: w.address, tradeLicense: w.tradeLicense ?? '' };
         (profile.addresses ?? []).forEach((a) => {
           const text = [a.buildingVilla, a.address, a.city, a.emirate].filter(Boolean).join(', ');
@@ -535,7 +537,18 @@ export function createAdminApi(user, staff) {
       await audit(`customer.wholesale.${status}`, uid, { note });
       return saved;
     }],
-    ['PATCH', /^\/customers\/([^/]+)$/, async () => bad('Disabling sign-in accounts needs the Firebase console (Authentication → Users → Disable account).', 501)],
+    // Blocks or unblocks online ordering for a customer (admins only; firestore.rules check the
+    // same). The order server refuses orders from a blocked account or its email. Disabling the
+    // sign-in itself needs the Firebase console (Authentication → Users).
+    ['PATCH', /^\/customers\/([^/]+)$/, async ({ body, params: [uid] }) => {
+      allow('customers.write');
+      if (typeof body?.blocked !== 'boolean') bad('Choose block or unblock.');
+      const fs = await fb();
+      (await one('customers', uid)) ?? bad('This customer has no account profile.', 404);
+      await fs.updateDoc(ref(fs, 'customers', uid), { blocked: body.blocked, updatedAt: now() });
+      await audit(body.blocked ? 'customer.block' : 'customer.unblock', uid, { note: str(body.note, 'Note', { max: 300 }) });
+      return { uid, blocked: body.blocked };
+    }],
 
     // Banners and homepage
     ['GET', /^\/banners$/, async () => {

@@ -126,7 +126,7 @@ export function newOrderId(idempotencyKey, now = new Date()) {
  * Returns the order to save, or throws InvalidRequest with a message for the customer.
  */
 // `paymentMethods`: the methods switched on in the admin settings (all by default).
-export function buildOrder(body, findProduct, { idempotencyKey, now = new Date(), delivery = DEFAULT_DELIVERY, coupon = null, couponUses = 0, paymentMethods = PAYMENT_METHODS, tax = DEFAULT_TAX } = {}) {
+export function buildOrder(body, findProduct, { idempotencyKey, now = new Date(), delivery = DEFAULT_DELIVERY, coupon = null, couponUses = 0, paymentMethods = PAYMENT_METHODS, tax = DEFAULT_TAX, minOrder = 0 } = {}) {
   if (!body || typeof body !== 'object') fail('Missing order details.');
   const { items, customer = {}, shippingAddress = {}, paymentMethod, notes, expectedTotal } = body;
 
@@ -175,6 +175,8 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
 
   const orderItems = priced;
   const subtotal = roundAED(orderItems.reduce((sum, line) => sum + line.lineTotal, 0));
+  // The store's minimum order (admin settings), on the goods total before coupons and delivery.
+  if (minOrder > 0 && subtotal < minOrder) fail(`The minimum order is AED ${Number(minOrder).toFixed(2)}. Add AED ${(minOrder - subtotal).toFixed(2)} more to place your order.`);
   const discount = coupon ? couponDiscount(coupon, orderItems, subtotal, { now, findProduct, customerUses: couponUses }) : 0;
   // Delivery is judged on the goods total before any coupon.
   const deliveryFee = deliveryFor(subtotal, delivery);

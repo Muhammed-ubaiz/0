@@ -15,6 +15,8 @@ export const contact = {
   email: 'Info@idealpackstore.com',
   address: 'Sharjah Industrial Area 12, Sharjah, UAE',
   mapUrl: 'https://www.google.com/maps/search/?api=1&query=Sharjah+Industrial+Area+12+UAE',
+  // Opening hours from the admin settings; empty until set there.
+  hours: '',
 };
 
 // Brand details the admin dashboard can change (Settings); the defaults below are used until it loads.

@@ -15,6 +15,12 @@ export function configureDelivery(delivery) {
 
 export const deliveryFor = (subtotal) => (subtotal > 0 && subtotal < FREE_DELIVERY_FROM ? DELIVERY_FEE : 0);
 
+// The store's minimum order on the goods total (admin settings); 0 = none.
+export let MIN_ORDER = 0;
+export function configureMinOrder(value) {
+  MIN_ORDER = Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : 0;
+}
+
 // VAT from the admin settings (configureTax): 5%, included in prices, until they load.
 export let TAX = { vatRate: 5, pricesInclude: true };
 export function configureTax(tax) {
@@ -119,5 +125,7 @@ export function totalsFor(cart, discount = 0) {
     total: vat.total,
     items: cart.reduce((sum, item) => sum + item.quantity, 0),
     toFreeDelivery: roundAED(Math.max(0, FREE_DELIVERY_FROM - subtotal)),
+    minOrder: MIN_ORDER,
+    toMinimum: roundAED(Math.max(0, MIN_ORDER - subtotal)),
   };
 }

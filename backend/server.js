@@ -216,9 +216,21 @@ app.post('/api/orders', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 10
     const couponUses = coupon?.perCustomerLimit ? await usesBy(code, identity) : 0;
     const payments = data.settings.payments ?? {};
     const paymentMethods = [payments.cashOnDelivery !== false && 'cash_on_delivery', payments.bankTransfer !== false && 'bank_transfer'].filter(Boolean);
-    order = buildOrder(req.body, (handle) => data.index.get(handle), { idempotencyKey, delivery: data.settings.delivery, coupon, couponUses, paymentMethods, tax: data.settings.tax });
+    order = buildOrder(req.body, (handle) => data.index.get(handle), { idempotencyKey, delivery: data.settings.delivery, coupon, couponUses, paymentMethods, tax: data.settings.tax, minOrder: Number(data.settings.minOrder) || 0 });
   } catch (err) {
     return sendError(res, err, 'We could not check your order.');
+  }
+
+  // A customer an admin has blocked can't order online: not signed in, nor as a guest with that email.
+  try {
+    const own = user ? await store.get('customers', user.uid) : null;
+    const sameEmail = await store.find('customers', 'email', order.customer.email);
+    if (own?.blocked || sameEmail.some((profile) => profile.blocked)) {
+      return res.status(403).json({ error: 'Online ordering isn’t available for this account. Please contact us by phone or WhatsApp to place your order.' });
+    }
+  } catch (err) {
+    console.error('Customer check failed:', err.message);
+    return res.status(503).json({ error: 'We could not check your order right now. Please try again or order on WhatsApp.' });
   }
 
   // Wholesale lines need a signed-in customer whose wholesale account an admin has approved.

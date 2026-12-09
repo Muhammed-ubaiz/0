@@ -47,6 +47,7 @@ function StoreSettings() {
           <Input label="Contact number" required {...bind('phone')} />
           <Input label="WhatsApp number" hint="Leave empty to hide the WhatsApp button." {...bind('whatsapp')} />
           <Input className="sm:col-span-2" label="Company address" {...bind('address')} />
+          <Input className="sm:col-span-2" label="Business hours" maxLength={120} placeholder="Saturday to Thursday, 8:00 am – 6:00 pm" hint="Shown on the contact page and in the footer. Leave empty to hide." {...bind('businessHours')} />
         </div>
         <div className="mt-4">
           <ImageManager label="Website logo" hint="Leave empty to use the standard logo. PNG or WebP with a transparent background works best." max={1} folder="brand" value={form.logoUrl ? [form.logoUrl] : []} onChange={(list) => set({ logoUrl: list[0] ?? '' })} />
@@ -61,11 +62,12 @@ function StoreSettings() {
         <Textarea className="mt-3" label="Footer text" rows={2} maxLength={300} {...bind('footerText')} />
       </Card>
       <Card title="Delivery and tax">
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <Input label="Currency" value="AED" disabled hint="Prices are in UAE dirhams." />
           <Input label="Delivery fee (AED)" type="number" min="0" step="0.01" {...nested('delivery', 'fee')} />
           <Input label="Free delivery from (AED)" type="number" min="0" step="0.01" {...nested('delivery', 'freeFrom')} />
           <Input label="VAT rate (%)" type="number" min="0" step="0.01" {...nested('tax', 'vatRate')} />
+          <Input label="Minimum order (AED)" type="number" min="0" step="0.01" hint="Goods total before coupons and delivery. 0 = none." {...bind('minOrder')} />
         </div>
         <div className="mt-2"><Toggle label="Prices include VAT" description="Product prices on the store are shown with VAT included." checked={form.tax?.pricesInclude !== false} onChange={(pricesInclude) => set({ tax: { ...form.tax, pricesInclude } })} /></div>
         <p className="mt-2 text-[12.5px] text-ink/55">The server uses these values for every order total, so the store and checkout always agree.</p>
