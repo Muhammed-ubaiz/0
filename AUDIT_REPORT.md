@@ -19,7 +19,7 @@ Sections 1 to 6 below are the original audit, kept as the starting point. This s
 - The function wrapper's own permissive CORS was found and switched off; only the store's sites may call the API.
 - **Not deployed:** this needs the Blaze plan, to be switched on at the final production deployment. Estimated cost at current traffic: about $0–1 a month (Google's free allowances; set a budget alert).
 
-### Phase B: checkout and order management (emulators; not yet committed)
+### Phase B: checkout and order management (commit `4f6b1a8`)
 
 **Fixed:**
 - **VAT setting ignored.** The website and server hard-coded 5% and ignored "Prices include VAT". Both now use the admin's VAT rate and included/added setting through one shared rule, so the total shown is the total charged. With VAT added on top, it is applied to goods minus coupon plus delivery.
@@ -38,7 +38,7 @@ Sections 1 to 6 below are the original audit, kept as the starting point. This s
 | Security rules | Customers can't read or change orders; nobody can create orders directly in Firestore; even an admin writing directly can't skip steps or fake a payment |
 | WhatsApp fallback | Offered when the server is unreachable or answers with a web page; a refused order shows its reason instead |
 
-### Phase C: customer accounts (emulators; not yet committed)
+### Phase C: customer accounts (commit `4f6b1a8`; Firestore rules and website deployed)
 
 **Root cause of "We couldn't load your account":** the account page loaded everything through the order server, which doesn't run on the Spark plan.
 
@@ -72,22 +72,66 @@ Sections 1 to 6 below are the original audit, kept as the starting point. This s
 - **"Remember me".** Browser session persistence was checked by code review only.
 - **Wishlist and cart.** Stored in the browser on each device, not on the account; checked by code review only.
 
+### Phase D: coupons and discounts (emulators; not yet committed or deployed)
+
+**Already there and kept:** create, edit and delete coupons; percentage and fixed AED discounts; minimum order; maximum discount; start and expiry dates; total usage limit; retail/wholesale restriction; product and category restrictions; the server calculates every discount; apply and remove at checkout.
+
+**Added:**
+- **Per-customer limit.** Counted per account and per email address, so a signed-in customer can't reuse a code by typing another email. Records are hashed, so they hold no email.
+- **Usage history.** One record per order (order, customer, discount, total), written in the same atomic step as the order. Admins see it from the "Used" count on Offers; it is kept even if the coupon is deleted.
+- **On/off switch** in the Offers list, besides the edit dialog.
+- **Clear messages:** not valid, no longer available (switched off), not active yet, expired, usage limit reached, "You've already used this coupon", minimum order not met, doesn't apply to these products.
+- **Security rules** for the new records: staff with offer access can read them; only the order server writes them.
+
+**Fixed:**
+- **Coupon refused at ordering showed no reason.** If a coupon stopped being valid between applying it and placing the order, checkout showed only "We couldn't place your order online". It now shows the reason, removes the coupon, and the customer can order without it.
+- **Stale discount after a cart change.** Changing the cart after applying a coupon kept the old discount, so the order was refused as "Prices have changed". The discount is now tied to the exact cart; any change drops it until the code is applied again.
+
+**Verified on the emulators (19 of 19 checks), plus 11 new backend tests:**
+- **Admin:** creates percentage, fixed, wholesale, limited and scheduled coupons; edits keep the usage count; the on/off switch works; duplicate codes are refused; an order manager can't create or switch coupons (dashboard and rules).
+- **Checkout:** the server's discount is used, never the browser's; the website total equals the server total with delivery and 5% VAT; usage is recorded.
+- **Limits:**
+  - Per customer: the same account with another email is refused, while a new guest email is allowed.
+  - Total: a one-use coupon's second use is refused.
+  - Race: two orders taking the last use at the same moment, exactly one succeeds (Firestore transaction).
+- **Messages:** unknown, switched off, not yet active and expired codes each get their own message.
+- **Restrictions:** a wholesale-only coupon doesn't apply to a retail cart and works for an approved wholesale customer.
+- **Totals:** a discount larger than the goods leaves only delivery; the total is never negative.
+- **Privacy:** customers can't read coupons, usage history or per-customer records; nobody can write usage records directly, not even an admin.
+- **Delete:** a deleted coupon's usage history stays.
+
+**Security finding to fix at production deployment:**
+- The order server's rate limits (for example 10 orders per 10 minutes) identify visitors by the `X-Forwarded-For` header, and the server trusts all of it (`trust proxy: true`). On the emulators a **forged header bypassed the limit**. This was there before this phase.
+- The fix (trusting only the address added by Firebase's own proxy) depends on the exact header chain Firebase Hosting and Cloud Functions send. That can only be confirmed once the server is live. Guessing wrong could make all customers share one limit, so it's left for the deployment step, where it will be checked with a live request.
+
+**Policy note:** a coupon use is counted when the order is placed and stays counted if the order is later cancelled.
+
 ### Updated status (changes from section 1)
 
 | # | Area | Status now |
 |---|---|---|
-| 8 | Customer authentication | Completed and verified on emulators; production needs the rules and website deployed (free) |
+| 8 | Customer authentication | Completed and verified on emulators; **live**: profile, addresses and wholesale requests (rules and website deployed) |
 | 9 | Cart and wishlist | Completed (per device); not linked to the account |
 | 10 | Checkout | Completed and verified on emulators; production needs the order server (Blaze) |
 | 11 | Order management | Completed and verified on emulators, including stock and status flow |
-| 13 | Wholesale | Approval workflow completed and verified on emulators; the enquiry form still needs the order server in production |
+| 12 | Coupons and discounts | Completed and verified on emulators (Phase D); production needs the order server (Blaze) |
+| 13 | Wholesale | Approval workflow verified on emulators and **live** in the admin; buying and the enquiry form need the order server in production |
+
+### What is live and what is only verified locally
+
+| Feature | Live on idealpack-store.web.app | Verified on emulators only |
+|---|---|---|
+| Account profile, addresses, wholesale request, admin approval | Yes | |
+| Admin dashboard, rules for customers and orders | Yes | |
+| Checkout saving orders, stock, coupons, order history | No (WhatsApp fallback) | Yes |
+| Coupon per-customer limits, usage history, on/off switch, new messages | No | Yes |
 
 ### Remaining tasks
-1. **Commit Phases B and C** (waiting for your approval to push).
-2. **Final production deployment:** switch on Blaze, deploy the order server, website and Firestore rules, then place one approved live test order.
+1. **Commit Phase D** (waiting for your approval to push).
+2. **Final production deployment:** switch on Blaze; deploy the order server, website and Firestore rules; **fix and verify the rate-limit address check with a live request**; then place one approved live test order.
 3. Firebase Storage for image uploads, and moving product images off `idealpackstore.com`.
 4. A WhatsApp fallback on the wholesale enquiry form while the server is offline.
-5. A manual mobile and desktop check of the account pages, and of Google sign-in in production.
+5. A manual mobile and desktop check of the account and offers pages, and of Google sign-in in production.
 6. Security tidy-up: remove the first-admin rule, enable App Check, restrict the API key.
 7. Card payments, order emails, pre-rendering for SEO, and automated browser tests (roadmap P1–P2).
 

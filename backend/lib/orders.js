@@ -38,15 +38,18 @@ const canSell = (product, mode) =>
 
 /**
  * Checks a coupon against the priced lines. Returns the discount in AED, or throws
- * with a message the customer can understand. `used` is the coupon's redemption count.
+ * with a message the customer can understand. `used` is the coupon's redemption count;
+ * `customerUses` is how many times this customer has used it (per-customer limit).
  */
-export function couponDiscount(coupon, lines, subtotal, { now = new Date(), findProduct } = {}) {
+export function couponDiscount(coupon, lines, subtotal, { now = new Date(), findProduct, customerUses = 0 } = {}) {
   const invalid = (message) => fail(message, 422);
-  if (!coupon || !coupon.active) invalid('This coupon code is not valid.');
+  if (!coupon || coupon.missing) invalid('This coupon code is not valid.');
+  if (!coupon.active) invalid('This coupon is no longer available.');
   const iso = now.toISOString();
   if (coupon.startsAt && iso < coupon.startsAt) invalid('This coupon is not active yet.');
   if (coupon.endsAt && iso > coupon.endsAt) invalid('This coupon has expired.');
   if (coupon.usageLimit && (coupon.used ?? 0) >= coupon.usageLimit) invalid('This coupon has reached its usage limit.');
+  if (coupon.perCustomerLimit && customerUses >= coupon.perCustomerLimit) invalid(coupon.perCustomerLimit === 1 ? 'You’ve already used this coupon.' : `You’ve already used this coupon ${coupon.perCustomerLimit} times, the most allowed.`);
   if (subtotal < (coupon.minOrder ?? 0)) invalid(`This coupon needs a minimum order of AED ${Number(coupon.minOrder).toFixed(2)}.`);
 
   const eligible = lines.filter((line) => {
@@ -61,6 +64,15 @@ export function couponDiscount(coupon, lines, subtotal, { now = new Date(), find
   let discount = coupon.type === 'percent' ? (base * coupon.value) / 100 : coupon.value;
   if (coupon.maxDiscount) discount = Math.min(discount, coupon.maxDiscount);
   return roundAED(Math.min(discount, base));
+}
+
+/**
+ * Per-customer coupon use is counted under each way we know the customer: their account
+ * (when signed in) and the email on the order. Record ids are hashed so they hold no email.
+ */
+export function redemptionIds(code, { uid, email } = {}) {
+  const keys = [uid && `uid:${uid}`, typeof email === 'string' && email.trim() && `email:${email.trim().toLowerCase()}`].filter(Boolean);
+  return keys.map((key) => `${code}__${createHash('sha256').update(key).digest('hex').slice(0, 32)}`);
 }
 
 export function isUaePhone(value) {
@@ -114,7 +126,7 @@ export function newOrderId(idempotencyKey, now = new Date()) {
  * Returns the order to save, or throws InvalidRequest with a message for the customer.
  */
 // `paymentMethods`: the methods switched on in the admin settings (all by default).
-export function buildOrder(body, findProduct, { idempotencyKey, now = new Date(), delivery = DEFAULT_DELIVERY, coupon = null, paymentMethods = PAYMENT_METHODS, tax = DEFAULT_TAX } = {}) {
+export function buildOrder(body, findProduct, { idempotencyKey, now = new Date(), delivery = DEFAULT_DELIVERY, coupon = null, couponUses = 0, paymentMethods = PAYMENT_METHODS, tax = DEFAULT_TAX } = {}) {
   if (!body || typeof body !== 'object') fail('Missing order details.');
   const { items, customer = {}, shippingAddress = {}, paymentMethod, notes, expectedTotal } = body;
 
@@ -163,7 +175,7 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
 
   const orderItems = priced;
   const subtotal = roundAED(orderItems.reduce((sum, line) => sum + line.lineTotal, 0));
-  const discount = coupon ? couponDiscount(coupon, orderItems, subtotal, { now, findProduct }) : 0;
+  const discount = coupon ? couponDiscount(coupon, orderItems, subtotal, { now, findProduct, customerUses: couponUses }) : 0;
   // Delivery is judged on the goods total before any coupon.
   const deliveryFee = deliveryFor(subtotal, delivery);
   const vat = taxFor(roundAED(subtotal - discount + deliveryFee), tax);

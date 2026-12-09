@@ -617,6 +617,23 @@ export function createAdminApi(user, staff) {
       await audit('coupon.delete', code);
       return { ok: true };
     }],
+    // Switches a coupon on or off without changing anything else.
+    ['PATCH', /^\/coupons\/([^/]+)$/, async ({ body, params: [code] }) => {
+      allow('offers.write');
+      if (typeof body?.active !== 'boolean') bad('Choose active or inactive.');
+      const fs = await fb();
+      (await one('coupons', code)) ?? bad('Coupon not found.', 404);
+      await fs.updateDoc(ref(fs, 'coupons', code), { active: body.active, updatedAt: now() });
+      await audit(body.active ? 'coupon.activate' : 'coupon.deactivate', code);
+      return { code, active: body.active };
+    }],
+    // Usage history: every order that used the coupon (written by the order server).
+    ['GET', /^\/coupons\/([^/]+)\/uses$/, async ({ params: [code] }) => {
+      allow('offers.read');
+      const fs = await fb();
+      const snap = await fs.getDocs(fs.query(fs.collection(fs.db, 'couponUses'), fs.where('code', '==', code)));
+      return snap.docs.map((doc) => ({ id: doc.id, ...doc.data() })).sort((a, b) => String(b.at ?? '').localeCompare(String(a.at ?? '')));
+    }],
 
     // Enquiries
     ['GET', /^\/enquiries$/, async () => {

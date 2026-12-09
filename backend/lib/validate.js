@@ -258,6 +258,8 @@ export function couponInput(body) {
     minOrder: money(body.minOrder, 'Minimum order value') ?? 0,
     maxDiscount: money(body.maxDiscount, 'Maximum discount'),
     usageLimit: int(body.usageLimit, 'Usage limit', { min: 1 }),
+    // How many times one customer (account or email) may use it; empty = no limit.
+    perCustomerLimit: int(body.perCustomerLimit, 'Uses per customer', { min: 1 }),
     startsAt,
     endsAt,
     products: list(body.products, 'Products'),

@@ -129,7 +129,11 @@ export default function Checkout() {
   const [failure, setFailure] = useState(null);
   const [order, setOrder] = useState(null);
   // A coupon the server accepted for this cart: { code, discount }. Re-checked when the order is placed.
-  const [coupon, setCoupon] = useState(null);
+  const [appliedCoupon, setCoupon] = useState(null);
+  // A discount belongs to the cart it was checked against: if the cart changes, it's dropped
+  // (the customer applies the code again and the server re-checks it).
+  const cartKey = cart.map((item) => `${item.key}:${item.quantity}`).join('|');
+  const coupon = appliedCoupon?.cartKey === cartKey ? appliedCoupon : null;
   // What the server will charge: coupon, delivery and VAT worked out the same way it does.
   const payable = totalsFor(cart, coupon?.discount ?? 0).total;
   const sending = useRef(false);
@@ -187,7 +191,10 @@ export default function Checkout() {
       setOrder(data.order);
       clearCart();
     } catch (error) {
-      setFailure({ unavailable: error.unavailable !== false, message: [400, 401, 403, 409].includes(error.status) ? error.message : '' });
+      // 422: the coupon can't be used any more (expired, used up, switched off). Show why and
+      // drop it, so the customer can place the order without it.
+      if (error.status === 422 && coupon) setCoupon(null);
+      setFailure({ unavailable: error.unavailable !== false, message: [400, 401, 403, 409, 422].includes(error.status) ? (error.status === 422 && coupon ? `${error.message} We’ve removed the coupon: check the new total and place your order again.` : error.message) : '' });
     } finally {
       sending.current = false;
       setSubmitting(false);
@@ -308,7 +315,7 @@ export default function Checkout() {
                 </li>
               ))}
             </ul>
-            {isApiConfigured && <CouponField key={cart.map((item) => `${item.key}${item.quantity}`).join()} cart={cart} applied={coupon} onApply={setCoupon} />}
+            {isApiConfigured && <CouponField key={cartKey} cart={cart} cartKey={cartKey} email={form.email} applied={coupon} onApply={setCoupon} />}
             {failure && (
               <div role="alert" className="mt-4 rounded-md border border-red/40 p-3 text-[13.5px] text-ink">
                 <p className="font-semibold text-red">

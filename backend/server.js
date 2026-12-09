@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { admin, db, hasCredentials, isFirebaseConnected, projectId, storageBucket } from './firebaseConfig.js';
-import { InvalidRequest, buildEnquiry, buildOrder, couponDiscount, newOrderId } from './lib/orders.js';
+import { InvalidRequest, buildEnquiry, buildOrder, couponDiscount, newOrderId, redemptionIds } from './lib/orders.js';
 import { ProfileError, buildBusinessProfile, isApprovedWholesale, wholesaleRequest, wholesaleStatus } from './lib/wholesale.js';
 import { createAdminAuth } from './lib/adminAuth.js';
 import { createCatalog } from './lib/catalog.js';
@@ -170,6 +170,12 @@ async function pricedLines(items) {
 }
 
 // Checks a coupon for the cart: the discount shown before checkout. Orders re-check it.
+/** How many times this customer has used a coupon, under their account or email. */
+async function usesBy(code, identity) {
+  const records = await Promise.all(redemptionIds(code, identity).map((id) => store.get('couponRedemptions', id)));
+  return Math.max(0, ...records.map((record) => record?.count ?? 0));
+}
+
 app.post('/api/coupons/validate', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 30 }), async (req, res) => {
   const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase().slice(0, 30) : '';
   if (!code) return res.status(400).json({ error: 'Enter a coupon code.' });
@@ -178,7 +184,10 @@ app.post('/api/coupons/validate', needStore, rateLimit({ windowMs: 10 * 60 * 100
     const lines = await pricedLines(req.body.items);
     const subtotal = Math.round(lines.reduce((sum, line) => sum + line.lineTotal, 0) * 100) / 100;
     const { index } = await catalog.load();
-    const discount = couponDiscount(coupon, lines, subtotal, { findProduct: (handle) => index.get(handle) });
+    // The per-customer limit, checked early when we know who's asking (it's checked again,
+    // atomically, when the order is placed).
+    const customerUses = coupon?.perCustomerLimit ? await usesBy(code, { uid: (await signedInUser(req))?.uid, email: req.body.email }) : 0;
+    const discount = couponDiscount(coupon, lines, subtotal, { findProduct: (handle) => index.get(handle), customerUses });
     res.json({ code, discount, title: coupon.title || '' });
   } catch (err) {
     sendError(res, err, 'Could not check the coupon.');
@@ -190,6 +199,8 @@ app.post('/api/orders', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 10
   const idempotencyKey = req.get('Idempotency-Key')?.slice(0, 100);
   let data;
   let order;
+  let user = null;
+  let identity = {};
   // A repeated submit of the same checkout returns the order already saved, before anything
   // (like a coupon that this very order used up) is checked again.
   if (idempotencyKey) {
@@ -199,16 +210,18 @@ app.post('/api/orders', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 10
   try {
     data = await catalog.load();
     const code = typeof req.body?.couponCode === 'string' ? req.body.couponCode.trim().toUpperCase().slice(0, 30) : '';
-    const coupon = code ? ((await store.get('coupons', code)) ?? { code, active: false }) : null;
+    const coupon = code ? ((await store.get('coupons', code)) ?? { code, missing: true }) : null;
+    user = await signedInUser(req);
+    identity = { uid: user?.uid, email: req.body?.customer?.email };
+    const couponUses = coupon?.perCustomerLimit ? await usesBy(code, identity) : 0;
     const payments = data.settings.payments ?? {};
     const paymentMethods = [payments.cashOnDelivery !== false && 'cash_on_delivery', payments.bankTransfer !== false && 'bank_transfer'].filter(Boolean);
-    order = buildOrder(req.body, (handle) => data.index.get(handle), { idempotencyKey, delivery: data.settings.delivery, coupon, paymentMethods, tax: data.settings.tax });
+    order = buildOrder(req.body, (handle) => data.index.get(handle), { idempotencyKey, delivery: data.settings.delivery, coupon, couponUses, paymentMethods, tax: data.settings.tax });
   } catch (err) {
     return sendError(res, err, 'We could not check your order.');
   }
 
   // Wholesale lines need a signed-in customer whose wholesale account an admin has approved.
-  const user = await signedInUser(req);
   if (order.items.some((line) => line.mode === 'wholesale')) {
     if (!user) return res.status(401).json({ error: 'Please sign in with your business account to buy wholesale products.' });
     const profile = await store.get('customers', user.uid);
@@ -233,7 +246,13 @@ app.post('/api/orders', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 10
       const handles = [...needed.keys()];
       const docs = await Promise.all(handles.map((handle) => tx.get('products', handle)));
       const couponDoc = order.coupon ? await tx.get('coupons', order.coupon) : null;
+      if (order.coupon && (!couponDoc || couponDoc.active === false)) throw new InvalidRequest('This coupon is no longer available.', 422);
       if (couponDoc?.usageLimit && (couponDoc.used ?? 0) >= couponDoc.usageLimit) throw new InvalidRequest('This coupon has reached its usage limit.', 422);
+      // Per-customer use, read in the same transaction so two orders can't both pass the limit.
+      const redemptionKeys = couponDoc ? redemptionIds(order.coupon, { uid: order.customerUid, email: order.customer.email }) : [];
+      const redemptions = await Promise.all(redemptionKeys.map((id) => tx.get('couponRedemptions', id)));
+      const usedBefore = Math.max(0, ...redemptions.map((record) => record?.count ?? 0));
+      if (couponDoc?.perCustomerLimit && usedBefore >= couponDoc.perCustomerLimit) throw new InvalidRequest('You’ve already used this coupon.', 422);
 
       handles.forEach((handle, i) => {
         const doc = docs[i];
@@ -249,7 +268,15 @@ app.post('/api/orders', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 10
         tx.create('inventoryMovements', `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, { handle, sku: doc.sku ?? '', change: -needed.get(handle), before: doc.stock, after, reason: 'Order placed', ref: order.orderId, at: order.createdAt, by: 'checkout' });
         order.items.filter((line) => line.handle === handle).forEach((line) => (line.stockTracked = true));
       });
-      if (couponDoc) tx.update('coupons', order.coupon, { used: (couponDoc.used ?? 0) + 1 });
+      if (couponDoc) {
+        tx.update('coupons', order.coupon, { used: (couponDoc.used ?? 0) + 1 });
+        redemptionKeys.forEach((id, i) => tx.set('couponRedemptions', id, { code: order.coupon, count: (redemptions[i]?.count ?? 0) + 1, lastOrderId: order.orderId, updatedAt: order.createdAt }));
+        // Usage history for the admin: which order used it, for how much.
+        tx.create('couponUses', order.orderId, {
+          code: order.coupon, orderId: order.orderId, at: order.createdAt, discount: order.discount, subtotal: order.subtotal, totalAmount: order.totalAmount,
+          channel: order.channel, customerName: order.customer.name, customerEmail: order.customer.email, customerUid: order.customerUid ?? null,
+        });
+      }
       tx.create('orders', order.orderId, order);
       return { created: true };
     });

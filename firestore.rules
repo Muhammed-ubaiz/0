@@ -219,6 +219,17 @@ service cloud.firestore {
       allow write: if canManageOffers();
     }
 
+    // Coupon usage history (one record per order) and per-customer use counts. Written only by
+    // the order server, in the same transaction as the order; staff with offer access read them.
+    match /couponUses/{orderId} {
+      allow read: if canReadOffers();
+      allow write: if false;
+    }
+    match /couponRedemptions/{id} {
+      allow read: if canReadOffers();
+      allow write: if false;
+    }
+
     // Stock history: added with every stock change, never edited or removed.
     match /inventoryMovements/{id} {
       allow read: if canReadProducts();

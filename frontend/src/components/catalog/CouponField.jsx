@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import { Check, Loader2, Tag, X } from 'lucide-react';
+import { useAuth } from '../../context/auth';
 import { api } from '../../lib/api';
 import { formatAED } from '../../lib/catalog';
 
 /**
  * Coupon code box for checkout. The server works out the discount (and checks it again
  * when the order is placed), so the browser never decides what a code is worth.
+ * `cartKey` ties the discount to this exact cart; `email` lets the server check a
+ * per-customer limit before the order is placed.
  */
-export default function CouponField({ cart, applied, onApply }) {
+export default function CouponField({ cart, cartKey, email, applied, onApply }) {
+  const { user } = useAuth();
   const [code, setCode] = useState('');
   const [state, setState] = useState({ busy: false, error: '' });
 
@@ -16,8 +20,12 @@ export default function CouponField({ cart, applied, onApply }) {
     if (!value) return;
     setState({ busy: true, error: '' });
     try {
-      const data = await api('/api/coupons/validate', { method: 'POST', body: { code: value, items: cart.map(({ handle, quantity, mode }) => ({ handle, quantity, mode })) } });
-      onApply({ code: data.code, discount: data.discount, title: data.title });
+      const data = await api('/api/coupons/validate', {
+        method: 'POST',
+        token: user ? await user.getIdToken() : undefined,
+        body: { code: value, email: email?.trim() || undefined, items: cart.map(({ handle, quantity, mode }) => ({ handle, quantity, mode })) },
+      });
+      onApply({ code: data.code, discount: data.discount, title: data.title, cartKey });
       setState({ busy: false, error: '' });
     } catch (error) {
       setState({ busy: false, error: error.unavailable ? 'We could not check the code right now.' : error.message });
