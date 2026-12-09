@@ -5,7 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { admin, db, hasCredentials, isFirebaseConnected, projectId, storageBucket } from './firebaseConfig.js';
 import { InvalidRequest, buildEnquiry, buildOrder, couponDiscount, newOrderId } from './lib/orders.js';
-import { ProfileError, buildBusinessProfile, isBusinessProfile } from './lib/wholesale.js';
+import { ProfileError, buildBusinessProfile, isApprovedWholesale, wholesaleRequest, wholesaleStatus } from './lib/wholesale.js';
 import { createAdminAuth } from './lib/adminAuth.js';
 import { createCatalog } from './lib/catalog.js';
 import { publicProduct, unitPrice } from './lib/product.js';
@@ -202,18 +202,22 @@ app.post('/api/orders', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 10
     const coupon = code ? ((await store.get('coupons', code)) ?? { code, active: false }) : null;
     const payments = data.settings.payments ?? {};
     const paymentMethods = [payments.cashOnDelivery !== false && 'cash_on_delivery', payments.bankTransfer !== false && 'bank_transfer'].filter(Boolean);
-    order = buildOrder(req.body, (handle) => data.index.get(handle), { idempotencyKey, delivery: data.settings.delivery, coupon, paymentMethods });
+    order = buildOrder(req.body, (handle) => data.index.get(handle), { idempotencyKey, delivery: data.settings.delivery, coupon, paymentMethods, tax: data.settings.tax });
   } catch (err) {
     return sendError(res, err, 'We could not check your order.');
   }
 
-  // Wholesale lines need a signed-in business account with a shop address.
+  // Wholesale lines need a signed-in customer whose wholesale account an admin has approved.
   const user = await signedInUser(req);
   if (order.items.some((line) => line.mode === 'wholesale')) {
     if (!user) return res.status(401).json({ error: 'Please sign in with your business account to buy wholesale products.' });
     const profile = await store.get('customers', user.uid);
-    if (!isBusinessProfile(profile)) return res.status(403).json({ error: 'Please add your shop name and address to your account to buy wholesale products.' });
-    order.business = { name: profile.businessName, emirate: profile.emirate, area: profile.area, address: profile.address };
+    if (!isApprovedWholesale(profile)) {
+      const pending = wholesaleStatus(profile) === 'pending';
+      return res.status(403).json({ error: pending ? 'Your wholesale account is waiting for approval. We’ll let you know as soon as it’s approved.' : 'Please request a wholesale account from your account page to buy wholesale products.' });
+    }
+    const w = profile.wholesale;
+    order.business = { name: w.businessName, emirate: w.emirate, area: w.area, address: w.address };
   }
   if (user) order.customerUid = user.uid;
   order.statusHistory = [{ status: 'pending', at: order.createdAt, by: 'customer' }];
@@ -281,13 +285,14 @@ app.post('/api/inquiries', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max:
   }
 });
 
-// Customer account: the business details needed for wholesale buying.
+// Customer account. The website reads and saves the profile in Firestore directly
+// (customers/{uid}, checked by firestore.rules); these routes remain for API clients.
 app.get('/api/account', needStore, async (req, res) => {
   const user = await signedInUser(req);
   if (!user) return res.status(401).json({ error: 'Sign-in required' });
   try {
     const profile = await store.get('customers', user.uid);
-    res.json({ profile, wholesale: isBusinessProfile(profile) });
+    res.json({ profile, wholesale: isApprovedWholesale(profile), wholesaleStatus: wholesaleStatus(profile) });
   } catch (err) {
     console.error('Profile read failed:', err.message);
     res.status(503).json({ error: 'We could not load your account right now.' });
@@ -305,9 +310,12 @@ app.put('/api/account', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 20
     throw err;
   }
   try {
+    // Shop details are a wholesale request: an admin approves it in the dashboard.
     const existing = await store.get('customers', user.uid);
-    await store.update('customers', user.uid, { ...profile, createdAt: existing?.createdAt ?? profile.updatedAt });
-    res.json({ profile, wholesale: isBusinessProfile(profile) });
+    const saved = { uid: user.uid, email: user.email ?? null, wholesale: wholesaleRequest(profile, existing), updatedAt: profile.updatedAt, createdAt: existing?.createdAt ?? profile.updatedAt };
+    await store.update('customers', user.uid, saved);
+    const next = { ...(existing ?? {}), ...saved };
+    res.json({ profile: next, wholesale: isApprovedWholesale(next), wholesaleStatus: wholesaleStatus(next) });
   } catch (err) {
     console.error('Profile save failed:', err.message);
     res.status(503).json({ error: 'We could not save your details right now. Please try again.' });
@@ -331,6 +339,63 @@ if (store) {
   // Development: images uploaded to the local file store.
   if (store.name === 'file') app.use('/uploads', express.static(path.join(DATA_DIR, 'uploads'), { maxAge: '1h', fallthrough: false }));
 }
+
+// A customer's own orders, for order history and tracking. Only orders placed while signed in
+// (linked by customerUid). Staff emails, internal notes and payment references are left out.
+const ORDER_STEPS = ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'delivered'];
+function customerOrder(order) {
+  const status = order.orderStatus === 'received' || !order.orderStatus ? 'pending' : order.orderStatus;
+  return {
+    orderId: order.orderId ?? order.id,
+    createdAt: order.createdAt,
+    orderStatus: status,
+    paymentStatus: order.paymentStatus ?? 'pending',
+    paymentMethod: order.paymentMethod,
+    channel: order.channel ?? 'retail',
+    items: (order.items ?? []).map(({ handle, title, sku, mode, price, quantity, lineTotal }) => ({ handle, title, sku, mode, price, quantity, lineTotal })),
+    subtotal: order.subtotal,
+    discount: order.discount ?? 0,
+    coupon: order.coupon ?? null,
+    deliveryFee: order.deliveryFee ?? 0,
+    vatIncluded: order.vatIncluded ?? 0,
+    vatRate: order.vatRate ?? 5,
+    pricesIncludeVat: order.pricesIncludeVat !== false,
+    totalAmount: order.totalAmount,
+    currency: order.currency ?? 'AED',
+    shippingAddress: order.shippingAddress ?? null,
+    tracking: order.tracking?.number ? { carrier: order.tracking.carrier ?? '', number: order.tracking.number, url: order.tracking.url ?? '' } : null,
+    // Status steps with their dates (no staff names or notes).
+    timeline: (order.statusHistory ?? [{ status: 'pending', at: order.createdAt }]).filter((entry) => entry.status).map((entry) => ({ status: entry.status, at: entry.at })),
+    steps: ORDER_STEPS,
+  };
+}
+
+app.get('/api/account/orders', needStore, rateLimit({ windowMs: 60 * 1000, max: 60 }), async (req, res) => {
+  const user = await signedInUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign-in required' });
+  try {
+    const orders = await store.find('orders', 'customerUid', user.uid);
+    orders.sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
+    res.json({ orders: orders.map(customerOrder) });
+  } catch (err) {
+    console.error('Customer orders failed:', err.message);
+    res.status(503).json({ error: 'We could not load your orders right now.' });
+  }
+});
+
+app.get('/api/account/orders/:id', needStore, rateLimit({ windowMs: 60 * 1000, max: 60 }), async (req, res) => {
+  const user = await signedInUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign-in required' });
+  try {
+    const order = await store.get('orders', String(req.params.id).slice(0, 60));
+    // Someone else's order answers exactly like a missing one.
+    if (!order || order.customerUid !== user.uid) return res.status(404).json({ error: 'Order not found.' });
+    res.json({ order: customerOrder(order) });
+  } catch (err) {
+    console.error('Customer order failed:', err.message);
+    res.status(503).json({ error: 'We could not load this order right now.' });
+  }
+});
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 

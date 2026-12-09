@@ -157,10 +157,60 @@ service cloud.firestore {
       allow create, delete: if false;
     }
 
-    // Business profiles: written by the backend; each customer reads their own.
+    // Customer profiles: each customer reads and edits only their own (name, phone, delivery
+    // addresses) and can send or withdraw a wholesale request, but never approve it. Only an
+    // admin approves or rejects (wholesale status). The order server checks the status before
+    // selling wholesale packs.
+    function isText(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function ownProfileOk(uid) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'email', 'name', 'phone', 'addresses', 'wholesale', 'createdAt', 'updatedAt'])
+        && d.uid == uid
+        && d.email == request.auth.token.email
+        && isText(d.name, 0, 100)
+        && isText(d.phone, 0, 30)
+        && d.addresses is list && d.addresses.size() <= 10
+        && d.wholesale is map
+        && isText(d.updatedAt, 10, 40);
+    }
+
+    // `before` is the wholesale part already saved ({'status': 'none'} for a new profile).
+    function wholesaleChangeOk(before) {
+      let w = request.resource.data.wholesale;
+      return w == before
+        // A new request, or a new one after a rejection.
+        || (before.get('status', 'none') in ['none', 'rejected']
+          && w.get('status', '') == 'pending'
+          && w.keys().hasOnly(['status', 'businessName', 'contactName', 'phone', 'emirate', 'area', 'address', 'tradeLicense', 'requestedAt'])
+          && isText(w.businessName, 2, 120)
+          && isText(w.get('contactName', ''), 0, 100)
+          && isText(w.phone, 6, 30)
+          && w.emirate in ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah']
+          && isText(w.area, 2, 100)
+          && isText(w.address, 5, 300)
+          && isText(w.get('tradeLicense', ''), 0, 60)
+          && isText(w.requestedAt, 10, 40))
+        // Withdrawing a request that isn't approved.
+        || (before.get('status', 'none') in ['pending', 'rejected'] && w == {'status': 'none'});
+    }
+
     match /customers/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || canManageOrders();
-      allow write: if false;
+      allow create: if signedIn() && request.auth.uid == uid
+        && ownProfileOk(uid)
+        && wholesaleChangeOk({'status': 'none'});
+      allow update: if signedIn() && request.auth.uid == uid
+        && ownProfileOk(uid)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && wholesaleChangeOk(resource.data.get('wholesale', {'status': 'none'}));
+      // Admins approve or reject wholesale requests; nothing else in the profile changes.
+      allow update: if canManageSettings()
+        && onlyChanges(['wholesale', 'updatedAt'])
+        && request.resource.data.wholesale.status in ['none', 'pending', 'approved', 'rejected'];
+      allow delete: if false;
     }
 
     // Coupons are checked at checkout by the backend; customers never read them directly.

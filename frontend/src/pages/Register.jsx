@@ -52,7 +52,7 @@ export default function Register() {
           }
         : null;
       await register(form.name.trim(), form.email.trim(), form.password, details);
-      navigate(state?.from ?? '/account', { replace: true });
+      navigate(isBusiness ? '/account?tab=wholesale' : state?.from ?? '/account', { replace: true });
     } catch (err) {
       if (err.accountCreated) navigate('/account', { replace: true, state });
       else setError(err.message);
@@ -76,7 +76,7 @@ export default function Register() {
             <span className="flex items-center gap-2 text-[14.5px] font-bold text-navy">
               <Store size={16} className="text-blue" aria-hidden="true" /> Business account
             </span>
-            <span className="mt-0.5 block text-[13.5px] leading-relaxed text-ink/75">Add your shop details to buy wholesale and bulk packs.</span>
+            <span className="mt-0.5 block text-[13.5px] leading-relaxed text-ink/75">Add your shop details to request wholesale prices. Our team approves business accounts, usually within one working day.</span>
           </span>
         </label>
 

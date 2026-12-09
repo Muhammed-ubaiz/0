@@ -13,6 +13,7 @@ import { useCart } from '../context/cart';
 import { siteInfo, whatsappLink } from '../data/site';
 import { api, isApiConfigured } from '../lib/api';
 import { formatAED, imageUrl } from '../lib/catalog';
+import { totalsFor } from '../lib/pricing';
 import { rules, validate } from '../lib/validation';
 
 const EMIRATES = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
@@ -96,8 +97,26 @@ function Confirmation({ order }) {
 }
 
 export default function Checkout() {
-  const { cart, clearCart, total, hasWholesale } = useCart();
+  const { cart, clearCart, hasWholesale } = useCart();
   const { user, account, canBuyWholesale } = useAuth();
+  // Addresses saved on the customer's account fill in the delivery step.
+  const savedAddresses = account.profile?.addresses ?? [];
+  const applySavedAddress = (id) => {
+    const item = savedAddresses.find((entry) => entry.id === id);
+    if (!item) return;
+    const [first = '', ...rest] = (item.name ?? '').split(' ');
+    setForm((current) => ({
+      ...current,
+      firstName: current.firstName || first,
+      lastName: current.lastName || rest.join(' '),
+      phone: current.phone || item.phone || '',
+      emirate: item.emirate || current.emirate,
+      city: item.city ?? '',
+      address: item.address ?? '',
+      building: item.buildingVilla ?? '',
+    }));
+    setErrors((current) => ({ ...current, emirate: undefined, address: undefined, firstName: undefined, phone: undefined }));
+  };
   const { state, pathname } = useLocation();
   const profile = account.profile;
   // Wholesale packs in the cart need a signed-in business account with a shop address.
@@ -111,7 +130,8 @@ export default function Checkout() {
   const [order, setOrder] = useState(null);
   // A coupon the server accepted for this cart: { code, discount }. Re-checked when the order is placed.
   const [coupon, setCoupon] = useState(null);
-  const payable = Math.round((total - (coupon?.discount ?? 0)) * 100) / 100;
+  // What the server will charge: coupon, delivery and VAT worked out the same way it does.
+  const payable = totalsFor(cart, coupon?.discount ?? 0).total;
   const sending = useRef(false);
   // One id per checkout, so a retried or repeated submit can't create a second order.
   const requestId = useRef(null);
@@ -239,6 +259,12 @@ export default function Checkout() {
           </Step>
 
           <Step number="2" title="Delivery address">
+            {savedAddresses.length > 0 && (
+              <Field as="select" label="Deliver to a saved address" value="" onChange={(event) => applySavedAddress(event.target.value)} className="mb-4">
+                <option value="">Choose a saved address…</option>
+                {savedAddresses.map((item) => <option key={item.id} value={item.id}>{item.label || 'Address'}: {[item.buildingVilla, item.address, item.emirate].filter(Boolean).join(', ')}</option>)}
+              </Field>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field as="select" label="Emirate" required {...bind('emirate')}>
                 {EMIRATES.map((emirate) => <option key={emirate}>{emirate}</option>)}
@@ -292,7 +318,7 @@ export default function Checkout() {
                   <>
                     <p className="mt-1">Send the same order to us on WhatsApp and our team will confirm it with you.</p>
                     <a
-                      href={whatsappLink(orderMessage(cart, form, total))}
+                      href={whatsappLink(orderMessage(cart, form, payable))}
                       target="_blank"
                       rel="noreferrer"
                       className="mt-3 flex h-11 items-center justify-center gap-2 rounded-md bg-whatsapp px-4 text-[14px] font-bold text-white transition-colors hover:bg-whatsapp-dark"

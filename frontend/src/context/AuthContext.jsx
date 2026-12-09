@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isAuthConfigured, loadAuthSdk } from '../firebase';
 import { api } from '../lib/api';
+import * as profiles from '../lib/customerProfile';
 import { AuthContext } from './auth';
 
 const MESSAGES = {
@@ -36,8 +37,11 @@ async function requireSdk() {
   return sdk;
 }
 
-// No business details loaded (signed out, or not fetched yet).
-const NO_ACCOUNT = { status: 'none', profile: null, wholesale: false };
+// No profile loaded (signed out, or not fetched yet).
+const NO_ACCOUNT = { status: 'none', profile: null, wholesale: false, wholesaleStatus: 'none' };
+const accountFrom = (profile) => ({ status: 'ready', profile, wholesale: profiles.wholesaleStatusOf(profile) === 'approved', wholesaleStatus: profiles.wholesaleStatusOf(profile) });
+// Staff sign in to /admin with the same Firebase project; they aren't store customers.
+const onAdminPages = () => typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -68,10 +72,12 @@ export function AuthProvider({ children }) {
     }
     setAccount((previous) => ({ ...previous, status: 'loading' }));
     try {
-      const data = await api('/api/account', { token: await current.getIdToken() });
-      setAccount({ status: 'ready', profile: data.profile, wholesale: Boolean(data.wholesale) });
-    } catch {
-      setAccount({ status: 'error', profile: null, wholesale: false });
+      // The profile is read straight from Firestore (no order server needed). A customer who
+      // signs in for the first time gets one, so they appear in the admin's customer list.
+      const profile = onAdminPages() ? await profiles.readProfile(current) : await profiles.ensureProfile(current);
+      setAccount(accountFrom(profile));
+    } catch (error) {
+      setAccount({ ...NO_ACCOUNT, status: 'error', message: error.message });
     }
   }, []);
 
@@ -87,8 +93,9 @@ export function AuthProvider({ children }) {
       loading,
       isAuthConfigured,
       account,
-      // True when the signed-in customer has a business account with a shop address.
+      // True when an admin has approved the customer's wholesale account.
       canBuyWholesale: Boolean(user && account.wholesale),
+      reloadAccount: () => loadAccount(user),
       // "Remember me" keeps the session after the browser closes; otherwise it lasts for this tab session.
       // 'memory' (the admin dashboard) keeps it only until the page is refreshed or closed.
       async signIn(email, password, remember = true) {
@@ -129,23 +136,48 @@ export function AuthProvider({ children }) {
         } catch (error) {
           throw friendly(error);
         }
-        if (business) {
-          try {
-            const data = await api('/api/account', { method: 'PUT', token: await created.user.getIdToken(), body: business });
-            setAccount({ status: 'ready', profile: data.profile, wholesale: Boolean(data.wholesale) });
-          } catch (error) {
-            const failure = new Error(`Your account was created, but we couldn’t save your shop details${error.message ? `: ${error.message}` : ''}. You can add them from your account page.`);
-            failure.accountCreated = true;
-            throw failure;
-          }
+        try {
+          // The profile, with the shop details as a wholesale request when they were given.
+          let profile = await profiles.ensureProfile(created.user, { name });
+          if (business) profile = await profiles.requestWholesale(created.user, profile, business);
+          setAccount(accountFrom(profile));
+        } catch (error) {
+          const failure = new Error(`Your account was created, but we couldn’t save your details${error.message ? `: ${error.message}` : ''}. You can add them from your account page.`);
+          failure.accountCreated = true;
+          throw failure;
         }
       },
-      /** Saves or updates the signed-in customer's business details. */
+      /** Sends shop details as a wholesale request (an admin approves it). */
       async saveBusiness(details) {
         if (!user) throw new Error('Please sign in first.');
-        const data = await api('/api/account', { method: 'PUT', token: await user.getIdToken(), body: details });
-        setAccount({ status: 'ready', profile: data.profile, wholesale: Boolean(data.wholesale) });
-        return data.profile;
+        const profile = await profiles.requestWholesale(user, account.profile, details);
+        setAccount(accountFrom(profile));
+        return profile;
+      },
+      async withdrawWholesale() {
+        if (!user) throw new Error('Please sign in first.');
+        setAccount(accountFrom(await profiles.withdrawWholesale(user, account.profile)));
+      },
+      /** Name and phone; the name also becomes the sign-in display name. */
+      async saveDetails(details) {
+        if (!user) throw new Error('Please sign in first.');
+        const profile = await profiles.saveDetails(user, account.profile, details);
+        const sdk = await requireSdk();
+        if (details.name.trim() !== (user.displayName ?? '')) await sdk.updateProfile(user, { displayName: details.name.trim() }).catch(() => {});
+        setAccount(accountFrom(profile));
+      },
+      async saveAddresses(addresses) {
+        if (!user) throw new Error('Please sign in first.');
+        setAccount(accountFrom(await profiles.saveAddresses(user, account.profile, addresses)));
+      },
+      /** The customer's own orders (from the order server, which leaves out staff-only details). */
+      async loadOrders() {
+        if (!user) throw new Error('Please sign in first.');
+        return (await api('/api/account/orders', { token: await user.getIdToken() })).orders;
+      },
+      async loadOrder(orderId) {
+        if (!user) throw new Error('Please sign in first.');
+        return (await api(`/api/account/orders/${encodeURIComponent(orderId)}`, { token: await user.getIdToken() })).order;
       },
       async signOut() {
         const sdk = await requireSdk();
@@ -153,7 +185,7 @@ export function AuthProvider({ children }) {
       },
       getToken: () => user?.getIdToken() ?? Promise.resolve(null),
     }),
-    [user, loading, account],
+    [user, loading, account, loadAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

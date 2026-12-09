@@ -17,6 +17,19 @@ const roundAED = (value) => Math.round(value * 100) / 100;
 export const DEFAULT_DELIVERY = { fee: DELIVERY_FEE, freeFrom: FREE_DELIVERY_FROM };
 export const deliveryFor = (subtotal, delivery = DEFAULT_DELIVERY) => (subtotal > 0 && subtotal < delivery.freeFrom ? delivery.fee : 0);
 
+// VAT from the admin settings (Settings → Store → Delivery and tax). `base` is goods after
+// coupon plus delivery. Prices that include VAT: the total stays the same and the VAT inside
+// it is shown. Prices without VAT: VAT is added on top. Same rule as frontend/src/lib/pricing.js.
+export const DEFAULT_TAX = { vatRate: 5, pricesInclude: true };
+export function taxFor(base, tax = DEFAULT_TAX) {
+  const rate = Number.isFinite(Number(tax?.vatRate)) ? Math.max(0, Number(tax.vatRate)) / 100 : DEFAULT_TAX.vatRate / 100;
+  if (tax?.pricesInclude === false) {
+    const vat = roundAED(base * rate);
+    return { vat, total: roundAED(base + vat), rate: rate * 100, included: false };
+  }
+  return { vat: roundAED(base - base / (1 + rate)), total: roundAED(base), rate: rate * 100, included: true };
+}
+
 // Records from before sales channels existed have no `channel`: they sell as retail.
 const canSell = (product, mode) =>
   mode === 'wholesale'
@@ -101,7 +114,7 @@ export function newOrderId(idempotencyKey, now = new Date()) {
  * Returns the order to save, or throws InvalidRequest with a message for the customer.
  */
 // `paymentMethods`: the methods switched on in the admin settings (all by default).
-export function buildOrder(body, findProduct, { idempotencyKey, now = new Date(), delivery = DEFAULT_DELIVERY, coupon = null, paymentMethods = PAYMENT_METHODS } = {}) {
+export function buildOrder(body, findProduct, { idempotencyKey, now = new Date(), delivery = DEFAULT_DELIVERY, coupon = null, paymentMethods = PAYMENT_METHODS, tax = DEFAULT_TAX } = {}) {
   if (!body || typeof body !== 'object') fail('Missing order details.');
   const { items, customer = {}, shippingAddress = {}, paymentMethod, notes, expectedTotal } = body;
 
@@ -153,7 +166,8 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
   const discount = coupon ? couponDiscount(coupon, orderItems, subtotal, { now, findProduct }) : 0;
   // Delivery is judged on the goods total before any coupon.
   const deliveryFee = deliveryFor(subtotal, delivery);
-  const totalAmount = roundAED(subtotal - discount + deliveryFee);
+  const vat = taxFor(roundAED(subtotal - discount + deliveryFee), tax);
+  const totalAmount = vat.total;
   const channel = orderItems.every((line) => line.mode === 'wholesale') ? 'wholesale' : orderItems.some((line) => line.mode === 'wholesale') ? 'mixed' : 'retail';
 
   // The customer saw a total before submitting; if the catalogue changed since, ask them to check.
@@ -174,7 +188,10 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
     discount,
     coupon: coupon ? coupon.code : null,
     deliveryFee,
-    vatIncluded: roundAED(totalAmount - totalAmount / 1.05),
+    // The VAT inside totalAmount (whether prices included it or it was added on top).
+    vatIncluded: vat.vat,
+    vatRate: vat.rate,
+    pricesIncludeVat: vat.included,
     totalAmount,
     currency: 'AED',
     notes: cleanNotes,

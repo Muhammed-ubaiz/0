@@ -136,6 +136,10 @@ export function createAdminApi(user, staff) {
         const pending = (await all('orders', { order: 'createdAt', max: 200 })).filter((order) => orderStatus(order) === 'pending');
         if (pending.length) items.push({ id: 'orders', tone: 'info', text: `${pending.length} pending ${pending.length === 1 ? 'order' : 'orders'} to confirm`, to: '/admin/orders?status=pending' });
       }
+      if (can(staff.role, 'customers.write')) {
+        const waiting = (await all('customers')).filter((profile) => profile.wholesale?.status === 'pending');
+        if (waiting.length) items.push({ id: 'wholesale', tone: 'warning', text: `${waiting.length} wholesale ${waiting.length === 1 ? 'request' : 'requests'} to review`, to: '/admin/customers?wholesale=pending' });
+      }
       if (can(staff.role, 'enquiries.read')) {
         const fresh = (await all('inquiries', { order: 'createdAt', max: 200 })).filter((item) => item.type !== 'newsletter' && (item.status ?? 'new') === 'new');
         if (fresh.length) items.push({ id: 'enquiries', tone: 'info', text: `${fresh.length} new ${fresh.length === 1 ? 'enquiry' : 'enquiries'}`, to: '/admin/enquiries?status=new' });
@@ -473,13 +477,19 @@ export function createAdminApi(user, staff) {
       const [profiles, orders] = await Promise.all([all('customers'), all('orders', { order: 'createdAt', max: 5000 })]);
       const byKey = new Map();
       const entry = (key) => {
-        if (!byKey.has(key)) byKey.set(key, { key, uid: null, name: '', email: '', phone: '', business: null, registeredAt: null, disabled: false, orders: [], totalSpent: 0, addresses: [] });
+        if (!byKey.has(key)) byKey.set(key, { key, uid: null, name: '', email: '', phone: '', business: null, wholesale: { status: 'none' }, registeredAt: null, disabled: false, orders: [], totalSpent: 0, addresses: [] });
         return byKey.get(key);
       };
+      // Profiles: everyone who has signed in on the store (customers/{uid}).
       profiles.forEach((profile) => {
         const row = entry((profile.email || profile.id).toLowerCase());
-        Object.assign(row, { uid: profile.uid ?? profile.id, email: profile.email ?? '', name: profile.contactName ?? '', phone: profile.phone ?? '', registeredAt: profile.createdAt ?? profile.updatedAt ?? null });
-        if (profile.businessName) row.business = { name: profile.businessName, emirate: profile.emirate, area: profile.area, address: profile.address };
+        const w = profile.wholesale ?? (profile.businessName ? { status: 'pending', businessName: profile.businessName, emirate: profile.emirate, area: profile.area, address: profile.address, phone: profile.phone } : { status: 'none' });
+        Object.assign(row, { uid: profile.uid ?? profile.id, email: profile.email ?? '', name: profile.name || profile.contactName || w.contactName || '', phone: profile.phone || w.phone || '', registeredAt: profile.createdAt ?? profile.updatedAt ?? null, wholesale: w });
+        if (w.businessName) row.business = { name: w.businessName, emirate: w.emirate, area: w.area, address: w.address, tradeLicense: w.tradeLicense ?? '' };
+        (profile.addresses ?? []).forEach((a) => {
+          const text = [a.buildingVilla, a.address, a.city, a.emirate].filter(Boolean).join(', ');
+          if (text && !row.addresses.includes(text)) row.addresses.push(text);
+        });
       });
       orders.forEach((order) => {
         const email = (order.customer?.email ?? '').toLowerCase();
@@ -505,6 +515,25 @@ export function createAdminApi(user, staff) {
           return { ...row, type: row.business ? 'business' : 'retail', totalSpent: Math.round(row.totalSpent * 100) / 100, guest: !row.uid, purchases, loyalty: purchases >= 2 ? 'returning' : purchases === 1 ? 'new' : 'none', lastOrderAt: row.orders.reduce((last, order) => (String(order.createdAt) > last ? String(order.createdAt) : last), '') || null };
         })
         .sort((a, b) => String(b.registeredAt ?? '').localeCompare(String(a.registeredAt ?? '')));
+    }],
+    // Approves or rejects a wholesale request (admins only; firestore.rules check the same).
+    ['PATCH', /^\/customers\/([^/]+)\/wholesale$/, async ({ body, params: [uid] }) => {
+      allow('customers.write');
+      const status = body?.status;
+      if (!['approved', 'rejected'].includes(status)) bad('Choose approve or reject.');
+      const note = str(body?.note, 'Note', { max: 300 });
+      const fs = await fb();
+      let saved;
+      await fs.runTransaction(fs.db, async (tx) => {
+        const snap = await tx.get(ref(fs, 'customers', uid));
+        if (!snap.exists()) bad('Customer not found.', 404);
+        const current = snap.data().wholesale ?? { status: 'none' };
+        if (!current.businessName) bad('This customer hasn’t sent shop details.', 409);
+        saved = { ...current, status, note, reviewedAt: now(), reviewedBy: user.email };
+        tx.update(ref(fs, 'customers', uid), plain({ wholesale: saved, updatedAt: now() }));
+      });
+      await audit(`customer.wholesale.${status}`, uid, { note });
+      return saved;
     }],
     ['PATCH', /^\/customers\/([^/]+)$/, async () => bad('Disabling sign-in accounts needs the Firebase console (Authentication → Users → Disable account).', 501)],
 

@@ -28,7 +28,7 @@ function printInvoice(order) {
   <div><strong>Deliver to</strong><br>${escapeHtml(a.buildingVilla)}<br>${escapeHtml(a.address)}<br>${escapeHtml(a.city)}, ${escapeHtml(a.emirate)}</div>
   <div><strong>Payment</strong><br>${escapeHtml(PAYMENT[order.paymentMethod] ?? order.paymentMethod)}<br>Status: ${escapeHtml(statusLabel(order.paymentStatus))}</div></div>
   <table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Total</th></tr></thead><tbody>${rows}</tbody></table>
-  <table style="width:320px;margin-left:auto" class="tot"><tr><td>Subtotal</td><td class="r">${aed(order.subtotal)}</td></tr>${order.discount ? `<tr><td>Discount (${escapeHtml(order.coupon)})</td><td class="r">−${aed(order.discount)}</td></tr>` : ''}<tr><td>Delivery</td><td class="r">${order.deliveryFee ? aed(order.deliveryFee) : 'Free'}</td></tr><tr class="big"><td>Total</td><td class="r">${aed(order.totalAmount)}</td></tr><tr><td class="muted">VAT included</td><td class="r muted">${aed(order.vatIncluded)}</td></tr></table>
+  <table style="width:320px;margin-left:auto" class="tot"><tr><td>Subtotal</td><td class="r">${aed(order.subtotal)}</td></tr>${order.discount ? `<tr><td>Discount (${escapeHtml(order.coupon)})</td><td class="r">−${aed(order.discount)}</td></tr>` : ''}<tr><td>Delivery</td><td class="r">${order.deliveryFee ? aed(order.deliveryFee) : 'Free'}</td></tr>${order.vatIncluded > 0 ? `<tr><td>VAT ${escapeHtml(order.vatRate ?? 5)}%${order.pricesIncludeVat === false ? '' : ' (included)'}</td><td class="r">${aed(order.vatIncluded)}</td></tr>` : ''}<tr class="big"><td>Total</td><td class="r">${aed(order.totalAmount)}</td></tr><tr><td class="muted">VAT included</td><td class="r muted">${aed(order.vatIncluded)}</td></tr></table>
   <p class="muted" style="margin-top:40px">Thank you for your order.</p><p class="muted no-print">To save as a PDF: in the print window, choose “Save as PDF” as the printer (Ctrl+P opens it again).</p></body></html>`);
   win.document.close();
   win.focus();
@@ -97,7 +97,9 @@ function OrderDrawer({ order, onClose, onChanged }) {
             <div className="flex justify-between"><dt className="text-ink/60">Subtotal</dt><dd className="font-mono">{aed(order.subtotal)}</dd></div>
             {order.discount > 0 && <div className="flex justify-between text-success"><dt>Coupon {order.coupon}</dt><dd className="font-mono">−{aed(order.discount)}</dd></div>}
             <div className="flex justify-between"><dt className="text-ink/60">Delivery</dt><dd className="font-mono">{order.deliveryFee ? aed(order.deliveryFee) : 'Free'}</dd></div>
+            {order.pricesIncludeVat === false && <div className="flex justify-between"><dt className="text-ink/60">VAT ({order.vatRate}%)</dt><dd className="font-mono">{aed(order.vatIncluded)}</dd></div>}
             <div className="flex justify-between text-[15px] font-bold"><dt>Total</dt><dd className="font-mono">{aed(order.totalAmount)}</dd></div>
+            {order.vatIncluded > 0 && order.pricesIncludeVat !== false && <p className="text-right text-[12px] text-ink/55">Includes {order.vatRate ?? 5}% VAT of {aed(order.vatIncluded)}</p>}
           </dl>
         </Card>
 

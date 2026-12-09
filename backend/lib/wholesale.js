@@ -46,5 +46,17 @@ export function buildBusinessProfile(body, user, now = new Date()) {
   };
 }
 
-/** A profile is enough for wholesale buying once it has a business name and shop address. */
-export const isBusinessProfile = (profile) => Boolean(profile?.businessName && profile?.address && profile?.phone);
+/**
+ * Wholesale buying needs an approved wholesale account: the customer sends their shop details
+ * (a request, status "pending") and an admin approves it in the dashboard (status "approved").
+ * Customers can't approve themselves: firestore.rules only let staff set that status.
+ */
+export const wholesaleStatus = (profile) => profile?.wholesale?.status ?? 'none';
+export const isApprovedWholesale = (profile) => wholesaleStatus(profile) === 'approved';
+
+/** A wholesale request from shop details: approved accounts keep their approval. */
+export function wholesaleRequest(business, existing, now = new Date()) {
+  const { uid, email, updatedAt, ...details } = business; // eslint-disable-line no-unused-vars
+  const keep = isApprovedWholesale(existing);
+  return { ...(existing?.wholesale ?? {}), ...details, status: keep ? 'approved' : 'pending', requestedAt: keep ? existing.wholesale.requestedAt ?? now.toISOString() : now.toISOString() };
+}

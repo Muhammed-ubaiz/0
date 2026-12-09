@@ -4,7 +4,7 @@
 // no connection in time) falls back to the last copy saved in this browser, and then to the
 // catalogue bundled with the site, so the store always opens.
 import { loadFirestore } from '../firebase';
-import { configureDelivery } from '../lib/pricing';
+import { configureDelivery, configureTax } from '../lib/pricing';
 import { announcements, contact, siteInfo, social } from './site';
 
 const CACHE_KEY = 'idealpack_storefront_v2';
@@ -99,6 +99,7 @@ export function applyStorefront(data) {
   if (!data) return;
   const settings = data.settings ?? {};
   configureDelivery(settings.delivery);
+  configureTax(settings.tax);
   if (settings.phone) Object.assign(contact, { phone: settings.phone, phoneHref: `tel:+${digits(settings.phone)}` });
   if (settings.whatsapp) Object.assign(contact, { whatsapp: settings.whatsapp, whatsappNumber: digits(settings.whatsapp) });
   if (settings.email) contact.email = settings.email;

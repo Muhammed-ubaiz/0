@@ -45,6 +45,10 @@ function firestoreDriver(db) {
     async count(col) {
       return (await db.collection(col).count().get()).data().count;
     },
+    // Documents whose field equals a value (one equality filter: no composite index needed).
+    async find(col, field, value) {
+      return (await db.collection(col).where(field, '==', value).get()).docs.map((snap) => ({ id: snap.id, ...snap.data() }));
+    },
     get: async (col, id) => data(await ref(col, id).get()),
     set: async (col, id, doc) => void (await ref(col, id).set(strip(doc))),
     update: async (col, id, patch) => void (await ref(col, id).set(strip(patch), { merge: true })),
@@ -137,6 +141,7 @@ function fileDriver(dir) {
       return limit ? list.slice(0, limit) : list;
     },
     count: async (col) => Object.keys(load(col)).length,
+    find: async (col, field, value) => Object.entries(load(col)).filter(([, doc]) => doc[field] === value).map(([id, doc]) => ({ id, ...clone(doc) })),
     get: (col, id) => exclusive(() => ops.get(col, id)),
     set: (col, id, doc) => exclusive(() => ops.set(col, id, doc)),
     update: (col, id, patch) => exclusive(() => ops.update(col, id, patch)),

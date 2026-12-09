@@ -188,7 +188,7 @@ function ShopDetailsForm({ onDone }) {
         }}
       />
       <ErrorText>{error}</ErrorText>
-      <SubmitButton busy={busy}>{busy ? 'Saving…' : 'Save shop details'}</SubmitButton>
+      <SubmitButton busy={busy}>{busy ? 'Sending…' : 'Send wholesale request'}</SubmitButton>
     </form>
   );
 }
@@ -207,12 +207,13 @@ export default function WholesaleModal({ onClose }) {
     navigate(SHOP_WHOLESALE);
   };
 
-  // What this visitor needs: sign in / sign up, shop details, or nothing.
-  const step = canBuyWholesale ? 'ready' : loadingAccount ? 'loading' : user ? 'details' : tab;
+  // What this visitor needs: sign in / sign up, a wholesale request, approval, or nothing.
+  const step = canBuyWholesale ? 'ready' : loadingAccount ? 'loading' : user ? (account.wholesaleStatus === 'pending' ? 'pending' : 'details') : tab;
   const heading = {
     signin: 'Sign in for wholesale prices',
     register: 'Create a business account',
-    details: 'Add your shop details',
+    details: 'Request wholesale access',
+    pending: 'Your request is with our team',
     loading: 'Signing you in…',
     ready: 'Wholesale prices are unlocked',
   }[step];
@@ -244,7 +245,9 @@ export default function WholesaleModal({ onClose }) {
             {step === 'ready'
               ? `Your business account can buy all ${WHOLESALE_COUNT} wholesale and bulk packs.`
               : step === 'details'
-                ? 'Wholesale packs are for businesses. Add your shop name and address to unlock them.'
+                ? 'Wholesale packs are for businesses. Send your shop details and our team approves your account, usually within one working day.'
+                : step === 'pending'
+                  ? 'We’ll unlock wholesale prices as soon as your account is approved, usually within one working day. You can keep shopping retail meanwhile.'
                 : `${WHOLESALE_COUNT} wholesale and bulk packs for registered businesses across the UAE.`}
           </p>
 
@@ -268,7 +271,13 @@ export default function WholesaleModal({ onClose }) {
           <div className={step === 'register' ? 'mt-4' : 'mt-5'}>
             {step === 'signin' && <SignInForm onDone={() => {}} />}
             {step === 'register' && <RegisterForm onDone={() => {}} />}
-            {step === 'details' && <ShopDetailsForm onDone={finish} />}
+            {step === 'details' && <ShopDetailsForm onDone={() => {}} />}
+            {step === 'pending' && (
+              <div className="grid gap-2 sm:grid-cols-2">
+                <button type="button" onClick={onClose} className="h-11 rounded-md bg-brand text-[14.5px] font-bold text-white transition-colors hover:bg-navy">Keep shopping</button>
+                <Link to="/account?tab=wholesale" onClick={onClose} className="flex h-11 items-center justify-center rounded-md border border-line text-[14.5px] font-bold text-navy transition-colors hover:bg-mist">View my request</Link>
+              </div>
+            )}
             {step === 'loading' && (
               <p className="flex items-center gap-2 text-[14.5px] text-ink/75">
                 <Loader2 size={18} className="animate-spin text-blue" aria-hidden="true" /> Checking your account…

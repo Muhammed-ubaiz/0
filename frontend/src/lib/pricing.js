@@ -15,6 +15,27 @@ export function configureDelivery(delivery) {
 
 export const deliveryFor = (subtotal) => (subtotal > 0 && subtotal < FREE_DELIVERY_FROM ? DELIVERY_FEE : 0);
 
+// VAT from the admin settings (configureTax): 5%, included in prices, until they load.
+export let TAX = { vatRate: 5, pricesInclude: true };
+export function configureTax(tax) {
+  if (!tax) return;
+  TAX = { vatRate: Number.isFinite(Number(tax.vatRate)) ? Math.max(0, Number(tax.vatRate)) : TAX.vatRate, pricesInclude: tax.pricesInclude !== false };
+}
+
+/**
+ * `base` is goods after coupon plus delivery. Prices that include VAT: the total stays the same
+ * and the VAT inside it is shown. Prices without VAT: VAT is added on top. Same rule as taxFor in
+ * backend/lib/orders.js, so the total shown is the total the server charges.
+ */
+export function taxFor(base, tax = TAX) {
+  const rate = tax.vatRate / 100;
+  if (tax.pricesInclude === false) {
+    const vat = Math.round(base * rate * 100) / 100;
+    return { vat, total: Math.round((base + vat) * 100) / 100, rate: tax.vatRate, included: false };
+  }
+  return { vat: Math.round((base - base / (1 + rate)) * 100) / 100, total: Math.round(base * 100) / 100, rate: tax.vatRate, included: true };
+}
+
 /** Rounds to fils so totals never show floating-point noise. */
 export const roundAED = (value) => Math.round(value * 100) / 100;
 
@@ -87,11 +108,15 @@ export function totalsFor(cart, discount = 0) {
   const subtotal = roundAED(cart.reduce((sum, item) => sum + item.price * item.quantity, 0));
   const delivery = deliveryFor(subtotal);
   const off = roundAED(Math.min(discount, subtotal));
+  const vat = taxFor(roundAED(subtotal - off + delivery));
   return {
     subtotal,
     discount: off,
     delivery,
-    total: roundAED(subtotal - off + delivery),
+    vat: vat.vat,
+    vatRate: vat.rate,
+    pricesIncludeVat: vat.included,
+    total: vat.total,
     items: cart.reduce((sum, item) => sum + item.quantity, 0),
     toFreeDelivery: roundAED(Math.max(0, FREE_DELIVERY_FROM - subtotal)),
   };

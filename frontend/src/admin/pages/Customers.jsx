@@ -1,17 +1,73 @@
 import { useMemo, useState } from 'react';
-import { Repeat, UserPlus, Users, Wallet } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Check, Repeat, Store, UserPlus, Users, Wallet, X } from 'lucide-react';
+import { toast } from '../../lib/toast';
 import ExportMenu from '../ExportMenu';
 import { aed, date, dateTime, number, statusLabel } from '../lib';
 import { useAdminData, useSession } from '../useSession';
-import { Badge, Card, Drawer, Empty, ErrorNote, FilterSelect, PageHeader, Pagination, SearchInput, StatCard, StatusBadge, Table, TableSkeleton, td } from '../ui';
+import { AButton, Badge, Card, Drawer, Empty, ErrorNote, FilterSelect, Input, PageHeader, Pagination, SearchInput, StatCard, StatusBadge, Table, TableSkeleton, td } from '../ui';
 import { usePaged } from '../hooks';
 
 const accountBadge = (customer) => (customer.guest ? <Badge>Guest</Badge> : customer.disabled ? <Badge tone="red">Disabled</Badge> : <Badge tone="green">Active</Badge>);
+const WHOLESALE = { pending: ['amber', 'Request pending'], approved: ['green', 'Approved'], rejected: ['red', 'Not approved'] };
+const wholesaleBadge = (customer) => {
+  const [tone, label] = WHOLESALE[customer.wholesale?.status] ?? [];
+  return label ? <Badge tone={tone}>{label}</Badge> : <span className="text-ink/40">–</span>;
+};
+
+/** A customer's wholesale request: their shop details, and approve or reject (admins). */
+function WholesaleReview({ customer, onChanged }) {
+  const { call, can } = useSession();
+  const w = customer.wholesale ?? { status: 'none' };
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState('');
+  if (!w.businessName) return null;
+  const decide = async (status) => {
+    setBusy(status);
+    try {
+      const saved = await call(`/customers/${customer.uid}/wholesale`, { method: 'PATCH', body: { status, note } });
+      toast(status === 'approved' ? 'Wholesale account approved' : 'Wholesale request rejected');
+      onChanged(saved);
+      setNote('');
+    } catch (err) {
+      toast(err.message, { tone: 'error' });
+    } finally {
+      setBusy('');
+    }
+  };
+  return (
+    <Card title="Wholesale account" actions={wholesaleBadge(customer)}>
+      <dl className="grid grid-cols-2 gap-3 text-[13.5px]">
+        <div className="col-span-2"><dt className="text-ink/55">Business</dt><dd className="font-semibold">{w.businessName}</dd></div>
+        <div><dt className="text-ink/55">Contact</dt><dd>{w.contactName || '–'}</dd></div>
+        <div><dt className="text-ink/55">Phone</dt><dd>{w.phone || '–'}</dd></div>
+        <div className="col-span-2"><dt className="text-ink/55">Shop address</dt><dd>{[w.address, w.area, w.emirate].filter(Boolean).join(', ')}</dd></div>
+        {w.tradeLicense && <div><dt className="text-ink/55">Trade licence</dt><dd>{w.tradeLicense}</dd></div>}
+        <div><dt className="text-ink/55">Requested</dt><dd>{dateTime(w.requestedAt)}</dd></div>
+        {w.reviewedAt && <div className="col-span-2"><dt className="text-ink/55">Last decision</dt><dd>{dateTime(w.reviewedAt)} · {w.reviewedBy}{w.note ? ` · “${w.note}”` : ''}</dd></div>}
+      </dl>
+      {can('customers.write') && customer.uid ? (
+        <div className="mt-4 border-t border-line pt-4">
+          <Input label="Note to the customer (optional)" maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} hint="Shown on their account page, for example why a request wasn’t approved." />
+          <div className="mt-3 flex flex-wrap gap-2">
+            {w.status !== 'approved' && <AButton onClick={() => decide('approved')} loading={busy === 'approved'} disabled={Boolean(busy)}><Check size={15} /> Approve wholesale</AButton>}
+            {w.status !== 'rejected' && <AButton variant="secondary" onClick={() => decide('rejected')} loading={busy === 'rejected'} disabled={Boolean(busy)}><X size={15} /> {w.status === 'approved' ? 'Remove wholesale access' : 'Reject'}</AButton>}
+          </div>
+        </div>
+      ) : (
+        <p className="mt-3 text-[12.5px] text-ink/55">Only admins can approve wholesale accounts.</p>
+      )}
+    </Card>
+  );
+}
+
 const loyaltyBadge = (customer) => (customer.loyalty === 'returning' ? <Badge tone="green">Returning</Badge> : customer.loyalty === 'new' ? <Badge tone="blue">New</Badge> : <Badge>No purchases</Badge>);
 
 export default function Customers() {
   const { can } = useSession();
-  const { data, error, loading, reload } = useAdminData('/customers');
+  const { data, error, loading, reload, setData } = useAdminData('/customers');
+  const [params, setParams] = useSearchParams();
+  const wholesale = params.get('wholesale') ?? '';
   const [query, setQuery] = useState('');
   const [type, setType] = useState('');
   const [loyalty, setLoyalty] = useState('');
@@ -20,15 +76,16 @@ export default function Customers() {
   const list = useMemo(() => data ?? [], [data]);
   const rows = useMemo(() => {
     const term = query.trim().toLowerCase();
-    return list.filter((customer) => (!type || customer.type === type) && (!loyalty || customer.loyalty === loyalty)
+    return list.filter((customer) => (!type || customer.type === type) && (!loyalty || customer.loyalty === loyalty) && (!wholesale || customer.wholesale?.status === wholesale)
       && (!term || `${customer.name} ${customer.email} ${customer.phone} ${customer.business?.name ?? ''}`.toLowerCase().includes(term)));
-  }, [list, query, type, loyalty]);
+  }, [list, query, type, loyalty, wholesale]);
+  const pendingCount = list.filter((c) => c.wholesale?.status === 'pending').length;
   const paged = usePaged(rows, 25);
   const spent = list.reduce((sum, customer) => sum + (customer.totalSpent || 0), 0);
 
   const columns = [
     { label: 'Name', value: (c) => c.name }, { label: 'Email', value: (c) => c.email }, { label: 'Phone', value: (c) => c.phone },
-    { label: 'Type', value: (c) => (c.type === 'business' ? 'Business' : 'Retail') }, { label: 'Business', value: (c) => c.business?.name ?? '' },
+    { label: 'Type', value: (c) => (c.type === 'business' ? 'Business' : 'Retail') }, { label: 'Business', value: (c) => c.business?.name ?? '' }, { label: 'Wholesale', value: (c) => WHOLESALE[c.wholesale?.status]?.[1] ?? '' },
     { label: 'Customer', value: (c) => ({ returning: 'Returning', new: 'New', none: 'No purchases' })[c.loyalty] },
     { label: 'Registered', value: (c) => c.registeredAt?.slice(0, 10) ?? '' }, { label: 'Last order', value: (c) => c.lastOrderAt?.slice(0, 10) ?? '' },
     { label: 'Purchases', type: 'number', value: (c) => c.purchases }, { label: 'Total spent (AED)', type: 'number', value: (c) => (c.totalSpent ?? 0).toFixed(2), pdf: (c) => aed(c.totalSpent) },
@@ -43,10 +100,11 @@ export default function Customers() {
         actions={can('customers.write') && <ExportMenu filename="customers" title="Customer report" subtitle={`${number(rows.length)} customers`} rows={rows} columns={columns} summary={[['Customers', number(rows.length)], ['Total spent', aed(rows.reduce((s, c) => s + (c.totalSpent || 0), 0))]]} />}
       />
       <ErrorNote error={error} onRetry={reload} />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Total customers" value={loading ? '…' : number(list.length)} note={`${number(list.filter((c) => c.type === 'business').length)} business accounts`} icon={Users} />
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <StatCard label="Total customers" value={loading ? '…' : number(list.length)} note={`${number(list.filter((c) => c.wholesale?.status === 'approved').length)} approved wholesale`} icon={Users} />
         <StatCard label="New customers" value={loading ? '…' : number(list.filter((c) => c.loyalty === 'new').length)} note="One purchase so far" icon={UserPlus} />
         <StatCard label="Returning customers" value={loading ? '…' : number(list.filter((c) => c.loyalty === 'returning').length)} note="Two or more purchases" icon={Repeat} />
+        <StatCard label="Wholesale requests" value={loading ? '…' : number(pendingCount)} note="Waiting for approval" icon={Store} tone={pendingCount ? 'amber' : 'blue'} to="/admin/customers?wholesale=pending" />
         <StatCard label="Total spent" value={loading ? '…' : aed(spent)} note="Cancelled and returned left out" icon={Wallet} />
       </div>
       <Card bodyClass="p-0">
@@ -63,18 +121,25 @@ export default function Customers() {
             <option value="returning">Returning</option>
             <option value="none">No purchases</option>
           </FilterSelect>
+          <FilterSelect label="Wholesale" value={wholesale} onChange={(value) => { setParams(value ? { wholesale: value } : {}, { replace: true }); paged.setPage(1); }}>
+            <option value="">Any wholesale status</option>
+            <option value="pending">Requests to review</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Not approved</option>
+          </FilterSelect>
         </div>
         {loading ? (
           <TableSkeleton columns={8} />
         ) : (
           <>
-            <Table head={['Customer', 'Phone', 'Registered', 'Type', 'Customer', 'Purchases', 'Total spent', 'Account']} minWidth={1000}>
+            <Table head={['Customer', 'Phone', 'Registered', 'Type', 'Wholesale', 'Customer', 'Purchases', 'Total spent', 'Account']} minWidth={1100}>
               {paged.rows.map((customer) => (
                 <tr key={customer.key} className="cursor-pointer hover:bg-mist/60" onClick={() => setOpen(customer)}>
                   <td className={td}><span className="block font-semibold">{customer.name || '—'}</span><span className="block text-[12px] text-ink/55">{customer.email}</span></td>
                   <td className={`${td} whitespace-nowrap`}>{customer.phone || '–'}</td>
                   <td className={`${td} whitespace-nowrap text-ink/60`}>{date(customer.registeredAt)}</td>
                   <td className={td}>{customer.type === 'business' ? <Badge tone="navy">Business</Badge> : <Badge tone="blue">Retail</Badge>}</td>
+                  <td className={td}>{wholesaleBadge(customer)}</td>
                   <td className={td}>{loyaltyBadge(customer)}</td>
                   <td className={`${td} font-mono`}>{number(customer.purchases)}</td>
                   <td className={`${td} font-mono`}>{aed(customer.totalSpent)}</td>
@@ -82,7 +147,7 @@ export default function Customers() {
                 </tr>
               ))}
             </Table>
-            {!rows.length && <Empty icon={Users} title={list.length ? 'No customers match' : 'No customers yet'} text={list.length ? undefined : 'Customers appear here once they register a business account or place an order.'} />}
+            {!rows.length && <Empty icon={Users} title={list.length ? 'No customers match' : 'No customers yet'} text={list.length ? undefined : 'Customers appear here once they create an account or place an order.'} />}
             <Pagination {...paged} onChange={paged.setPage} />
           </>
         )}
@@ -106,13 +171,15 @@ export default function Customers() {
                 <div><dt className="text-ink/55">Total spent</dt><dd className="font-mono">{aed(open.totalSpent)}</dd></div>
                 <div><dt className="text-ink/55">Account</dt><dd>{accountBadge(open)}</dd></div>
               </dl>
-              {open.business && (
-                <div className="mt-3 rounded-md bg-mist p-3 text-[13px]">
-                  <p className="font-semibold">{open.business.name}</p>
-                  <p className="text-ink/65">{open.business.address}, {open.business.area}, {open.business.emirate}</p>
-                </div>
-              )}
             </Card>
+            <WholesaleReview
+              customer={open}
+              onChanged={(saved) => {
+                const next = { ...open, wholesale: saved };
+                setOpen(next);
+                setData((current) => (current ?? []).map((c) => (c.key === open.key ? next : c)));
+              }}
+            />
             <Card title={`Shipping addresses (${(open.addresses ?? []).length})`}>
               {(open.addresses ?? []).length ? (
                 <ul className="space-y-2 text-[13.5px]">{open.addresses.map((address) => <li key={address} className="rounded-md border border-line px-3 py-2">{address}</li>)}</ul>

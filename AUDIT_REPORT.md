@@ -8,6 +8,91 @@
 
 ---
 
+## Progress since the audit (updated 9 December 2026)
+
+Sections 1 to 6 below are the original audit, kept as the starting point. This section records what has been built and **verified** since. The Firebase project is still on the free Spark plan and nothing has been deployed. All testing used the local Firebase Emulators (Auth, Firestore with the project's security rules, Functions, Hosting), never the production database.
+
+### Phase A: order server prepared for Firebase (pushed, commit `b8d20e8`)
+
+- The existing Express backend runs as one Cloud Function (`backend/index.js`). Firebase Hosting sends `https://idealpack-store.web.app/api/**` to it, so the site and API share one address, with no CORS or CSP changes and no localhost.
+- On Firebase it uses the platform's own credentials, so no key file is deployed. It is capped at 3 instances, and nothing runs while the store is idle.
+- The function wrapper's own permissive CORS was found and switched off; only the store's sites may call the API.
+- **Not deployed:** this needs the Blaze plan, to be switched on at the final production deployment. Estimated cost at current traffic: about $0–1 a month (Google's free allowances; set a budget alert).
+
+### Phase B: checkout and order management (emulators; not yet committed)
+
+**Fixed:**
+- **VAT setting ignored.** The website and server hard-coded 5% and ignored "Prices include VAT". Both now use the admin's VAT rate and included/added setting through one shared rule, so the total shown is the total charged. With VAT added on top, it is applied to goods minus coupon plus delivery.
+- **VAT missing from admin orders.** VAT now appears in the admin's order panel and on the invoice.
+
+**Verified on the emulators (33 of 33 checks):**
+
+| Area | Result |
+|---|---|
+| Checkout | Order created with a unique ID; saved in Firestore with customer, address, items, quantities, server prices, coupon, delivery, VAT and total in AED; linked to the signed-in customer |
+| Totals | Website total equals server total (delivery AED 15 under AED 200, 10% coupon, 5% VAT included) |
+| Stock | Goes down automatically (5 → 3), goes back on cancellation (2 → 3) with a stock-movement record, never restocked twice |
+| Duplicates | The same checkout sent twice gives one order, one stock change and one coupon use |
+| Validation | Sold-out, over-stock and invalid quantities are refused; a total that no longer matches is refused |
+| Admin dashboard | The real dashboard code lists the new order with full details; status moves pending → confirmed → processing → packed → shipped → delivered with history; skipped steps are refused; bank transfer can't be marked paid without a reference; cash on delivery is marked paid after delivery |
+| Security rules | Customers can't read or change orders; nobody can create orders directly in Firestore; even an admin writing directly can't skip steps or fake a payment |
+| WhatsApp fallback | Offered when the server is unreachable or answers with a web page; a refused order shows its reason instead |
+
+### Phase C: customer accounts (emulators; not yet committed)
+
+**Root cause of "We couldn't load your account":** the account page loaded everything through the order server, which doesn't run on the Spark plan.
+
+**What changed:**
+- **Profile data.** Name, phone, addresses and the wholesale request now read and save directly in each customer's own Firestore record (`customers/{uid}`), with every field checked by the security rules. The account page works without the order server; in production this takes effect once the rules and website are deployed, both free.
+- **Profile creation.** Every customer gets a profile on first sign-in on the shop (not on admin pages), so all registered customers appear in the admin.
+- **Account page.** New sections: My orders (details and tracking), Profile (name, phone, password-reset link), Addresses (add, edit, delete, default, up to 10) and Wholesale.
+- **Checkout.** A "Deliver to a saved address" picker fills in the address fields.
+- **Wholesale approval.** Shop details are now a *request* (pending). Only an admin approves or rejects it, from Customers in the dashboard, with an optional note to the customer. The order server sells wholesale lines only to approved accounts, and customers can't approve themselves (rules).
+- **Admin Customers page.** New wholesale status column, a "Requests to review" filter and tile, and a notification for pending requests.
+- **Order history.** Comes from new server routes that return only the customer's own orders, without staff emails, internal notes or payment references; someone else's order answers "not found".
+
+**Verified on the emulators (24 of 24 checks):**
+- **Accounts:** registration creates the profile, and a sign-up/sign-in race is handled; sign out and sign in work; a wrong password is refused; forgot password sends the reset email, the new password works and the old one is refused.
+- **Profile and addresses:** name and phone save; addresses can be added, edited, set as default and deleted; more than 10 addresses is refused.
+- **Privacy:** a customer can't read or write another customer's profile, and can't read orders directly.
+- **Wholesale:** customers can't approve themselves; a request is saved as pending; wholesale buying is refused while pending (403) or signed out (401); an order manager can't approve; the admin approves; the approved customer buys wholesale; approved business details can't be self-edited.
+- **Admin:** the registered customer appears in the admin list with their request, and the request shows in notifications.
+- **Orders:** history shows only the customer's own orders; order details show items, totals, VAT, address, tracking number and timeline with no staff data; another customer's order gives 404.
+- **Withdrawing:** a pending request can be withdrawn.
+- **Earlier features:** the wholesale enquiry form still saves enquiries.
+
+**Other checks:**
+- Backend tests: 40 of 40 pass, including the website-and-server total-matching tests and end-to-end API tests.
+- Lint: clean. Production build: passes. Firestore rules: compile.
+
+**Not verified:**
+- **Layout on phones, tablets and desktops.** The browser extension wasn't connected; the new pages use the site's existing responsive patterns.
+- **Clicking through the pages in a real browser.** The tests ran the real website and dashboard code in Node against the emulators.
+- **Google sign-in.** It can't be emulated here.
+- **"Remember me".** Browser session persistence was checked by code review only.
+- **Wishlist and cart.** Stored in the browser on each device, not on the account; checked by code review only.
+
+### Updated status (changes from section 1)
+
+| # | Area | Status now |
+|---|---|---|
+| 8 | Customer authentication | Completed and verified on emulators; production needs the rules and website deployed (free) |
+| 9 | Cart and wishlist | Completed (per device); not linked to the account |
+| 10 | Checkout | Completed and verified on emulators; production needs the order server (Blaze) |
+| 11 | Order management | Completed and verified on emulators, including stock and status flow |
+| 13 | Wholesale | Approval workflow completed and verified on emulators; the enquiry form still needs the order server in production |
+
+### Remaining tasks
+1. **Commit Phases B and C** (waiting for your approval to push).
+2. **Final production deployment:** switch on Blaze, deploy the order server, website and Firestore rules, then place one approved live test order.
+3. Firebase Storage for image uploads, and moving product images off `idealpackstore.com`.
+4. A WhatsApp fallback on the wholesale enquiry form while the server is offline.
+5. A manual mobile and desktop check of the account pages, and of Google sign-in in production.
+6. Security tidy-up: remove the first-admin rule, enable App Check, restrict the API key.
+7. Card payments, order emails, pre-rendering for SEO, and automated browser tests (roadmap P1–P2).
+
+---
+
 ## 1. Summary
 
 The storefront, the admin dashboard and the Firebase security set-up are built and working. **The business flow is not yet complete in production, for one main reason: the order server (Express backend) is not deployed.** Because of that, the live site cannot:
