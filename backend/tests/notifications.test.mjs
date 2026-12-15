@@ -326,3 +326,18 @@ test('a later staff update retries failed emails that are due', async () => {
   assert.equal(result.retried, 1);
   assert.equal((await store.get('emails', 'order-IP-R-1-confirmation')).status, 'sent');
 });
+
+test('email records are deleted after the retention period; invoices are kept', async () => {
+  let now = new Date('2026-01-01T10:00:00Z');
+  const { store, notifications } = setup({ clock: () => now });
+  await store.set('orders', 'IP-K-1', baseOrder('IP-K-1', { orderStatus: 'delivered' }));
+  await notifications.orderPlaced(baseOrder('IP-K-1'));
+  await notifications.orderUpdated('IP-K-1');
+  now = new Date('2027-02-01T10:00:00Z');
+  await notifications.welcome({ uid: 'u-new', email: 'new@test.test' }, 'New');
+  await assert.rejects(notifications.mailer.purge({ days: 7 }), /at least 30 days/);
+  const removed = await notifications.mailer.purge({ days: 365 });
+  assert.equal(removed, 4, 'confirmation, staff, delivered and invoice emails from a year ago');
+  assert.ok(await store.get('emails', 'welcome-u-new'), 'recent emails stay');
+  assert.ok(await store.get('invoices', 'INV-000001'), 'the invoice record stays');
+});

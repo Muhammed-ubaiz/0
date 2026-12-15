@@ -97,5 +97,17 @@ export function createMailer({ store, delivery, render, clock = () => new Date()
     return results;
   }
 
-  return { enqueue, deliver, send, processDue, retry: (id) => deliver(id, { force: true }) };
+  /**
+   * Privacy: deletes email records (recipient, subject, status) older than `days`. Invoices are
+   * separate records and are never touched. Returns how many were deleted.
+   */
+  async function purge({ days = 365 } = {}) {
+    if (!Number.isInteger(days) || days < 30) throw new Error('Keep email records for at least 30 days.');
+    const cutoff = new Date(clock().getTime() - days * 86400000).toISOString();
+    const old = (await store.all('emails')).filter((record) => String(record.createdAt ?? '') < cutoff && record.status !== 'sending');
+    for (const record of old) await store.remove('emails', record.id);
+    return old.length;
+  }
+
+  return { enqueue, deliver, send, processDue, purge, retry: (id) => deliver(id, { force: true }) };
 }

@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { createAdminApi, readStaff } from '../../src/admin/firebaseAdmin.js';
-import { PROJECT_ID, loadFirestore, signInAs } from './firebase-emulator.js';
+import { PROJECT_ID, loadFirestore, loadStorage, signInAs, signOutAll } from './firebase-emulator.js';
 
 // firebase-admin is a backend dependency; load it from there.
 const requireBackend = createRequire(path.resolve(process.env.BACKEND_DIR, 'package.json'));
@@ -264,6 +264,77 @@ test('emails, invoices, counters and private settings are server-only, even for 
       await refused(fs.setDoc(fs.doc(fs.db, col, id), { forged: true }), /permission/i);
     }
   }
+  admin = (await as('admin')).call;
+});
+
+test('the old first-admin account can no longer make itself admin', async () => {
+  // The UID that firestore.rules used to pin for first-admin setup (rule removed).
+  const pinned = await ownerAuth.createUser({ uid: 'hXHqJuiehNPhuHABobgruWqv2uC3', email: 'owner@test.ideal', password: PASSWORD });
+  await signInAs('owner@test.ideal', PASSWORD);
+  const fs = await loadFirestore();
+  await refused(fs.setDoc(fs.doc(fs.db, 'admins', pinned.uid), { role: 'admin', email: 'owner@test.ideal', active: true, updatedAt: new Date().toISOString(), updatedBy: 'first-admin-setup' }), /permission/i);
+  assert.equal((await ownerDb.doc(`admins/${pinned.uid}`).get()).exists, false);
+  admin = (await as('admin')).call;
+});
+
+test('order managers can only put stock back, never take it away', async () => {
+  await as('orders');
+  const fs = await loadFirestore();
+  const before = (await ownerDb.doc('products/emulator-test-cup').get()).data().stock;
+  await fs.updateDoc(fs.doc(fs.db, 'products', 'emulator-test-cup'), { stock: before + 1, in_stock: true, updatedAt: new Date().toISOString() });
+  await refused(fs.updateDoc(fs.doc(fs.db, 'products', 'emulator-test-cup'), { stock: 0, in_stock: false, updatedAt: new Date().toISOString() }), /permission/i);
+  await refused(fs.updateDoc(fs.doc(fs.db, 'products', 'emulator-test-cup'), { stock: 'lots', updatedAt: new Date().toISOString() }), /permission/i);
+  admin = (await as('admin')).call;
+});
+
+test('customers: own profile only; no self-approval, no unblocking, no private collections', async () => {
+  const { uid, email } = accounts.customer;
+  await ownerDb.doc(`customers/${uid}`).set({ uid, email, name: 'Cafe Owner', phone: '', addresses: [], blocked: true, wholesale: { status: 'pending', businessName: 'Test Cafe', phone: '050 111 2222', emirate: 'Sharjah', area: 'Industrial 12', address: 'Shop 4, Street 9', requestedAt: new Date().toISOString() }, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' });
+  await as('customer');
+  const fs = await loadFirestore();
+  const own = fs.doc(fs.db, 'customers', uid);
+  const current = (await fs.getDoc(own)).data();
+  await refused(fs.setDoc(own, { ...current, wholesale: { ...current.wholesale, status: 'approved' }, updatedAt: new Date().toISOString() }), /permission/i);
+  await refused(fs.setDoc(own, { ...current, blocked: false, updatedAt: new Date().toISOString() }), /permission/i);
+  await refused(fs.setDoc(own, { ...current, email: 'someone.else@test.ideal', updatedAt: new Date().toISOString() }), /permission/i);
+  await refused(fs.setDoc(own, { ...current, role: 'admin', updatedAt: new Date().toISOString() }), /permission/i);
+  await refused(fs.getDoc(fs.doc(fs.db, 'customers', accounts.admin.uid)), /permission/i);
+  for (const col of ['coupons', 'couponUses', 'couponRedemptions', 'inquiries', 'orders', 'inventoryMovements', 'auditLogs', 'admins']) {
+    await refused(fs.getDocs(fs.collection(fs.db, col)), /permission/i);
+  }
+  await refused(fs.setDoc(fs.doc(fs.db, 'inquiries', 'FAKE'), { type: 'newsletter', email: email }), /permission/i);
+  // Signed out: only the public catalogue and settings.
+  await signOutAll();
+  await refused(fs.getDocs(fs.collection(fs.db, 'customers')), /permission/i);
+  assert.ok((await fs.getDoc(fs.doc(fs.db, 'settings', 'site'))).exists());
+  await ownerDb.doc(`customers/${uid}`).update({ blocked: false });
+  admin = (await as('admin')).call;
+});
+
+test('storage rules: staff images only, right roles, right types and sizes, public reading', async () => {
+  const st = await loadStorage();
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const upload = (path, data = png, contentType = 'image/png') => st.uploadBytes(st.ref(st.storage, path), data, { contentType });
+
+  await as('products');
+  await upload('catalog/products/rule-test.png');
+  await refused(upload('catalog/brand/logo.png'), /unauthorized|permission/i, 'only admins change the logo');
+  await refused(upload('catalog/products/evil.svg', new TextEncoder().encode('<svg onload="alert(1)"/>'), 'image/svg+xml'), /unauthorized|permission/i);
+  await refused(upload('catalog/products/big.png', new Uint8Array(5 * 1024 * 1024 + 10)), /unauthorized|permission/i);
+  await refused(upload('elsewhere/file.png'), /unauthorized|permission/i);
+  await refused(st.deleteObject(st.ref(st.storage, 'catalog/products/rule-test.png')), /unauthorized|permission/i, 'only admins delete');
+
+  await as('orders');
+  await refused(upload('catalog/products/by-order-manager.png'), /unauthorized|permission/i);
+  await as('customer');
+  await refused(upload('catalog/products/by-customer.png'), /unauthorized|permission/i);
+  await signOutAll();
+  await refused(upload('catalog/products/anonymous.png'), /unauthorized|permission/i);
+  assert.match(await st.getDownloadURL(st.ref(st.storage, 'catalog/products/rule-test.png')), /rule-test\.png/, 'anyone can view store images');
+
+  await as('admin');
+  await upload('catalog/brand/logo.png');
+  await st.deleteObject(st.ref(st.storage, 'catalog/products/rule-test.png'));
   admin = (await as('admin')).call;
 });
 

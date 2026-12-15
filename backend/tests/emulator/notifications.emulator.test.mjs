@@ -10,7 +10,7 @@ import { after, before, test } from 'node:test';
 assert.ok(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST, 'Run inside `firebase emulators:exec` (npm run test:emulator).');
 const PROJECT = 'demo-idealpack';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idealpack-emu-mail-'));
-Object.assign(process.env, { FIREBASE_PROJECT_ID: PROJECT, GCLOUD_PROJECT: PROJECT, STORE_DRIVER: 'firestore', LOCAL_DATA_DIR: dir, FIREBASE_SERVICE_ACCOUNT_KEY: path.join(dir, 'no-key.json') });
+Object.assign(process.env, { FIREBASE_PROJECT_ID: PROJECT, GCLOUD_PROJECT: PROJECT, STORE_DRIVER: 'firestore', LOCAL_DATA_DIR: dir, FIREBASE_SERVICE_ACCOUNT_KEY: path.join(dir, 'no-key.json'), TRUST_PROXY_HOPS: '1' });
 delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
 delete process.env.EMAIL_PROVIDER;
 
@@ -40,6 +40,8 @@ const orderBody = (email) => ({ items: [{ handle: 'emu-cup', quantity: 2 }], cus
 const outbox = () => (fs.existsSync(path.join(dir, 'outbox')) ? fs.readdirSync(path.join(dir, 'outbox')).map((name) => JSON.parse(fs.readFileSync(path.join(dir, 'outbox', name, 'meta.json'), 'utf8'))) : []);
 
 before(async () => {
+  // Created before the server starts: its catalogue is cached for 60 seconds.
+  await db.doc('products/emu-last').set({ handle: 'emu-last', title: 'Last Units', sku: 'EMU-LAST', price: 15, channel: 'retail', status: 'active', in_stock: true, stock: 3, category: 'test' });
   await db.doc('products/emu-cup').set({ handle: 'emu-cup', title: 'Emulator Cup', sku: 'EMU-1', price: 20, channel: 'retail', status: 'active', in_stock: true, stock: 100, category: 'test' });
   await account('admin', 'admin');
   await account('orders', 'order_manager');
@@ -165,6 +167,39 @@ test('wholesale approval email and failed-email retry', async () => {
   const retry = await call('/api/admin/emails/manual-failed/retry', { method: 'POST', as: 'orders' });
   assert.equal(retry.json.status, 'sent');
   assert.equal((await db.doc('emails/manual-failed').get()).data().attempts, 2);
+});
+
+test('rate limits are shared by every server instance (Firestore counters)', async () => {
+  const { createStore } = await import('../../lib/store.js');
+  const { createRateLimiter } = await import('../../lib/security.js');
+  const shared = createStore({ db, hasCredentials: true, isProduction: false });
+  const instanceA = createRateLimiter({ store: shared });
+  const instanceB = createRateLimiter({ store: shared });
+  assert.equal(instanceA.shared, true);
+  const rule = { name: 'emulator-shared', windowMs: 60000, max: 5 };
+  const results = [];
+  for (let i = 0; i < 6; i += 1) results.push((await (i % 2 ? instanceB : instanceA).hit(rule, '203.0.113.9')).allowed);
+  assert.deepEqual(results, [true, true, true, true, true, false], 'the 6th request is refused even though each instance saw only 3');
+  // Concurrent hits are counted exactly (Firestore transactions).
+  const burst = await Promise.all(Array.from({ length: 8 }, (_, i) => (i % 2 ? instanceB : instanceA).hit({ ...rule, name: 'emulator-burst' }, 'x')));
+  assert.equal(burst.filter((r) => r.allowed).length, 5);
+});
+
+test('concurrent orders for the last units: exactly the stock is sold, never below zero', async () => {
+  const buyers = Array.from({ length: 8 }, (_, i) => call('/api/orders', {
+    method: 'POST',
+    body: { ...orderBody(`racer${i}@test.ideal`), items: [{ handle: 'emu-last', quantity: 1 }], customer: { name: 'Racer', email: `racer${i}@test.ideal`, phone: `+97150${4000000 + i}` } },
+    headers: { 'Idempotency-Key': `emu-race-${i}`, 'X-Forwarded-For': `198.51.100.${60 + i}` },
+  }));
+  const responses = await Promise.all(buyers);
+  const statuses = responses.map((r) => r.status);
+  assert.equal(statuses.filter((s) => s === 201).length, 3, responses.map((r) => `${r.status} ${r.json?.error ?? ''}`).join(' | '));
+  assert.ok(statuses.filter((s) => s !== 201).every((s) => s === 409), statuses.join(','));
+  const product = (await db.doc('products/emu-last').get()).data();
+  assert.equal(product.stock, 0);
+  assert.equal(product.in_stock, false);
+  const moves = (await db.collection('inventoryMovements').where('handle', '==', 'emu-last').get()).size;
+  assert.equal(moves, 3, 'one stock movement per successful order');
 });
 
 // SAMPLE_PDF_DIR=<folder> npm run test:emulator saves the documents issued above, for review.

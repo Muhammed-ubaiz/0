@@ -3,7 +3,7 @@ import { useAuth } from '../context/auth';
 import { api as apiCall, apiFile } from '../lib/api';
 import { isFirebaseConfigured } from '../firebase';
 import { adminSignInSnapshot, isSigningIn, isTrustedAdminSession, noteAuthState, subscribeAdminSignIn } from './adminSignIn';
-import { claimInitialAdmin, createAdminApi, readStaff } from './firebaseAdmin';
+import { createAdminApi, readStaff } from './firebaseAdmin';
 import { ROLES, can, permissionsFor } from './shared/roles';
 import { SessionContext } from './useSession';
 
@@ -47,9 +47,9 @@ export function AdminSessionProvider({ children }) {
     }
     Promise.resolve()
       .then(() => !cancelled && setStaff((current) => ({ ...current, status: 'loading' })))
-      // No record yet: the store owner's account sets itself up as the first admin
-      // (allowed only for that account by firestore.rules); for anyone else this is refused.
-      .then(async () => (await readStaff(user)) ?? (await claimInitialAdmin(user)))
+      // No record: no access. Admins are added by an admin (Settings → Team), or the first one
+      // on the server (backend/scripts/set-role.js) or in the Firebase console.
+      .then(() => readStaff(user))
       .then((record) => {
         if (cancelled) return;
         if (!record) return setStaff({ status: 'denied', data: null, error: '' });

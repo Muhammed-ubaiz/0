@@ -64,17 +64,8 @@ service cloud.firestore {
         && request.resource.data.role in ['admin', 'product_manager', 'order_manager']
         && request.resource.data.keys().hasOnly(['role', 'email', 'name', 'active', 'updatedAt', 'updatedBy']);
       allow delete: if isAdmin() && request.auth.uid != uid;
-
-      // First-admin setup, so the first admin needs neither an existing admin nor server keys:
-      // only the store owner's account, pinned here by its Firebase user ID (UID), may create its
-      // OWN record, only as an active admin, and only while it has none. These rules can only be
-      // deployed by the project owner, so a browser can't change who this is.
-      allow create: if signedIn()
-        && request.auth.uid == uid
-        && uid == 'hXHqJuiehNPhuHABobgruWqv2uC3'
-        && request.resource.data.role == 'admin'
-        && request.resource.data.active == true
-        && request.resource.data.keys().hasOnly(['role', 'email', 'active', 'updatedAt', 'updatedBy']);
+      // No account can create its own record. The first admin (or a recovery admin) is set up
+      // on the server with backend/scripts/set-role.js, or in the Firebase console.
     }
 
     // ---- Public catalogue ----------------------------------------------------------------
@@ -83,8 +74,10 @@ service cloud.firestore {
     match /products/{handle} {
       allow read: if resource.data.status == 'active' || canReadProducts();
       allow create, update: if canManageProducts();
-      // Order managers may only put stock back (cancelled or returned orders).
-      allow update: if canManageOrders() && onlyChanges(['stock', 'in_stock', 'updatedAt']);
+      // Order managers may only put stock back (cancelled or returned orders): stock can go up, never down.
+      allow update: if canManageOrders() && onlyChanges(['stock', 'in_stock', 'updatedAt'])
+        && request.resource.data.stock is int
+        && request.resource.data.stock >= resource.data.get('stock', 0);
       allow delete: if canDeleteProducts();
     }
 

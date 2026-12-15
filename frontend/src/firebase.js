@@ -15,18 +15,42 @@ let authPromise;
 let firestorePromise;
 let storagePromise;
 
+// App Check (reCAPTCHA v3): only when a site key is set, so nothing changes until the rollout.
+// Development can use a debug token registered in the Firebase console (VITE_APPCHECK_DEBUG_TOKEN).
+const appCheckSiteKey = import.meta.env.VITE_APPCHECK_SITE_KEY;
+let appCheckPromise;
+
 /** The one Firebase app instance, shared by Auth, Firestore and Storage. */
 function loadApp() {
-  appPromise ??= import('firebase/app').then((app) =>
-    app.initializeApp({
+  appPromise ??= import('firebase/app').then(async (app) => {
+    const instance = app.initializeApp({
       apiKey,
       appId,
       projectId,
       authDomain: `${projectId}.firebaseapp.com`,
       storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || `${projectId}.firebasestorage.app`,
-    }),
-  );
+    });
+    if (appCheckSiteKey) {
+      if (import.meta.env.DEV && import.meta.env.VITE_APPCHECK_DEBUG_TOKEN) self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN;
+      appCheckPromise = import('firebase/app-check').then((sdk) => ({ sdk, appCheck: sdk.initializeAppCheck(instance, { provider: new sdk.ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true }) }));
+      // Auth, Firestore and Storage pick App Check up automatically once it's initialized.
+      await appCheckPromise;
+    }
+    return instance;
+  });
   return appPromise;
+}
+
+/** An App Check token for calls to the order server, or null when App Check isn't set up. Never throws. */
+export async function appCheckToken() {
+  if (!appCheckSiteKey || !isFirebaseConfigured) return null;
+  try {
+    await loadApp();
+    const { sdk, appCheck } = await appCheckPromise;
+    return (await sdk.getToken(appCheck, false)).token;
+  } catch {
+    return null;
+  }
 }
 
 export function loadAuthSdk() {

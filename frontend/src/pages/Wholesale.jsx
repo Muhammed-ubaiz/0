@@ -17,11 +17,12 @@ import { FREE_DELIVERY_FROM } from '../lib/pricing';
 import { breadcrumbLd, itemListLd } from '../lib/seo';
 import { toast } from '../lib/toast';
 
-const BULK_PIECES = wholesaleProducts.reduce((most, product) => Math.max(most, productSpecs(product).pieces), 0);
+// The largest carton, from the admin's units-per-carton or the product name; 0 when none says.
+const BULK_PIECES = wholesaleProducts.reduce((most, product) => Math.max(most, Number(product.wholesale?.unitsPerCarton) || 0, Number(productSpecs(product).pieces) || 0), 0);
 
 // Only what the store already offers trade customers.
 const BENEFITS = [
-  { icon: Boxes, title: `${wholesaleProducts.length} bulk packs`, text: `Cartons of up to ${BULK_PIECES.toLocaleString('en-AE')} pieces` },
+  { icon: Boxes, title: `${wholesaleProducts.length} bulk packs`, text: BULK_PIECES > 0 ? `Cartons of up to ${BULK_PIECES.toLocaleString('en-AE')} pieces` : 'Cartons for shops, restaurants and caterers' },
   { icon: Building2, title: 'Business accounts', text: 'Register with your shop details' },
   { icon: Truck, title: 'All 7 emirates', text: `Delivered from Sharjah, free over AED ${FREE_DELIVERY_FROM}` },
   { icon: Headset, title: 'Business support', text: 'Quotes by phone, WhatsApp or email' },

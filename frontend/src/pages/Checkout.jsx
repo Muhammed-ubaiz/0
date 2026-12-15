@@ -107,9 +107,9 @@ export default function Checkout() {
     const [first = '', ...rest] = (item.name ?? '').split(' ');
     setForm((current) => ({
       ...current,
-      firstName: current.firstName || first,
-      lastName: current.lastName || rest.join(' '),
-      phone: current.phone || item.phone || '',
+      firstName: values.firstName || first,
+      lastName: values.lastName || rest.join(' '),
+      phone: values.phone || item.phone || '',
       emirate: item.emirate || current.emirate,
       city: item.city ?? '',
       address: item.address ?? '',
@@ -119,13 +119,19 @@ export default function Checkout() {
   };
   const { state, pathname } = useLocation();
   const profile = account.profile;
+  // Shop details from an approved or requested business account (customers/{uid}.wholesale).
+  const shop = profile?.wholesale?.businessName ? profile.wholesale : null;
   // Wholesale packs in the cart need a signed-in business account with a shop address.
   // Below the store's minimum order (admin settings), the order can't be placed yet.
   const { toMinimum, minOrder } = totalsFor(cart);
   const blocked = (hasWholesale && !canBuyWholesale) || toMinimum > 0;
+  // Contact fields start empty (undefined) and show the signed-in customer's details until edited.
   const [form, setForm] = useState({
-    firstName: '', lastName: '', email: '', phone: '', emirate: 'Dubai', city: '', address: '', building: '', paymentMethod: offeredPayments()[0]?.value ?? 'cash_on_delivery', notes: state?.note ?? '',
+    firstName: undefined, lastName: undefined, email: undefined, phone: undefined, emirate: 'Dubai', city: '', address: '', building: '', paymentMethod: offeredPayments()[0]?.value ?? 'cash_on_delivery', notes: state?.note ?? '',
   });
+  const [accountFirst = '', ...accountRest] = (profile?.name || user?.displayName || '').trim().split(/\s+/);
+  const accountDetails = user ? { firstName: accountFirst, lastName: accountRest.join(' '), email: user.email ?? '', phone: profile?.phone ?? '' } : {};
+  const values = { ...form, ...Object.fromEntries(['firstName', 'lastName', 'email', 'phone'].map((key) => [key, form[key] ?? accountDetails[key] ?? ''])) };
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState(null);
@@ -147,7 +153,7 @@ export default function Checkout() {
 
   const bind = (name) => ({
     name,
-    value: form[name],
+    value: values[name],
     error: errors[name],
     onChange: (event) => {
       const { value } = event.target;
@@ -160,7 +166,7 @@ export default function Checkout() {
     event.preventDefault();
     if (sending.current || blocked) return;
 
-    const found = validate(form, CHECKS);
+    const found = validate(values, CHECKS);
     setErrors(found);
     const first = FIELD_ORDER.find((name) => found[name]);
     if (first) {
@@ -182,7 +188,7 @@ export default function Checkout() {
           // The server looks up prices itself; it only needs what and how many.
           items: cart.map(({ handle, quantity, mode }) => ({ handle, quantity, mode })),
           couponCode: coupon?.code,
-          customer: { name: `${form.firstName} ${form.lastName}`.trim(), email: form.email.trim(), phone: form.phone.trim() },
+          customer: { name: `${values.firstName} ${values.lastName}`.trim(), email: values.email.trim(), phone: values.phone.trim() },
           shippingAddress: { emirate: form.emirate, city: form.city.trim() || form.emirate, address: form.address.trim(), buildingVilla: form.building.trim() },
           paymentMethod: form.paymentMethod,
           expectedTotal: payable,
@@ -229,21 +235,21 @@ export default function Checkout() {
               </Link>
             </div>
           )}
-          {profile && (
+          {shop && (
             <button
               type="button"
               onClick={() => {
-                const [first, ...rest] = (profile.contactName || user?.displayName || '').split(' ');
+                const [first, ...rest] = (shop.contactName || profile.name || user?.displayName || '').split(' ');
                 setForm((current) => ({
                   ...current,
-                  firstName: current.firstName || first || '',
-                  lastName: current.lastName || rest.join(' '),
-                  email: current.email || user?.email || '',
-                  phone: current.phone || profile.phone,
-                  emirate: profile.emirate,
-                  city: current.city || profile.area,
-                  address: current.address || profile.address,
-                  building: current.building || profile.businessName,
+                  firstName: values.firstName || first || '',
+                  lastName: values.lastName || rest.join(' '),
+                  email: values.email || user?.email || '',
+                  phone: values.phone || shop.phone || '',
+                  emirate: shop.emirate || current.emirate,
+                  city: current.city || shop.area || '',
+                  address: current.address || shop.address || '',
+                  building: current.building || shop.businessName,
                 }));
                 setErrors({});
               }}
@@ -254,7 +260,7 @@ export default function Checkout() {
               </span>
               <span className="min-w-0">
                 <span className="block text-[14.5px] font-bold text-navy">Use my shop details</span>
-                <span className="block truncate text-[13px] text-ink/70">{profile.businessName} · {profile.area}, {profile.emirate}</span>
+                <span className="block truncate text-[13px] text-ink/70">{shop.businessName} · {[shop.area, shop.emirate].filter(Boolean).join(', ')}</span>
               </span>
             </button>
           )}
@@ -317,7 +323,7 @@ export default function Checkout() {
                 </li>
               ))}
             </ul>
-            {isApiConfigured && <CouponField key={cartKey} cart={cart} cartKey={cartKey} email={form.email} applied={coupon} onApply={setCoupon} />}
+            {isApiConfigured && <CouponField key={cartKey} cart={cart} cartKey={cartKey} email={values.email} applied={coupon} onApply={setCoupon} />}
             {failure && (
               <div role="alert" className="mt-4 rounded-md border border-red/40 p-3 text-[13.5px] text-ink">
                 <p className="font-semibold text-red">
@@ -327,7 +333,7 @@ export default function Checkout() {
                   <>
                     <p className="mt-1">Send the same order to us on WhatsApp and our team will confirm it with you.</p>
                     <a
-                      href={whatsappLink(orderMessage(cart, form, payable))}
+                      href={whatsappLink(orderMessage(cart, values, payable))}
                       target="_blank"
                       rel="noreferrer"
                       className="mt-3 flex h-11 items-center justify-center gap-2 rounded-md bg-whatsapp px-4 text-[14px] font-bold text-white transition-colors hover:bg-whatsapp-dark"

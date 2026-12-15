@@ -54,7 +54,7 @@ export async function audit(store, req, action, target, details = {}) {
       uid: req.staff?.uid ?? null,
       email: req.staff?.email ?? null,
       role: req.staff?.role ?? null,
-      ip: req.ip ?? null,
+      ip: req.clientIp ?? null,
     });
   } catch (err) {
     console.warn(`[Audit] Could not record ${action}: ${err.message}`);

@@ -13,6 +13,7 @@ import { Conflict, DATA_DIR, createStore } from './lib/store.js';
 import { createUploader } from './lib/uploads.js';
 import { createTransport } from './lib/email/transports.js';
 import { createNotifications } from './lib/notifications.js';
+import { TOO_MANY, appCheckMiddleware, clientIp, createRateLimiter, identityLimits, normalizeEmail, normalizePhone, proxyHops, rateLimitMiddleware, securityHeaders } from './lib/security.js';
 import { adminRouter } from './routes/admin.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,19 +27,26 @@ const allowedOrigins = (process.env.CORS_ORIGINS || 'https://idealpack-store.web
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-app.set('trust proxy', true);
+// Never trust X-Forwarded-For as a whole: the client address is worked out from a fixed number of
+// trusted proxy hops instead (lib/security.js). req.ip is not used anywhere.
+const PROXY_HOPS = proxyHops();
+app.set('trust proxy', false);
 app.disable('x-powered-by');
+app.use((req, res, next) => {
+  req.clientIp = clientIp(req, PROXY_HOPS);
+  next();
+});
 app.use(
   cors({
     origin: (origin, done) => done(null, !origin || allowedOrigins.includes(origin)),
-    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Firebase-AppCheck'],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   }),
 );
-app.use((req, res, next) => {
-  res.set('X-Content-Type-Options', 'nosniff');
-  next();
-});
+app.use(securityHeaders);
+// App Check (APPCHECK_MODE: off, monitor or enforce). The health check stays open for monitoring.
+const appCheck = appCheckMiddleware({ mode: process.env.APPCHECK_MODE, verify: (token) => admin.appCheck().verifyToken(token), exempt: ['/api/health'] });
+app.use('/api', appCheck);
 app.use(express.json({ limit: '1mb' }));
 
 // The bundled catalogue: the website's source until the catalogue is imported into the database.
@@ -78,23 +86,17 @@ async function signedInUser(req) {
   }
 }
 
-/** A small fixed-window rate limit per client IP. */
-function rateLimit({ windowMs, max }) {
-  const hits = new Map();
-  return (req, res, next) => {
-    const now = Date.now();
-    const key = req.ip;
-    const entry = hits.get(key);
-    if (!entry || now - entry.start > windowMs) {
-      hits.set(key, { start: now, count: 1 });
-    } else if (++entry.count > max) {
-      res.set('Retry-After', String(Math.ceil((entry.start + windowMs - now) / 1000)));
-      return res.status(429).json({ error: 'Too many requests. Please wait a few minutes or contact us on WhatsApp.' });
-    }
-    if (hits.size > 5000) for (const [ip, value] of hits) if (now - value.start > windowMs) hits.delete(ip);
-    next();
-  };
-}
+// Rate limits, shared by all server instances when the store is Firestore (lib/security.js).
+const limiter = createRateLimiter({ store });
+const rateLimit = ({ windowMs, max, name }) => rateLimitMiddleware(limiter, { name, windowMs, max }, PROXY_HOPS);
+const MIN = 60 * 1000;
+// Per sender and store-wide: a forged or rotating address gains nothing beyond these.
+const ORDER_LIMITS = { email: { name: 'order-email', windowMs: 60 * MIN, max: 10 }, phone: { name: 'order-phone', windowMs: 60 * MIN, max: 10 }, store: { name: 'order-all', windowMs: 10 * MIN, max: 300 } };
+const ENQUIRY_LIMITS = { email: { name: 'enquiry-email', windowMs: 60 * MIN, max: 5 }, phone: { name: 'enquiry-phone', windowMs: 60 * MIN, max: 5 }, store: { name: 'enquiry-all', windowMs: 10 * MIN, max: 120 } };
+const tooMany = (res, result) => {
+  res.set('Retry-After', String(result.retryAfter));
+  return res.status(429).json({ error: TOO_MANY });
+};
 
 const sendError = (res, err, fallback) => {
   if (err instanceof InvalidRequest) return res.status(err.status).json({ error: err.message });
@@ -107,6 +109,8 @@ const sendError = (res, err, fallback) => {
 app.get('/api/health', async (req, res) => {
   res.json({
     status: 'ok',
+    // IP_DIAGNOSTICS=1 (only while checking TRUST_PROXY_HOPS after deployment): what the server sees.
+    ...(process.env.IP_DIAGNOSTICS === '1' ? { clientIp: req.clientIp, proxyHops: PROXY_HOPS, forwardedFor: req.get('x-forwarded-for') ?? null, rateLimitsShared: limiter.shared, appCheck: appCheck.mode } : {}),
     firebaseProjectId: projectId,
     isFirebaseConnected,
     storage: store?.name ?? 'none',
@@ -186,7 +190,7 @@ async function usesBy(code, identity) {
   return Math.max(0, ...records.map((record) => record?.count ?? 0));
 }
 
-app.post('/api/coupons/validate', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 30 }), async (req, res) => {
+app.post('/api/coupons/validate', needStore, rateLimit({ name: 'coupon-ip', windowMs: 10 * MIN, max: 30 }), async (req, res) => {
   const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase().slice(0, 30) : '';
   if (!code) return res.status(400).json({ error: 'Enter a coupon code.' });
   try {
@@ -205,7 +209,7 @@ app.post('/api/coupons/validate', needStore, rateLimit({ windowMs: 10 * 60 * 100
 });
 
 // Create Order: prices, delivery, coupons and stock are all decided here, never by the browser.
-app.post('/api/orders', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 10 }), async (req, res) => {
+app.post('/api/orders', needStore, rateLimit({ name: 'order-ip', windowMs: 10 * MIN, max: 10 }), async (req, res) => {
   const idempotencyKey = req.get('Idempotency-Key')?.slice(0, 100);
   let data;
   let order;
@@ -231,11 +235,23 @@ app.post('/api/orders', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 10
     return sendError(res, err, 'We could not check your order.');
   }
 
-  // A customer an admin has blocked can't order online: not signed in, nor as a guest with that email.
+  // Per sender and store-wide limits (whatever address the request seems to come from).
+  try {
+    const over = await identityLimits(limiter, [[ORDER_LIMITS.email, normalizeEmail(order.customer.email)], [ORDER_LIMITS.phone, normalizePhone(order.customer.phone)], [ORDER_LIMITS.store, 'all']]);
+    if (over) return tooMany(res, over);
+  } catch (err) {
+    console.error('Order limit check failed:', err.message);
+  }
+
+  // A customer an admin has blocked can't order online: not signed in, nor as a guest with the
+  // same email (Gmail dots and +tags included) or phone number. A different email and phone
+  // can't be linked to them; see SECURITY_REPORT.md.
   try {
     const own = user ? await store.get('customers', user.uid) : null;
-    const sameEmail = await store.find('customers', 'email', order.customer.email);
-    if (own?.blocked || sameEmail.some((profile) => profile.blocked)) {
+    const blocked = await store.find('customers', 'blocked', true);
+    const emails = new Set(blocked.map((profile) => normalizeEmail(profile.email)).filter(Boolean));
+    const phones = new Set(blocked.flatMap((profile) => [profile.phone, profile.wholesale?.phone]).map(normalizePhone).filter((phone) => phone.length >= 9));
+    if (own?.blocked || emails.has(normalizeEmail(order.customer.email)) || phones.has(normalizePhone(order.customer.phone))) {
       return res.status(403).json({ error: 'Online ordering isn’t available for this account. Please contact us by phone or WhatsApp to place your order.' });
     }
   } catch (err) {
@@ -320,12 +336,18 @@ app.post('/api/orders', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 10
 });
 
 // Enquiries (Contact, Wholesale, Customization, Newsletter)
-app.post('/api/inquiries', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 5 }), async (req, res) => {
+app.post('/api/inquiries', needStore, rateLimit({ name: 'enquiry-ip', windowMs: 10 * MIN, max: 5 }), async (req, res) => {
   let inquiry;
   try {
     inquiry = buildEnquiry(req.body);
   } catch (err) {
     return sendError(res, err, 'We could not check your message.');
+  }
+  try {
+    const over = await identityLimits(limiter, [[ENQUIRY_LIMITS.email, normalizeEmail(inquiry.email)], [ENQUIRY_LIMITS.phone, normalizePhone(inquiry.phone)], [ENQUIRY_LIMITS.store, 'all']]);
+    if (over) return tooMany(res, over);
+  } catch (err) {
+    console.error('Enquiry limit check failed:', err.message);
   }
   try {
     await store.create('inquiries', inquiry.id, { ...inquiry, status: 'new', notes: [] });
@@ -351,7 +373,7 @@ app.get('/api/account', needStore, async (req, res) => {
   }
 });
 
-app.put('/api/account', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 20 }), async (req, res) => {
+app.put('/api/account', needStore, rateLimit({ name: 'account-ip', windowMs: 10 * MIN, max: 20 }), async (req, res) => {
   const user = await signedInUser(req);
   if (!user) return res.status(401).json({ error: 'Sign-in required' });
   let profile;
@@ -424,7 +446,7 @@ function customerOrder(order) {
   };
 }
 
-app.get('/api/account/orders', needStore, rateLimit({ windowMs: 60 * 1000, max: 60 }), async (req, res) => {
+app.get('/api/account/orders', needStore, rateLimit({ name: 'orders-read-ip', windowMs: MIN, max: 60 }), async (req, res) => {
   const user = await signedInUser(req);
   if (!user) return res.status(401).json({ error: 'Sign-in required' });
   try {
@@ -437,7 +459,7 @@ app.get('/api/account/orders', needStore, rateLimit({ windowMs: 60 * 1000, max: 
   }
 });
 
-app.get('/api/account/orders/:id', needStore, rateLimit({ windowMs: 60 * 1000, max: 60 }), async (req, res) => {
+app.get('/api/account/orders/:id', needStore, rateLimit({ name: 'orders-read-ip', windowMs: MIN, max: 60 }), async (req, res) => {
   const user = await signedInUser(req);
   if (!user) return res.status(401).json({ error: 'Sign-in required' });
   try {
@@ -452,7 +474,7 @@ app.get('/api/account/orders/:id', needStore, rateLimit({ windowMs: 60 * 1000, m
 });
 
 // The customer's own invoice or credit note (?doc=credit-note), as a PDF download.
-app.get('/api/account/orders/:id/invoice.pdf', needStore, rateLimit({ windowMs: 60 * 1000, max: 30 }), async (req, res) => {
+app.get('/api/account/orders/:id/invoice.pdf', needStore, rateLimit({ name: 'invoice-ip', windowMs: MIN, max: 30 }), async (req, res) => {
   const user = await signedInUser(req);
   if (!user) return res.status(401).json({ error: 'Sign-in required' });
   try {
@@ -473,7 +495,7 @@ app.get('/api/account/orders/:id/invoice.pdf', needStore, rateLimit({ windowMs: 
 });
 
 // Sent once per account, after sign-up on the website.
-app.post('/api/account/welcome', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 5 }), async (req, res) => {
+app.post('/api/account/welcome', needStore, rateLimit({ name: 'welcome-ip', windowMs: 10 * MIN, max: 5 }), async (req, res) => {
   const user = await signedInUser(req);
   if (!user) return res.status(401).json({ error: 'Sign-in required' });
   const profile = await store.get('customers', user.uid).catch(() => null);

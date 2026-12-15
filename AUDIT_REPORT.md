@@ -8,7 +8,7 @@
 
 ---
 
-## Progress since the audit (updated 15 December 2026, Phase G)
+## Progress since the audit (updated 15 December 2026, Phase H)
 
 Sections 1 to 6 below are the original audit, kept as the starting point. This section records what has been built and **verified** since. The Firebase project is still on the free Spark plan and nothing has been deployed. All testing used the local Firebase Emulators (Auth, Firestore with the project's security rules, Functions, Hosting), never the production database.
 
@@ -259,16 +259,125 @@ Sample PDFs from the emulator orders (invoices `INV-000001` and `EMU-000002`–`
 
 **Local only:** nothing in Phase G is live. Like checkout, every email and invoice feature needs the order server, which needs Blaze.
 
+### Phase H: security audit, fixes and final end-to-end testing (Step 12; 15 December 2026; not committed or deployed)
+
+Full details: **SECURITY_REPORT.md**. Launch steps: **LAUNCH_CHECKLIST.md**. Phase G (emails and invoices) is in the same working copy, still uncommitted.
+
+**Vulnerabilities found and fixed** (all verified locally; nothing deployed):
+
+| # | Vulnerability | Severity | Fix |
+|---|---|---|---|
+| S1 | Rate limits bypassed with a forged `X-Forwarded-For` | High | The client address comes from a fixed number of trusted proxy hops (`TRUST_PROXY_HOPS`, 2 behind Hosting), not Express `trust proxy`. **The hop count must be confirmed live (launch blocker).** |
+| S2 | Rate limits only per server instance | High | Counters shared in Firestore (`rateLimits`), updated in transactions; falls back to each instance's own count if Firestore fails |
+| S3 | Dependencies: frontend 2 critical and 4 high, backend 1 critical, plus moderates | High | `npm audit fix`; `firebase-admin` 12 → 14.6.0, with `firebaseConfig.js` moved to the modular API. **0 known vulnerabilities in both projects.** |
+| S4 | First-admin rule pinned to one account ID | Medium | Rule and dashboard code removed; recovery through `set-role.js` or the console. Confirm the owner's admin record before deploying the rules. |
+| S5 | Blocked customers ordering as guests with a Gmail variant or the same phone | Medium | Matched by normalised email and phone; documented that different identities can't be linked |
+| S6 | No per-sender or store-wide limits | Medium | Orders: 10 per hour per email and per phone, 300 per 10 minutes store-wide. Enquiries: 5 per hour per sender, 120 per 10 minutes store-wide. |
+| S7 | App Check off | Medium | Prepared, off by default: site key on the website; `APPCHECK_MODE` off, monitor or enforce on the server; staged rollout in the checklist |
+| S8 | Order managers could set any stock | Low | The rule allows increases only |
+| S9 | Few API security headers | Low | CSP `default-src 'none'`, frame denial, `nosniff`, no-referrer, CORP, COOP, HSTS, `no-store` |
+| S10 | Email records kept forever | Low | Admin purge: 365 days by default, at least 30; invoices are kept |
+| S11 | `node_modules` committed in old commits | Info | No secrets in it; history size only |
+
+**Reviewed and sound** (details in SECURITY_REPORT.md section 3):
+- Firestore rules for every collection; server-only collections are closed to every browser
+- Storage rules
+- the server checks sign-in tokens and roles on every admin route, and order ownership on customer routes
+- validation and 1 MB body limits
+- generic error messages
+- CORS
+- CSRF doesn't apply (bearer tokens, not cookies)
+- no injection routes
+- XSS escaping
+- server-side prices, stock, coupons and VAT
+- atomic stock and coupon use
+- idempotent orders
+- payment changes only with proof
+- no secrets in the repository or its history
+- `.gitignore`
+- browser and server logs
+
+**Functional bugs found by the end-to-end tests, and fixed:**
+1. **Checkout ignored a signed-in customer's details.** Name, email and phone stayed empty although the account has them. They're now filled in from the account and stay editable, and the WhatsApp fallback and coupon check use the same values.
+2. **"Use my shop details" at checkout read the old profile layout.** It appeared for every signed-in customer with " · ," and clicking it cleared the emirate. It now appears only when the account has shop details, and fills them in correctly.
+3. **Signing out from My account landed on the sign-in page,** not the store. The page's own "signed out → sign in" redirect raced the navigation. It now leaves the page first.
+4. **The wholesale page said "Cartons of up to 0 pieces".** It now also uses the admin's units-per-carton, and shows neutral wording when no size is known.
+5. **firebase-admin 14 dropped the API the server used,** so it would have silently fallen back to local mode. Moved to the modular API (see S3).
+6. **The emulator test stand-in lacked the new App Check export.** Fixed. This is the test set-up, not the site.
+
+**Test results (final run, after all fixes):**
+
+| Suite | Tests | Pass | Fail | Skipped |
+|---|---|---|---|---|
+| Frontend lint | – | clean | – | – |
+| Frontend unit tests | 11 | 11 | 0 | 0 |
+| Frontend emulator suite (admin CRUD; Firestore and Storage rules; roles) | 17 | 17 | 0 | 0 |
+| Backend unit and API tests (orders, coupons, totals, wholesale, admin, emails, invoices, **16 security regression tests**) | 98 | 98 | 0 | 0 |
+| Backend emulator suite (Firestore driver, real tokens: emails, invoices, roles, shared rate limits, stock race, backup and restore) | 14 | 13 | 0 | 1 (optional sample-PDF export) |
+| Production build | – | passes | – | – |
+| npm audit (frontend, backend) | – | 0 / 0 vulnerabilities | – | – |
+
+Browser end-to-end checks (headless; dev server and order server on the emulators; all after the fixes):
+
+| Check | Result |
+|---|---|
+| Customer journey (Edge) | **33 of 33**: home; keyboard skip link; search; category; product page; wishlist; cart; coupon checked by the server; guest checkout, with the saved total equal to the shown total (AED 109.27 with a 10.47 discount); confirmation and staff emails; registration and welcome email; sign-out; wrong password refused; sign-in; prefilled signed-in checkout; order history showing only the customer's own orders; invoice at delivery and download; newsletter; wholesale enquiry and staff email; password reset sent by Firebase Auth; 12 pages at 390px; no console errors; no failed requests |
+| Admin (Edge) | **17 of 17**: sign-in; bulk price change end to end; all 14 admin pages at 1440, 1024, 768 and 390px with no errors or sideways scrolling |
+| Storefront redesign (Edge) | **18 of 18**: full-screen sign-in and sign-up, account, header avatar, category menu (desktop and phone) |
+| Emails and invoices (Edge) | **22 of 22**: invoice card, status emails, invoice at delivery, resend, settings, previews, customer download |
+| Firefox 162 (WebDriver BiDi, production build) | **16 of 16**: 8 pages at 1366px and 390px, rendered, no sideways scrolling, no console errors |
+
+**Not tested:**
+- Safari: no macOS here.
+- Physical phones and tablets: none connected. Phone and tablet sizes were emulated.
+- Chrome separately: it's installed and uses the same engine as Edge.
+- Real Google sign-in, real App Check tokens and a real email provider.
+- The live rate-limit hop count.
+
+These are listed in LAUNCH_CHECKLIST.md.
+
+**Backup and recovery:** `backend/scripts/backup.js` exports and restores Firestore collections as JSON through the Admin SDK. It works on Spark with a service account key. Safety:
+- it refuses folders inside the repository
+- it checksums every file
+- a restore needs the project id repeated
+- restoring to production needs `ALLOW_PRODUCTION_RESTORE=yes`
+
+Tested on the emulator: export, damage, restore and exact comparison; a partial restore; a damaged file refused; a folder in the repository refused. Production options and costs (managed exports, point-in-time recovery; Blaze) are in LAUNCH_CHECKLIST.md, section 13.
+
+**Not production-ready yet.** The code-level issues are fixed, but these remain open:
+- the launch blockers below
+- the order server isn't deployed (needs Blaze)
+- invoice company and VAT details aren't entered
+- no email provider is set up
+
 ### Security issues (current)
 
-1. **Launch blocker: rate limits can be bypassed with a forged `X-Forwarded-For` header.** Confirmed on the emulators. It affects orders, coupons, enquiries and the newsletter. **Still open (re-checked 15 December: `backend/server.js` still sets `trust proxy: true`).** It must be fixed and verified with a live request during the production deployment, before real orders are taken.
-2. **The first-admin set-up rule is still in `firestore.rules`** (owner account pinned). It's harmless while the admin record exists; remove it.
-3. **App Check is not enabled,** and the web API key's restrictions aren't verified.
-4. **Staff writes to products, banners and categories are checked by the dashboard, not field by field in the rules.** Low risk: staff are trusted.
-5. **A blocked customer can still order as a guest with a different email and phone.** Blocking is a deterrent, not identity checking.
-6. **Email provider keys must be stored as Firebase secrets** when the server is deployed, never in `.env` files in the repository. The code only reads them from the environment.
-7. **The `emails` collection keeps recipient addresses and subjects indefinitely.** It's server-only, but set a retention period (for example 12 months) before launch.
-8. **The sender domain needs SPF, DKIM and DMARC** before real sending, or order emails may be marked as spam or used for spoofing.
+Updated in Phase H; full list and severities in SECURITY_REPORT.md.
+
+**Fixed locally (Phase H):**
+- the `X-Forwarded-For` rate-limit bypass (code fixed; live check still needed, blocker 1)
+- per-instance rate limits
+- critical and high dependency vulnerabilities
+- the first-admin rule (removed)
+- blocked-customer email and phone variants
+- per-sender and store-wide limits
+- order-manager stock decreases
+- API security headers
+- email record retention
+
+**Launch blockers:**
+1. **Confirm `TRUST_PROXY_HOPS` with a live request** (LAUNCH_CHECKLIST.md, step 4). Until then the rate-limit fix is unverified in production.
+2. **Deploy the new `firestore.rules` and `storage.rules`,** after confirming the owner's `admins/{uid}` record exists. Production still has the old first-admin rule.
+3. **Email provider key in Secret Manager, plus SPF, DKIM and DMARC,** before any real email is sent.
+4. **The final live checkout test** (LAUNCH_CHECKLIST.md, step 15).
+
+**Remaining risks (not blockers):**
+- App Check is not enforced; staged rollout after launch.
+- Direct calls to the function's own URL can still choose their rate-limit key. The per-sender and store-wide caps limit the effect.
+- Different identities can't be linked to a blocked customer. Requiring sign-in for online orders is the business option.
+- Staff writes aren't validated field by field in the rules.
+- The web API key's restrictions and Auth email-enumeration protection are console settings still to set.
+- Google sign-in hasn't been tested against the real provider.
 
 ### Features that need Blaze or Firebase Storage
 
@@ -305,23 +414,33 @@ Card payments; cart and wishlist saved to the account; newsletter unsubscribe ha
 | Phase E: minimum order, business hours, customer blocking (committed `563acf1`) | No | Yes |
 | Phase F: bulk price change, Unfeature button, photo placeholder, emulator test suite (committed `0907f7f`) | No | Yes |
 | Phase G: emails, email queue, PDF invoices and credit notes, invoice downloads, Emails & invoices settings | No | Yes |
+| Phase H: security fixes (rate limits, rules, headers, App Check groundwork, dependencies), checkout prefill and sign-out fixes, backup script | No | Yes |
 
-### Remaining tasks
-1. **Commit Phase G** (waiting for your approval). Phases E and F and the storefront changes are committed and pushed (`563acf1`, `0907f7f`, `60d6e94`), not deployed.
-2. **Final production deployment:** switch on Blaze; deploy the order server, website and Firestore rules; **fix the `X-Forwarded-For` rate-limit bypass and verify it with a live request (launch blocker)**; then place one approved live test order and set the sales launch date.
-2a. **Before emails go live:**
-    - Enter the invoice company details: registered name, address and trade licence, plus the TRN only if VAT-registered. Make the VAT setting match the registration.
-    - Have an accountant confirm the invoice format.
-    - Create the free Brevo account and verify `idealpackstore.com` (SPF, DKIM, DMARC).
-    - Set `EMAIL_PROVIDER`, `EMAIL_FROM` and the key as a Firebase secret.
-    - Send test emails with `EMAIL_REDIRECT_TO`.
-    - Add a scheduled function for email retries (Cloud Scheduler; Blaze includes free jobs).
-3. Firebase Storage: create it (Blaze), deploy `storage.rules`, set `VITE_STORAGE_ENABLED=true`, and move product images off `idealpackstore.com`.
-4. A WhatsApp fallback on the wholesale enquiry form while the server is offline.
-5. A check on real phones and tablets, in Safari and Firefox, and of Google sign-in in production.
-6. Security tidy-up: remove the first-admin rule, enable App Check, restrict the API key.
-7. Card payments, order emails, account-saved cart and wishlist, pre-rendering for SEO, and automated browser tests in the repository (roadmap P1–P2). The admin emulator suite is now in the repository; the browser checks are not yet.
-8. Run `npm run test:emulator` in both `frontend/` and `backend/` before each release. Both need Java on the PATH for the Firestore emulator.
+### Remaining tasks (final deployment instructions)
+
+The full ordered procedure, with commands and checks, is in **LAUNCH_CHECKLIST.md**. In short:
+
+1. **Approve and commit** Phases G and H (still in the working copy), then push.
+2. **Owner and accountant:**
+   - enter the invoice company details, plus the TRN only if VAT-registered
+   - set VAT to match the registration
+   - approve the invoice format
+3. **Budget alert, then Blaze.**
+4. **Secrets and settings:** the provider key in Secret Manager; `NODE_ENV=production`, `TRUST_PROXY_HOPS=2`, `IP_DIAGNOSTICS=1` (temporary), `APPCHECK_MODE=off`.
+5. **Deploy the functions.** Confirm the hop count with a live request (blocker), then turn the diagnostics off.
+6. **Deploy the rules** (blocker), after confirming the owner's admin record exists. Add the `rateLimits.expiresAt` TTL policy.
+7. **Deploy the website** with `VITE_API_URL=/`.
+8. **Storage:** create it, deploy `storage.rules`, enable uploads. Migrating the 1,112 product images is a separate, approved task.
+9. **Email:** Brevo (free), SPF, DKIM and DMARC, test with `EMAIL_REDIRECT_TO`, then live.
+10. **Custom domain and SSL;** web API key referrer restrictions; Auth settings; Google sign-in test.
+11. **Final live checkout test** (blocker); set the sales launch date.
+12. **After launch:**
+    - App Check rollout (monitor, then enforce)
+    - scheduled email retries and purge
+    - daily managed exports or point-in-time recovery
+    - monitoring alerts
+    - Search Console and analytics
+    - card payments (requirements in LAUNCH_CHECKLIST.md, section 12)
 
 ---
 

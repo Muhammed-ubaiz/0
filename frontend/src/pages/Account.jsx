@@ -51,9 +51,10 @@ export default function Account() {
 
   const name = account.profile?.name || user.displayName || '';
   const initials = (name || user.email).split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('');
+  // Leave the page first: once signed out, this page itself would redirect to the sign-in page.
   const leave = async () => {
-    await signOut();
     navigate('/', { replace: true });
+    await signOut();
   };
 
   const wholesaleBadge = canBuyWholesale ? (

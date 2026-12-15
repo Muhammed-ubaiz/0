@@ -37,6 +37,19 @@ export function addNotificationRoutes(router, { store, notifications, delivery, 
     res.json({ results });
   }));
 
+  // Privacy: removes email records older than the retention period (default 365 days).
+  router.post('/emails/purge', allow('settings.write'), handle(async (req, res) => {
+    const days = req.body?.days === undefined ? 365 : Number(req.body.days);
+    let removed;
+    try {
+      removed = await notifications.mailer.purge({ days });
+    } catch (error) {
+      throw new InvalidRequest(error.message);
+    }
+    await audit(store, req, 'email.purge', `${removed} emails`, { days });
+    res.json({ removed, days });
+  }));
+
   // Called by the dashboard after it saved a status or payment change in Firestore.
   router.post('/orders/:id/notify', allow('orders.write'), handle(async (req, res) => {
     const result = await notifications.orderUpdated(safeId(req.params.id));
