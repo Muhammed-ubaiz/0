@@ -66,8 +66,6 @@ function Pages() {
             <Route path="wishlist" element={<Wishlist />} />
             <Route path="cart" element={<Cart />} />
             <Route path="checkout" element={<Checkout />} />
-            <Route path="login" element={<Login />} />
-            <Route path="register" element={<Register />} />
             <Route path="account" element={<Account />} />
             <Route path="about" element={<About />} />
             <Route path="contact" element={<Contact />} />
@@ -83,6 +81,9 @@ function Pages() {
             <Route path="contact-us" element={<Navigate to="/contact" replace />} />
             <Route path="*" element={<NotFound />} />
           </Route>
+          {/* Full-screen sign-in and sign-up: no store header, footer or other page content behind them. */}
+          <Route path="login" element={<Login />} />
+          <Route path="register" element={<Register />} />
           <Route path="admin/*" element={<AdminApp />} />
         </Routes>
       </Suspense>

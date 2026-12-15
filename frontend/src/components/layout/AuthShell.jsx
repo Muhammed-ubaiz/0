@@ -1,82 +1,52 @@
-import { NavLink } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Info, Truck } from 'lucide-react';
-import { categories, heroLineup, imageUrl, products } from '../../lib/catalog';
-import { Eyebrow } from '../ui/SectionHeading';
-
-const [main, left, right] = ['aluminium-products', 'black-base-containers', 'kraft-products'].map((handle) => heroLineup(handle, 1)[0]);
+import { Info, X } from 'lucide-react';
 
 export function AuthNotice({ children }) {
   return (
-    <p className="mb-6 flex items-start gap-2.5 rounded-lg bg-mist px-3.5 py-3 text-[13.5px] leading-snug text-navy">
+    <p className="mb-5 flex items-start gap-2.5 rounded-lg bg-mist px-3.5 py-3 text-[13.5px] leading-snug text-navy">
       <Info size={17} className="mt-px shrink-0 text-blue" aria-hidden="true" />
       {children}
     </p>
   );
 }
 
-function Orbit({ product, className, delay }) {
+/**
+ * Full-screen account page (no store header or footer), matching the sign-in page:
+ * a centred card on a light background, with a close button back to the previous page.
+ */
+// wide: a two-panel form on desktop (the register page with shop details).
+export default function AuthShell({ title, intro, wide = false, children }) {
+  const navigate = useNavigate();
+  const close = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'));
+
   return (
-    <motion.span
-      className={`absolute grid place-items-center overflow-hidden rounded-full border-4 border-mist bg-white shadow-lift ${className}`}
-      animate={{ y: [0, -10, 0] }}
-      transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay }}
-    >
-      <img src={imageUrl(product.image, 300)} alt="" className="size-[78%] scale-110 object-contain" />
-    </motion.span>
-  );
-}
-
-function Showcase() {
-  return (
-    <div className="relative hidden items-center justify-center overflow-hidden border-l border-line bg-white px-10 py-16 lg:flex">
-      <div className="w-full max-w-md text-center">
-        <Eyebrow className="justify-center">Ideas for better packing</Eyebrow>
-        <p className="mx-auto mt-4 max-w-sm font-display text-[32px] font-bold leading-[1.1] tracking-[-0.02em] text-navy">
-          Your packing list, saved and ready to reorder.
-        </p>
-
-        <div className="relative mx-auto mt-12 size-[340px] xl:size-[380px]" aria-hidden="true">
-          <span className="absolute -inset-6 rounded-full border border-line" />
-          <span className="absolute inset-0 overflow-hidden rounded-full bg-white shadow-lift">
-            <img src={imageUrl(main.image, 700)} alt="" className="absolute inset-[16%] size-[68%] scale-[1.3] object-contain" />
-          </span>
-          <Orbit product={left} className="-left-10 top-4 size-28" delay={0} />
-          <Orbit product={right} className="-right-8 bottom-12 size-24" delay={1.2} />
-
-          <span className="absolute -bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-lg bg-navy px-4 py-2.5 text-[13px] font-semibold text-white shadow-lift">
-            {products.length} products · {categories.length} categories
-          </span>
-          <span className="absolute -right-12 top-6 flex items-center gap-2 whitespace-nowrap rounded-lg bg-white px-3.5 py-2.5 text-[12.5px] font-semibold text-navy shadow-lift">
-            <Truck size={16} className="text-blue" />
-            Free delivery over AED 200
-          </span>
-        </div>
+    <main className="relative isolate flex min-h-dvh items-center justify-center overflow-hidden bg-[#f7f9fc] px-4 py-4 sm:py-6">
+      {/* Soft, blurred brand-colour glow so the plain background doesn't feel empty. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute -left-32 -top-32 size-105 rounded-full bg-blue/10 blur-3xl" />
+        <div className="absolute -bottom-40 -right-32 size-120 rounded-full bg-navy/[0.07] blur-3xl" />
       </div>
-    </div>
-  );
-}
-
-const tab = ({ isActive }) =>
-  `flex h-10 items-center justify-center rounded-md text-[14px] font-semibold transition-colors ${isActive ? 'bg-white text-navy shadow-card' : 'text-ink/65 hover:text-navy'}`;
-
-export default function AuthShell({ title, intro, tabs = true, children }) {
-  return (
-    <div className="grid border-b border-line lg:min-h-[calc(100vh-170px)] lg:grid-cols-2">
-      <div className="flex items-center justify-center bg-white px-4 py-12 sm:px-8 lg:py-16">
-        <div className="w-full max-w-[400px]">
-          {tabs && (
-            <nav className="mb-9 grid grid-cols-2 gap-1 rounded-lg bg-mist p-1" aria-label="Account">
-              <NavLink to="/login" className={tab}>Sign in</NavLink>
-              <NavLink to="/register" className={tab}>Create account</NavLink>
-            </nav>
-          )}
-          <h1 className="text-[34px] font-bold leading-[1.1] sm:text-[40px]">{title}</h1>
-          {intro && <p className="mt-2 text-[15.5px] text-ink/70">{intro}</p>}
-          <div className="mt-7">{children}</div>
-        </div>
-      </div>
-      <Showcase />
-    </div>
+      <motion.section
+        initial={{ opacity: 0, y: 18, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.4, ease: [0.2, 0.7, 0.2, 1] }}
+        aria-labelledby="auth-title"
+        className={`relative w-full rounded-xl border border-line bg-white/95 px-5 py-6 shadow-panel backdrop-blur-sm sm:px-9 sm:py-6 short:py-5 ${wide ? 'max-w-140 lg:max-w-220' : 'max-w-140'}`}
+      >
+        <button
+          type="button"
+          onClick={close}
+          aria-label="Close and go back"
+          className="absolute right-3 top-3 grid size-9 place-items-center rounded-full text-ink/70 transition-colors hover:bg-mist hover:text-navy"
+        >
+          <X size={19} />
+        </button>
+        <img src="/logo-original.png" width="303" height="72" alt="Ideal Pack" className="mx-auto mb-3 h-8 w-auto" />
+        <h1 id="auth-title" className="text-center text-[26px] font-bold leading-[1.1] sm:text-[30px] short:text-[26px]">{title}</h1>
+        {intro && <p className={`mx-auto mt-1.5 text-center text-[14.5px] text-ink/70 ${wide ? 'max-w-md lg:max-w-2xl' : 'max-w-md'}`}>{intro}</p>}
+        <div className="mt-5 short:mt-4">{children}</div>
+      </motion.section>
+    </main>
   );
 }

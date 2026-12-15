@@ -62,41 +62,49 @@ export default function Register() {
   };
 
   return (
-    <AuthShell title="Create your account" intro="Save your details for faster reordering, and buy wholesale packs with a business account.">
+    <AuthShell title="Create your account" intro="Save your details for faster reordering, and buy wholesale packs with a business account." wide={isBusiness}>
       <Seo title="Create an account" noindex />
       {!isAuthConfigured && <AuthNotice>Accounts are coming soon. You can still order as a guest in the meantime.</AuthNotice>}
-      <form onSubmit={submit} noValidate={isBusiness} className="space-y-4">
-        <Field label="Your name" icon={User} required autoComplete="name" {...bind('name')} />
-        <Field label="Email" icon={Mail} type="email" required autoComplete="email" {...bind('email')} />
-        <Field label="Password" icon={Lock} type="password" required minLength={6} autoComplete="new-password" {...bind('password')} />
+      <form onSubmit={submit} noValidate={isBusiness} className="space-y-4 short:space-y-3">
+        {/* With a business account on desktop: your account on the left, shop details on the right,
+            so the whole form fits on a laptop screen. Phones and tablets keep one column. */}
+        <div className={isBusiness ? 'grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-x-8' : ''}>
+          <div className="space-y-4 short:space-y-3">
+            <div className="grid gap-4 sm:grid-cols-2 short:gap-3">
+              <Field label="Your name" icon={User} required autoComplete="name" {...bind('name')} />
+              <Field label="Email" icon={Mail} type="email" required autoComplete="email" {...bind('email')} />
+            </div>
+            <Field label="Password" icon={Lock} type="password" required minLength={6} autoComplete="new-password" {...bind('password')} />
 
-        <label className="flex cursor-pointer items-start gap-3 rounded-md border border-navy/15 p-4 transition-colors hover:border-blue/50">
-          <input type="checkbox" checked={isBusiness} onChange={(event) => setIsBusiness(event.target.checked)} className="mt-1 size-4 accent-blue" />
-          <span>
-            <span className="flex items-center gap-2 text-[14.5px] font-bold text-navy">
-              <Store size={16} className="text-blue" aria-hidden="true" /> Business account
-            </span>
-            <span className="mt-0.5 block text-[13.5px] leading-relaxed text-ink/75">Add your shop details to request wholesale prices. Our team approves business accounts, usually within one working day.</span>
-          </span>
-        </label>
+            <label className="flex cursor-pointer items-start gap-3 rounded-md border border-navy/15 px-3.5 py-2.5 transition-colors hover:border-blue/50">
+              <input type="checkbox" checked={isBusiness} onChange={(event) => setIsBusiness(event.target.checked)} className="mt-1 size-4 accent-blue" />
+              <span>
+                <span className="flex items-center gap-2 text-[14.5px] font-bold text-navy">
+                  <Store size={16} className="text-blue" aria-hidden="true" /> Business account
+                </span>
+                <span className="mt-0.5 block text-[13px] leading-snug text-ink/75">Add your shop details to request wholesale prices. Our team approves business accounts, usually within one working day.</span>
+              </span>
+            </label>
+          </div>
 
-        {isBusiness && (
-          <BusinessFields
-            values={business}
-            errors={errors}
-            onChange={(name, value) => {
-              setBusiness((current) => ({ ...current, [name]: value }));
-              if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }));
-            }}
-          />
-        )}
+          {isBusiness && (
+            <BusinessFields
+              values={business}
+              errors={errors}
+              onChange={(name, value) => {
+                setBusiness((current) => ({ ...current, [name]: value }));
+                if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }));
+              }}
+            />
+          )}
+        </div>
 
         {error && <p role="alert" className="text-[14px] font-medium text-red">{error}</p>}
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy ? 'Creating account…' : 'Create account'}
         </Button>
       </form>
-      <p className="mt-6 text-center text-[14.5px] text-ink/75">
+      <p className="mt-4 text-center text-[14.5px] text-ink/75 short:mt-3">
         Already registered? <Link to="/login" state={state} className="font-semibold text-blue hover:text-navy">Sign in</Link>
       </p>
     </AuthShell>

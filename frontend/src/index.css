@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Screens with little height (a 1366x768 laptop once the browser toolbar and
+   taskbar are counted), e.g. short:py-4. */
+@custom-variant short (@media (max-height: 720px));
+
 /* Brand palette only: the default Tailwind colours are removed on purpose,
    so a class like bg-green-500 generates nothing. Tints come from opacity,
    for example border-line. */

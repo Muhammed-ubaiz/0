@@ -7,7 +7,7 @@ import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
 
 const input =
-  'h-12 w-full rounded-md border border-navy/15 bg-white pl-11 text-[15px] text-ink shadow-card transition-all placeholder:text-ink/40 hover:border-navy/30 focus:border-blue focus:shadow-[0_0_0_4px_rgb(0_84_184/0.12)] focus:outline-none';
+  'h-13 w-full rounded-md short:h-12 border border-navy/15 bg-white pl-11 text-[15px] text-ink shadow-card transition-all placeholder:text-ink/40 hover:border-navy/30 focus:border-blue focus:shadow-[0_0_0_4px_rgb(0_84_184/0.12)] focus:outline-none';
 
 const enter = (delay) => ({
   initial: { opacity: 0, y: 14 },
@@ -88,14 +88,19 @@ export default function Login() {
     });
 
   return (
-    <div className="flex min-h-[calc(100vh-170px)] items-center justify-center bg-white px-4 py-10 sm:py-16">
+    <main className="relative isolate flex min-h-dvh items-center justify-center overflow-hidden bg-[#f7f9fc] px-4 py-4 sm:py-6">
       <Seo title="Sign in" noindex />
+      {/* Soft, blurred brand-colour glow so the plain background doesn't feel empty. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute -left-32 -top-32 size-105 rounded-full bg-blue/10 blur-3xl" />
+        <div className="absolute -bottom-40 -right-32 size-120 rounded-full bg-navy/[0.07] blur-3xl" />
+      </div>
       <motion.section
         initial={{ opacity: 0, y: 18, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.4, ease: [0.2, 0.7, 0.2, 1] }}
         aria-labelledby="login-title"
-        className="relative w-full max-w-[440px] rounded-lg border border-line bg-white px-6 py-8 shadow-panel sm:px-10 sm:py-10"
+        className="relative w-full max-w-125 rounded-xl border border-line bg-white/95 px-5 py-6 shadow-panel backdrop-blur-sm sm:px-9 sm:py-7 short:py-5"
       >
         <button
           type="button"
@@ -105,7 +110,7 @@ export default function Login() {
         >
           <X size={19} />
         </button>
-        <img src="/logo-original.png" width="303" height="72" alt="Ideal Pack" className="mx-auto mb-6 h-10 w-auto" />
+        <img src="/logo-original.png" width="303" height="72" alt="Ideal Pack" className="mx-auto mb-4 h-9 w-auto short:mb-3 short:h-8" />
         <div>
           {user ? (
             <motion.div {...enter(0.1)}>
@@ -121,15 +126,15 @@ export default function Login() {
           ) : (
             <>
               <motion.div {...enter(0.1)}>
-                <h1 id="login-title" className="text-center text-[30px] font-bold leading-[1.1] sm:text-[34px]">Sign In</h1>
-                <p className="mt-2 text-center text-[15px] text-ink/70">Enter your credentials to access your account.</p>
+                <h1 id="login-title" className="text-center text-[28px] font-bold leading-[1.1] sm:text-[32px] short:text-[28px]">Sign In</h1>
+                <p className="mt-1.5 text-center text-[15px] text-ink/70">Enter your credentials to access your account.</p>
               </motion.div>
 
-              <motion.form {...enter(0.18)} onSubmit={submit} noValidate={false} className="mt-7 space-y-5">
+              <motion.form {...enter(0.18)} onSubmit={submit} noValidate={false} className="mt-5 space-y-4 short:mt-4 short:space-y-3">
                 {!isAuthConfigured && <Message tone="info">Accounts are coming soon. You can still order as a guest in the meantime.</Message>}
 
                 <div>
-                  <label htmlFor="login-email" className="mb-2 block text-[13.5px] font-semibold text-navy">Email address</label>
+                  <label htmlFor="login-email" className="mb-1.5 block text-[13.5px] font-semibold text-navy">Email address</label>
                   <div className="relative">
                     <Mail size={18} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-blue" />
                     <input id="login-email" type="email" required autoComplete="email" placeholder="you@business.ae" value={email} onChange={(event) => setEmail(event.target.value)} className={input} />
@@ -137,7 +142,7 @@ export default function Login() {
                 </div>
 
                 <div>
-                  <div className="mb-2 flex items-center justify-between">
+                  <div className="mb-1.5 flex items-center justify-between">
                     <label htmlFor="login-password" className="text-[13.5px] font-semibold text-navy">Password</label>
                     <button type="button" onClick={forgot} disabled={busy === 'reset'} className="text-[13px] font-semibold text-blue hover:text-navy hover:underline">
                       {busy === 'reset' ? 'Sending…' : 'Forgot password?'}
@@ -177,7 +182,7 @@ export default function Login() {
                 <button
                   type="submit"
                   disabled={busy !== null}
-                  className="group flex h-13 w-full items-center justify-center gap-2 rounded-md bg-brand text-[15.5px] font-semibold text-white shadow-lift transition-all duration-200 hover:-translate-y-0.5 hover:bg-navy active:translate-y-0 disabled:translate-y-0 disabled:opacity-70"
+                  className="group flex h-13 w-full short:h-12 items-center justify-center gap-2 rounded-md bg-brand text-[15.5px] font-semibold text-white shadow-lift transition-all duration-200 hover:-translate-y-0.5 hover:bg-navy active:translate-y-0 disabled:translate-y-0 disabled:opacity-70"
                 >
                   {busy === 'password' ? (
                     <>
@@ -201,7 +206,7 @@ export default function Login() {
                       type="button"
                       onClick={google}
                       disabled={busy !== null}
-                      className="flex h-12 w-full items-center justify-center gap-2.5 rounded-md border border-navy/15 bg-white text-[14.5px] font-semibold text-navy shadow-card transition-colors hover:border-navy/35 hover:bg-mist disabled:opacity-70"
+                      className="flex h-13 w-full items-center justify-center gap-2.5 short:h-12 rounded-md border border-navy/15 bg-white text-[14.5px] font-semibold text-navy shadow-card transition-colors hover:border-navy/35 hover:bg-mist disabled:opacity-70"
                     >
                       {busy === 'google' ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <GoogleMark />}
                       Continue with Google
@@ -210,17 +215,17 @@ export default function Login() {
                 )}
               </motion.form>
 
-              <motion.p {...enter(0.26)} className="mt-8 text-center text-[14.5px] text-ink/75">
+              <motion.p {...enter(0.26)} className="mt-5 text-center text-[14.5px] text-ink/75 short:mt-4">
                 Don’t have an account?{' '}
                 <Link to="/register" className="font-semibold text-blue hover:text-navy hover:underline">Sign Up</Link>
               </motion.p>
-              <motion.p {...enter(0.3)} className="mt-2 text-center text-[13.5px] text-ink/70">
+              <motion.p {...enter(0.3)} className="mt-1 text-center text-[13.5px] text-ink/70">
                 Just browsing? <Link to="/shop" className="font-medium text-blue hover:underline">Continue as guest</Link>
               </motion.p>
             </>
           )}
         </div>
       </motion.section>
-    </div>
+    </main>
   );
 }

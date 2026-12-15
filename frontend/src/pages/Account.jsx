@@ -1,11 +1,11 @@
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, Clock, Heart, Loader2, LogOut, MapPin, Package, RefreshCw, ShoppingBag, Store, User } from 'lucide-react';
+import { BadgeCheck, Clock, Heart, LifeBuoy, Loader2, LogOut, MapPin, Package, RefreshCw, ShoppingBag, Store, User } from 'lucide-react';
 import AccountAddresses from '../components/account/AccountAddresses';
 import AccountOrders from '../components/account/AccountOrders';
 import AccountProfile from '../components/account/AccountProfile';
 import AccountWholesale from '../components/account/AccountWholesale';
 import Button from '../components/ui/Button';
-import PageIntro from '../components/ui/PageIntro';
+import { Breadcrumbs } from '../components/ui/PageIntro';
 import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
 
@@ -49,74 +49,96 @@ export default function Account() {
   else if (tab.key === 'addresses') body = <AccountAddresses />;
   else body = <AccountWholesale onApproved={() => backTo && navigate(backTo)} />;
 
+  const name = account.profile?.name || user.displayName || '';
+  const initials = (name || user.email).split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('');
+  const leave = async () => {
+    await signOut();
+    navigate('/', { replace: true });
+  };
+
+  const wholesaleBadge = canBuyWholesale ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-sky px-2.5 py-1 text-[12.5px] font-bold text-blue"><BadgeCheck size={14} aria-hidden="true" /> Wholesale approved</span>
+  ) : status === 'pending' ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff4dc] px-2.5 py-1 text-[12.5px] font-bold text-[#8a5a00]"><Clock size={14} aria-hidden="true" /> Wholesale pending</span>
+  ) : null;
+
+  const linkRow = 'flex h-11 items-center gap-3 rounded-md px-3 text-[14px] font-semibold transition-colors';
+
   return (
-    <>
+    <div className="bg-[#f7f9fc]">
       <Seo title="My account" noindex />
-      <PageIntro title="My account" intro={`Signed in as ${user.email}`} crumbs={[{ label: 'My account' }]} />
-      <div className="shell grid items-start gap-6 py-8 lg:grid-cols-[240px_1fr] lg:py-12">
-        <aside className="min-w-0 space-y-4 lg:sticky lg:top-36">
-          <div className="rounded-md border border-line bg-white p-4">
-            <p className="truncate text-[15px] font-bold text-navy">{account.profile?.name || user.displayName || 'Your account'}</p>
-            <p className="truncate text-[13.5px] text-ink/65">{user.email}</p>
-            {canBuyWholesale ? (
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-sky px-2.5 py-1 text-[12.5px] font-bold text-blue"><BadgeCheck size={14} aria-hidden="true" /> Wholesale approved</p>
-            ) : status === 'pending' ? (
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-[#fff4dc] px-2.5 py-1 text-[12.5px] font-bold text-[#8a5a00]"><Clock size={14} aria-hidden="true" /> Wholesale pending</p>
-            ) : null}
+      <div className="shell py-6 lg:py-10">
+        <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'My account' }]} />
+
+        {/* Who is signed in */}
+        <header className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-line bg-white p-5 shadow-card sm:gap-5 sm:p-6">
+          <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-brand text-lg font-bold text-white sm:size-16 sm:text-xl">
+            {initials || <User size={24} />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[24px] font-bold leading-tight sm:text-[28px]">{name ? `Hello, ${name.split(' ')[0]}` : 'My account'}</h1>
+            <p className="mt-0.5 truncate text-[14px] text-ink/65">{user.email}</p>
+            {wholesaleBadge && <div className="mt-2">{wholesaleBadge}</div>}
           </div>
-          <nav aria-label="Account" className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:rounded-md lg:border lg:border-line lg:bg-white lg:p-2">
-            {TABS.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => select(item.key)}
-                aria-current={tab.key === item.key ? 'page' : undefined}
-                className={`flex h-10 shrink-0 items-center gap-2.5 rounded-md px-3 text-[14px] font-semibold transition-colors ${tab.key === item.key ? 'bg-sky text-blue' : 'border border-line bg-white text-navy hover:bg-mist lg:border-0'}`}
-              >
-                <item.icon size={17} aria-hidden="true" /> {item.label}
-              </button>
-            ))}
-          </nav>
-          <div className="hidden gap-2 lg:grid">
+          <Button to="/shop" variant="outline" size="sm" className="max-sm:w-full"><ShoppingBag size={15} aria-hidden="true" /> Continue shopping</Button>
+        </header>
+
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[250px_1fr]">
+          <aside className="min-w-0 space-y-4 lg:sticky lg:top-36">
+            {/* Phones and tablets: four equal tabs in one row (icon over label), no sideways scrolling.
+                Desktop: a vertical list. */}
+            <nav aria-label="Account" className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-white p-1 shadow-card lg:flex lg:flex-col lg:gap-0.5 lg:p-2">
+              {TABS.map((item) => {
+                const active = tab.key === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => select(item.key)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[12px] font-semibold leading-tight transition-colors sm:text-[13px] lg:h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-md lg:px-3.5 lg:py-0 lg:text-[14px] ${
+                      active ? 'bg-sky text-blue lg:before:absolute lg:before:inset-y-2 lg:before:left-0 lg:before:w-1 lg:before:rounded-full lg:before:bg-blue' : 'text-navy hover:bg-mist'
+                    }`}
+                  >
+                    <item.icon size={18} className="shrink-0" aria-hidden="true" />
+                    <span className="max-w-full truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="hidden rounded-xl border border-line bg-white p-2 shadow-card lg:block">
+              <Link to="/wishlist" className={`${linkRow} text-navy hover:bg-mist`}><Heart size={18} className="text-blue" aria-hidden="true" /> Wishlist</Link>
+              <Link to="/cart" className={`${linkRow} text-navy hover:bg-mist`}><ShoppingBag size={18} className="text-blue" aria-hidden="true" /> Cart</Link>
+              <Link to="/contact" className={`${linkRow} text-navy hover:bg-mist`}><LifeBuoy size={18} className="text-blue" aria-hidden="true" /> Help and contact</Link>
+              <div className="my-1 h-px bg-line" />
+              <button type="button" onClick={leave} className={`${linkRow} w-full text-red hover:bg-[#fdecee]/60`}><LogOut size={18} aria-hidden="true" /> Sign out</button>
+            </div>
+          </aside>
+
+          <section className="min-w-0 rounded-xl border border-line bg-white p-5 shadow-card sm:p-7" aria-labelledby="account-section-title">
+            {account.profile?.blocked && (
+              <p role="alert" className="mb-5 rounded-md border border-red/30 bg-[#fdecee]/50 px-4 py-3 text-[14px] text-ink/80">
+                <span className="font-semibold text-navy">Online ordering isn’t available for this account.</span> Please contact us by phone or WhatsApp to place an order.
+              </p>
+            )}
+            <div className="flex items-start gap-3.5 border-b border-line pb-5">
+              <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-lg bg-sky text-blue"><tab.icon size={20} /></span>
+              <div className="min-w-0">
+                <h2 id="account-section-title" className="text-xl font-bold leading-tight">{tab.title}</h2>
+                <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-ink/70">{tab.intro}</p>
+              </div>
+            </div>
+            <div className="mt-6">{body}</div>
+          </section>
+
+          <div className="grid grid-cols-2 gap-2 lg:hidden">
             <Button to="/wishlist" variant="outline"><Heart size={16} aria-hidden="true" /> Wishlist</Button>
-            <Button to="/cart" variant="outline"><ShoppingBag size={16} aria-hidden="true" /> Cart</Button>
-            <Button
-              variant="outline"
-              onClick={async () => {
-                await signOut();
-                navigate('/', { replace: true });
-              }}
-            >
-              <LogOut size={16} aria-hidden="true" /> Sign out
-            </Button>
+            <Button variant="outline" onClick={leave}><LogOut size={16} aria-hidden="true" /> Sign out</Button>
+            <Link to="/contact" className="col-span-2 text-center text-[13.5px] font-semibold text-blue">Need help? Contact us</Link>
           </div>
-        </aside>
-
-        <section className="min-w-0 rounded-md border border-line bg-white p-5 sm:p-7" aria-labelledby="account-section-title">
-          {account.profile?.blocked && (
-            <p role="alert" className="mb-5 rounded-md border border-red/30 bg-[#fdecee]/50 px-4 py-3 text-[14px] text-ink/80">
-              <span className="font-semibold text-navy">Online ordering isn’t available for this account.</span> Please contact us by phone or WhatsApp to place an order.
-            </p>
-          )}
-          <h2 id="account-section-title" className="text-xl font-bold">{tab.title}</h2>
-          <p className="mt-1 max-w-xl text-[14.5px] leading-relaxed text-ink/70">{tab.intro}</p>
-          <div className="mt-6">{body}</div>
-        </section>
-
-        <div className="grid grid-cols-2 gap-2 lg:hidden">
-          <Button to="/wishlist" variant="outline"><Heart size={16} aria-hidden="true" /> Wishlist</Button>
-          <Button
-            variant="outline"
-            onClick={async () => {
-              await signOut();
-              navigate('/', { replace: true });
-            }}
-          >
-            <LogOut size={16} aria-hidden="true" /> Sign out
-          </Button>
-          <Link to="/contact" className="col-span-2 text-center text-[13.5px] font-semibold text-blue">Need help? Contact us</Link>
         </div>
       </div>
-    </>
+    </div>
   );
 }
