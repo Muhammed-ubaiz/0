@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isAuthConfigured, loadAuthSdk } from '../firebase';
-import { api } from '../lib/api';
+import { api, apiFile } from '../lib/api';
 import * as profiles from '../lib/customerProfile';
 import { AuthContext } from './auth';
 
@@ -29,6 +29,11 @@ const MESSAGES = {
 const friendly = (error) => {
   const message = MESSAGES[error.code] || `Sign-in failed${error.code ? ` (${error.code.replace('auth/', '')})` : ''}. Please try again.`;
   return Object.assign(new Error(message), { code: error.code });
+};
+
+/** Asks the order server for the one-time welcome email. Best effort: sign-up never waits for it. */
+const sendWelcome = (user) => {
+  user.getIdToken().then((token) => api('/api/account/welcome', { method: 'POST', token })).catch(() => {});
 };
 
 async function requireSdk() {
@@ -112,7 +117,8 @@ export function AuthProvider({ children }) {
         const sdk = await requireSdk();
         try {
           await sdk.setPersistence(sdk.auth, remember ? sdk.browserLocalPersistence : sdk.browserSessionPersistence);
-          await sdk.signInWithPopup(sdk.auth, new sdk.GoogleAuthProvider());
+          const result = await sdk.signInWithPopup(sdk.auth, new sdk.GoogleAuthProvider());
+          if (sdk.getAdditionalUserInfo(result)?.isNewUser) sendWelcome(result.user);
         } catch (error) {
           throw friendly(error);
         }
@@ -141,6 +147,7 @@ export function AuthProvider({ children }) {
           let profile = await profiles.ensureProfile(created.user, { name });
           if (business) profile = await profiles.requestWholesale(created.user, profile, business);
           setAccount(accountFrom(profile));
+          sendWelcome(created.user);
         } catch (error) {
           const failure = new Error(`Your account was created, but we couldn’t save your details${error.message ? `: ${error.message}` : ''}. You can add them from your account page.`);
           failure.accountCreated = true;
@@ -178,6 +185,11 @@ export function AuthProvider({ children }) {
       async loadOrder(orderId) {
         if (!user) throw new Error('Please sign in first.');
         return (await api(`/api/account/orders/${encodeURIComponent(orderId)}`, { token: await user.getIdToken() })).order;
+      },
+      /** The customer's own invoice or credit note as a PDF (the server checks the order is theirs). */
+      async downloadInvoice(orderId, doc = 'invoice') {
+        if (!user) throw new Error('Please sign in first.');
+        return apiFile(`/api/account/orders/${encodeURIComponent(orderId)}/invoice.pdf${doc === 'credit-note' ? '?doc=credit-note' : ''}`, { token: await user.getIdToken() });
       },
       async signOut() {
         const sdk = await requireSdk();

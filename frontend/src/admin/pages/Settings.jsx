@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { KeyRound, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { useAuth } from '../../context/auth';
 import AccountId from '../AccountId';
+import EmailSettings from './EmailSettings';
 import { toast } from '../../lib/toast';
 import ImageManager from '../ImageManager';
 import { dateTime } from '../lib';
@@ -244,13 +245,14 @@ function Profile() {
 export default function Settings() {
   const { can } = useSession();
   const [tab, setTab] = useState(can('settings.read') ? 'store' : 'profile');
-  const tabs = [can('settings.read') && ['store', 'Store settings'], ['profile', 'My profile'], can('team.manage') && ['team', 'Team and roles'], can('audit.read') && ['audit', 'Audit log']].filter(Boolean);
+  const tabs = [can('settings.read') && ['store', 'Store settings'], can('settings.read') && ['emails', 'Emails & invoices'], ['profile', 'My profile'], can('team.manage') && ['team', 'Team and roles'], can('audit.read') && ['audit', 'Audit log']].filter(Boolean);
   return (
     <>
-      <PageHeader title="Settings" description="Company details, payments, delivery, tax, your profile, team access and the record of admin actions." />
+      <PageHeader title="Settings" description="Company details, payments, delivery, tax, emails and invoices, your profile, team access and the record of admin actions." />
       <div className="mb-4"><Tabs tabs={tabs} value={tab} onChange={setTab} /></div>
       {tab === 'profile' && <Profile />}
       {tab === 'store' && <StoreSettings />}
+      {tab === 'emails' && <EmailSettings />}
       {tab === 'team' && <Team />}
       {tab === 'audit' && <AuditLog />}
     </>

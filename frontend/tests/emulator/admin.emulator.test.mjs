@@ -251,6 +251,22 @@ test('roles: managers only reach their own areas, and the rules agree', async ()
   admin = (await as('admin')).call;
 });
 
+test('emails, invoices, counters and private settings are server-only, even for admins', async () => {
+  await ownerDb.doc('emails/test-email').set({ to: ['a@test.ideal'], status: 'sent' });
+  await ownerDb.doc('invoices/INV-TEST').set({ number: 'INV-TEST', totals: { total: 1 } });
+  await ownerDb.doc('counters/invoice').set({ next: 2 });
+  await ownerDb.doc('privateSettings/notifications').set({ email: { adminRecipients: ['ops@test.ideal'] } });
+  const fs = await loadFirestore();
+  for (const key of ['admin', 'customer']) {
+    await as(key);
+    for (const [col, id] of [['emails', 'test-email'], ['invoices', 'INV-TEST'], ['counters', 'invoice'], ['privateSettings', 'notifications']]) {
+      await refused(fs.getDoc(fs.doc(fs.db, col, id)), /permission/i);
+      await refused(fs.setDoc(fs.doc(fs.db, col, id), { forged: true }), /permission/i);
+    }
+  }
+  admin = (await as('admin')).call;
+});
+
 test('team and audit log', async () => {
   await admin('/team', { method: 'POST', body: { uid: accounts.customer.uid, email: accounts.customer.email, role: 'order_manager' } });
   assert.equal((await admin('/team')).find((member) => member.uid === accounts.customer.uid).role, 'order_manager');

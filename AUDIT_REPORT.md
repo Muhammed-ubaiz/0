@@ -8,7 +8,7 @@
 
 ---
 
-## Progress since the audit (updated 15 December 2026)
+## Progress since the audit (updated 15 December 2026, Phase G)
 
 Sections 1 to 6 below are the original audit, kept as the starting point. This section records what has been built and **verified** since. The Firebase project is still on the free Spark plan and nothing has been deployed. All testing used the local Firebase Emulators (Auth, Firestore with the project's security rules, Functions, Hosting), never the production database.
 
@@ -195,6 +195,70 @@ Sections 1 to 6 below are the original audit, kept as the starting point. This s
 
 **Local only.** Everything in Phase F is in the working copy, verified locally, not committed, not deployed. The production site is unchanged.
 
+### Phase G: email notifications and PDF invoices (15 December 2026; not committed or deployed)
+
+**Starting point.** There was no email code. "Invoice (PDF)" in the order panel was a browser print of the order, without an invoice number. Password reset already used Firebase Authentication and is kept as it is.
+
+**What was built** (all on the existing Express order server):
+
+| Part | What it does |
+|---|---|
+| Email templates (`backend/lib/email/templates.js`) | 14 emails: welcome; order confirmation; new order (staff); order confirmed, processing, packed, shipped (with courier and tracking link), delivered, delivery failed, cancelled, returned; invoice (PDF attached); enquiry (staff); wholesale approved or rejected. Table-based HTML with inline styles, one 600px column that narrows on phones, the logo, store contact details and links, and a plain-text version of each. Every value is escaped. |
+| Email queue (`backend/lib/email/queue.js`) | Every email is first saved in `emails/{id}`, with the id derived from what it's about (for example `order-IP123-status-shipped`) and created only once, so a retried checkout or a repeated status change never sends twice. Status: Pending, Sent or Failed, with the error. Failed emails are retried after 1, 5, 30 and 120 minutes, up to 5 attempts, whenever staff update an order or open the email history. Staff can retry any one at any time. A failed email never fails the order, status change or approval that caused it. |
+| Email providers (`backend/lib/email/transports.js`) | `outbox` (development default) writes each email and its attachments to `backend/.data/outbox/` and sends nothing. `brevo` and `resend` use the providers' HTTP APIs. `none` (production default) sends nothing until a provider is configured. Keys come only from environment variables or Firebase secrets, never from the database or the browser, and the dashboard shows only the provider name and whether it can send. `EMAIL_REDIRECT_TO` sends every email to one test inbox. |
+| Invoices and credit notes (`backend/lib/invoice.js`) | Server-side A4 PDF (pdfkit). It shows: logo; seller name, address, phone, email, website, TRN and trade licence (when set); invoice number; date of issue and date of supply; order reference; bill-to (the approved business address for wholesale customers) and delivery address; each line's description, SKU, quantity, unit price and VAT rate; subtotal; coupon discount; delivery; taxable amount; VAT; total; payment method and status. The document is titled "Tax Invoice" when a TRN is set, otherwise "Invoice" with a note saying why. |
+| Numbering and records | Sequential, unique numbers (`INV-000001`, `CN-000001`; the prefix is set in Settings) from a counter advanced in the same Firestore transaction that saves the invoice. Each invoice is saved once in `invoices/{number}` as a frozen copy of the stored order and the seller details at the time. It is never recalculated from current prices, and resends and downloads redraw the identical document. |
+| Tax point | The invoice is issued and emailed when the order is delivered or marked paid, whichever comes first. A paid bank transfer is invoiced at payment. Staff can issue it earlier once the order is confirmed. A cancelled or returned order that was invoiced gets a credit note for the full amount, attached to the cancellation email; the invoice itself is kept. |
+| Admin dashboard | The order panel has a new "Invoice and emails" card: Download, Print and Resend for the invoice and credit note; "Issue invoice now"; and the order's email history with status, attempts, errors and Retry. Status toasts now say whether the customer was emailed and which invoice was issued. **Settings → Emails & invoices**: provider status; invoice company details (registered name, address, TRN, trade licence, website, prefixes, footer note); sender name, reply-to and staff notification addresses; on/off per template; previews of every template at desktop and phone widths and as plain text; a sample invoice PDF; and the full email history with a status filter and "Retry due". The old print is renamed "Order summary". |
+| Customer account | My orders shows the invoice and credit note numbers, with "Download PDF". The server checks that the order belongs to the signed-in customer; another customer's order answers "not found". |
+| Triggers | Checkout sends the confirmation and staff emails. A wholesale, contact or customization enquiry notifies staff, but a newsletter sign-up does not. Sign-up and first-time Google sign-in send the welcome email once per account. After the dashboard saves a status, payment or wholesale decision in Firestore, it asks the server to follow up; if the server can't be reached, the change is still saved and the toast says no email was sent. |
+| Security | `emails`, `invoices`, `counters` and `privateSettings` are server-only: the existing catch-all rule denies every browser, admins included (now tested). Viewing invoices and emails needs `orders.read`; issuing, resending and retrying need `orders.write`; email and invoice settings and previews are admin-only (`settings.read` / `settings.write`); wholesale emails need `customers.write`. |
+
+**Bug found and fixed:** a product saved without a photo made every storefront image (cards, search, cart, checkout, category menu) render `<img src="">`. React warns about this, and the browser re-requests the page. `imageUrl()` now returns a neutral placeholder (`/product-placeholder.svg`). Found by the browser check.
+
+**UAE invoicing.** The layout follows the Federal Tax Authority's tax-invoice contents (Executive Regulation, Article 59), using only details stored on the order or entered by the owner. **No company registration details or TRN were invented: all are blank until the owner fills them in** (Settings → Emails & invoices). Before taking real orders:
+- Enter the registered legal name, address and trade licence number, and the TRN if the business is VAT-registered. Without a TRN the store is still set to charge 5% VAT (Settings → Store), which an unregistered business must not do. Confirm the registration status and set VAT to match.
+- Have an accountant confirm the format. It doesn't show a VAT amount per line (each line shows its rate, and the totals show the VAT, so the stored order's rounding is kept), and it prints only Latin characters (Arabic names would show as "?").
+- Credit notes cover the full invoice. Partial refunds or returns aren't supported yet.
+
+**Email provider recommendation: Brevo,** free plan. Pricing below is from third-party summaries in December 2026; confirm it on the providers' pricing pages before signing up.
+
+| | Brevo | Resend | SMTP (e.g. a mailbox provider) |
+|---|---|---|---|
+| Free plan | 300 emails a day, no time limit, transactional email through the API included ([dreamlit.ai](https://dreamlit.ai/blog/brevo-review), [mailflowauthority.com](https://mailflowauthority.com/esp-reviews/brevo-transactional-review)) | 3,000 a month, at most 100 a day ([devshot.co](https://devshot.co/blog/resend-pricing), [email-sdk.dev](https://email-sdk.dev/blog/resend-pricing)) | Depends on the mailbox; usually low daily limits and not meant for bulk sending |
+| First paid tier | From about $9 a month for 5,000 emails ([enrichlabs.ai](https://www.enrichlabs.ai/blog/brevo-pricing)) | Pro, $20 a month for 50,000 ([devshot.co](https://devshot.co/blog/resend-pricing)) | Mailbox subscription |
+| Fit | An order produces about 8 emails, so the free plan covers about 35 orders a day | About 12 orders a day on the free plan | Needs the extra `nodemailer` package; not built |
+
+Brevo's higher daily limit gives the most room without paying. Both are built in, so switching is a one-line setting. **Set-up (free, but the server needs Blaze to run):**
+1. Create a Brevo account (free).
+2. Verify the domain `idealpackstore.com`: add Brevo's SPF and DKIM records, plus a DMARC record, in the domain's DNS.
+3. Set `EMAIL_PROVIDER=brevo`, `EMAIL_FROM="Ideal Pack <orders@idealpackstore.com>"`, and the API key as a Firebase secret (`firebase functions:secrets:set BREVO_API_KEY`).
+4. Test first with `EMAIL_REDIRECT_TO` set to your own inbox.
+
+The free plan may add Brevo branding; check this in the dashboard after sign-up. No account was created and nothing was purchased.
+
+**Test results (all local; nothing sent):**
+
+| Suite | Result |
+|---|---|
+| Backend unit and API tests (`npm test`) | **81 of 81** (25 new): every template renders HTML and plain text with values escaped; invoice amounts copied from the stored order (retail, wholesale, coupon, VAT included and added on top), and unchanged by a later price change; PDF contents (number, TRN, licence, lines, totals); sequential numbers with 6 concurrent issues; one invoice per order; status emails, invoice at delivery, credit note on return; no invoice for an order cancelled before invoicing; bank transfer invoiced at payment; duplicate prevention; a failed email retried after its wait and never resent once sent; automatic retries stopping at 5; a later staff update retrying due emails; switched-off templates; welcome once per account; wholesale decision emails; staff enquiry notification; nothing for newsletter sign-ups; settings validation; provider choice and redirect, with the key never shown; through the real server, an order sending exactly 2 emails and a retried checkout none; a failed email not failing the order |
+| Checkout → order → invoice totals | **4 of 4** cases: the website's checkout total, the server's saved order and the invoice agree on subtotal, discount, delivery, VAT and total (retail; 10% coupon with VAT on top; wholesale tier price with a fixed coupon and free delivery; mixed retail and wholesale) |
+| Backend emulator suite (new, `backend/npm run test:emulator`; Firestore driver, real sign-in tokens, `demo-` project) | **9 of 9**: order emails on Firestore; status emails then the invoice at delivery through the admin API; a repeated notify sending nothing; customers downloading only their own invoice (another customer gets 404, signed out gets 401); staff access by role (admin and order manager yes; product manager and customers no); settings admin-only with the key never shown; 5 concurrent invoice requests getting 5 consecutive numbers in Firestore transactions; credit note on cancellation with the PDF attached and downloadable by the customer; wholesale email admin-only; staff retry of a failed email |
+| Frontend emulator suite | **13 of 13**: one new test proves emails, invoices, counters and private settings can't be read or written from any browser, admins included |
+| Real browser (headless Edge, dashboard and order server on the emulators) | **22 of 22**: invoice card and email history in the order panel; each status change emailing the customer; delivery issuing INV-000001; all 8 emails sent; Download, Print and Resend; nothing sent (9 files in the outbox); Emails & invoices tab (test-mode notice, TRN warning, a preview in a sandboxed frame, history, invalid TRN refused, fits a 390px phone); the customer seeing and downloading their invoice; no console errors |
+| Email layout (headless Edge) | **28 of 28**: all 14 emails at 600px and 375px with no sideways scrolling |
+| Frontend unit tests, lint, production build | 11 of 11; clean; passes |
+
+Sample PDFs from the emulator orders (invoices `INV-000001` and `EMU-000002`–`EMU-000006`, credit note `CN-000001`) were generated with `SAMPLE_PDF_DIR=<folder> npm run test:emulator` and reviewed.
+
+**Not verified:**
+- Sending through a real provider, and deliverability (no account was created, as instructed).
+- How the emails look in Outlook, Gmail and Apple Mail. They use the table and inline-style layout these clients support, but only Chromium rendered them.
+- Arabic text in PDFs.
+- The emulator email tests ran the order server's Express admin API. The dashboard's own follow-up call to the server was checked in the browser test.
+
+**Local only:** nothing in Phase G is live. Like checkout, every email and invoice feature needs the order server, which needs Blaze.
+
 ### Security issues (current)
 
 1. **Launch blocker: rate limits can be bypassed with a forged `X-Forwarded-For` header.** Confirmed on the emulators. It affects orders, coupons, enquiries and the newsletter. **Still open (re-checked 15 December: `backend/server.js` still sets `trust proxy: true`).** It must be fixed and verified with a live request during the production deployment, before real orders are taken.
@@ -202,18 +266,22 @@ Sections 1 to 6 below are the original audit, kept as the starting point. This s
 3. **App Check is not enabled,** and the web API key's restrictions aren't verified.
 4. **Staff writes to products, banners and categories are checked by the dashboard, not field by field in the rules.** Low risk: staff are trusted.
 5. **A blocked customer can still order as a guest with a different email and phone.** Blocking is a deterrent, not identity checking.
+6. **Email provider keys must be stored as Firebase secrets** when the server is deployed, never in `.env` files in the repository. The code only reads them from the environment.
+7. **The `emails` collection keeps recipient addresses and subjects indefinitely.** It's server-only, but set a retention period (for example 12 months) before launch.
+8. **The sender domain needs SPF, DKIM and DMARC** before real sending, or order emails may be marked as spam or used for spoofing.
 
 ### Features that need Blaze or Firebase Storage
 
 | Needs | Features |
 |---|---|
-| **Blaze:** the order server (Cloud Functions) | Saving orders; stock reservation; coupons at checkout; order history and tracking for customers; wholesale buying; wholesale enquiry and newsletter forms; server-side minimum order and blocked-customer checks; the rate-limit fix |
+| **Blaze:** the order server (Cloud Functions) | Saving orders; stock reservation; coupons at checkout; order history and tracking for customers; wholesale buying; wholesale enquiry and newsletter forms; server-side minimum order and blocked-customer checks; the rate-limit fix; **all email notifications, the email queue and retries, PDF invoices and credit notes, invoice downloads, Emails & invoices settings and previews** (Phase G) |
+| **A free email provider account (Brevo recommended) plus domain DNS records** | Actually sending emails (Phase G); free plan, no purchase |
 | **Blaze:** Firebase Storage (new buckets need Blaze) | Image uploads for products, categories, banners and the logo; moving images off `idealpackstore.com` |
 | **A server with Admin SDK credentials** | Disabling customer sign-ins from the dashboard; listing sign-in accounts that never made a profile or an order |
 | **Free (Spark)** | Everything else already live: the admin dashboard, rules, accounts, wholesale approval, store settings |
 
 ### Missing functionality (not built yet)
-Card payments; order confirmation emails; cart and wishlist saved to the account; newsletter unsubscribe handling (list and export only); pre-rendering for SEO.
+Card payments; cart and wishlist saved to the account; newsletter unsubscribe handling (list and export only); pre-rendering for SEO; partial credit notes (partial refunds and returns); a scheduled email-retry job (retries now run during staff activity); Arabic text in PDF invoices.
 
 ### Updated status (changes from section 1)
 
@@ -235,17 +303,25 @@ Card payments; order confirmation emails; cart and wishlist saved to the account
 | Checkout saving orders, stock, coupons, order history | No (WhatsApp fallback) | Yes |
 | Coupon per-customer limits, usage history, on/off switch, new messages | No | Yes |
 | Phase E: minimum order, business hours, customer blocking (committed `563acf1`) | No | Yes |
-| Phase F: bulk price change, Unfeature button, photo placeholder, emulator test suite | No | Yes |
+| Phase F: bulk price change, Unfeature button, photo placeholder, emulator test suite (committed `0907f7f`) | No | Yes |
+| Phase G: emails, email queue, PDF invoices and credit notes, invoice downloads, Emails & invoices settings | No | Yes |
 
 ### Remaining tasks
-1. **Commit Phase F** and the storefront changes in the same working copy (full-screen sign-in and sign-up, account page, header avatar, new category menu), waiting for your approval. Phase E is committed (`563acf1`) but not pushed or deployed.
+1. **Commit Phase G** (waiting for your approval). Phases E and F and the storefront changes are committed and pushed (`563acf1`, `0907f7f`, `60d6e94`), not deployed.
 2. **Final production deployment:** switch on Blaze; deploy the order server, website and Firestore rules; **fix the `X-Forwarded-For` rate-limit bypass and verify it with a live request (launch blocker)**; then place one approved live test order and set the sales launch date.
+2a. **Before emails go live:**
+    - Enter the invoice company details: registered name, address and trade licence, plus the TRN only if VAT-registered. Make the VAT setting match the registration.
+    - Have an accountant confirm the invoice format.
+    - Create the free Brevo account and verify `idealpackstore.com` (SPF, DKIM, DMARC).
+    - Set `EMAIL_PROVIDER`, `EMAIL_FROM` and the key as a Firebase secret.
+    - Send test emails with `EMAIL_REDIRECT_TO`.
+    - Add a scheduled function for email retries (Cloud Scheduler; Blaze includes free jobs).
 3. Firebase Storage: create it (Blaze), deploy `storage.rules`, set `VITE_STORAGE_ENABLED=true`, and move product images off `idealpackstore.com`.
 4. A WhatsApp fallback on the wholesale enquiry form while the server is offline.
 5. A check on real phones and tablets, in Safari and Firefox, and of Google sign-in in production.
 6. Security tidy-up: remove the first-admin rule, enable App Check, restrict the API key.
 7. Card payments, order emails, account-saved cart and wishlist, pre-rendering for SEO, and automated browser tests in the repository (roadmap P1–P2). The admin emulator suite is now in the repository; the browser checks are not yet.
-8. Run `npm run test:emulator` (in `frontend/`) before each release. It needs Java on the PATH for the Firestore emulator.
+8. Run `npm run test:emulator` in both `frontend/` and `backend/` before each release. Both need Java on the PATH for the Firestore emulator.
 
 ---
 

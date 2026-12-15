@@ -5,6 +5,7 @@
 // Security is enforced by firestore.rules and storage.rules, which read the signed-in user's
 // record in `admins/{uid}`. The checks here only give clear messages before a write is tried.
 import { loadFirestore, loadStorage } from '../firebase';
+import { api } from '../lib/api';
 import bundledProducts from '../data/products.json';
 import bundledCategories from '../data/categories.json';
 import { InvalidRequest } from './shared/errors';
@@ -122,6 +123,19 @@ export function createAdminApi(user, staff) {
     const data = await catalogue();
     if (!data.inDatabase) bad('The catalogue is not in the database yet. An admin can import it from the Retail products page first.', 409);
     return data;
+  };
+
+  /**
+   * Asks the order server to follow up a change saved here: the status email, and the invoice
+   * or credit note when one is due. The change itself is already saved; this never throws.
+   * Returns { ok, ... } or { ok: false, error } so the page can say whether customers were emailed.
+   */
+  const followUp = async (path) => {
+    try {
+      return { ok: true, ...(await api(`/api/admin${path}`, { method: 'POST', token: await user.getIdToken(), timeout: 20000 })) };
+    } catch (error) {
+      return { ok: false, unavailable: Boolean(error.unavailable), error: error.message };
+    }
   };
 
   const movement = (fs, tx, { handle, sku, before, after, reason, ref: reference = null }) =>
@@ -480,7 +494,10 @@ export function createAdminApi(user, staff) {
       });
       changed();
       await audit('order.update', id, { status: body.status ?? null, paymentStatus: body.paymentStatus ?? null, tracking: Boolean(body.tracking) });
-      return updated;
+      // Emails and invoices only follow a status or payment change, not a tracking edit.
+      if (!body.status && !body.paymentStatus) return updated;
+      const notification = await followUp(`/orders/${encodeURIComponent(id)}/notify`);
+      return { ...updated, ...(notification.invoice ? { invoice: notification.invoice } : {}), ...(notification.creditNote ? { creditNote: notification.creditNote } : {}), notification };
     }],
 
     // Customers: business profiles plus everyone who has ordered. (Sign-in accounts without
@@ -546,7 +563,7 @@ export function createAdminApi(user, staff) {
         tx.update(ref(fs, 'customers', uid), plain({ wholesale: saved, updatedAt: now() }));
       });
       await audit(`customer.wholesale.${status}`, uid, { note });
-      return saved;
+      return { ...saved, notification: await followUp(`/customers/${encodeURIComponent(uid)}/wholesale-email`) };
     }],
     // Blocks or unblocks online ordering for a customer (admins only; firestore.rules check the
     // same). The order server refuses orders from a blocked account or its email. Disabling the

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, ChevronRight, CircleAlert, ExternalLink, Loader2, MessageCircle, Package, RefreshCw, Truck } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, CircleAlert, Download, ExternalLink, FileText, Loader2, MessageCircle, Package, RefreshCw, Truck } from 'lucide-react';
 import { useAuth } from '../../context/auth';
 import { whatsappLink } from '../../data/site';
+import { saveBlob } from '../../lib/api';
 import { formatAED } from '../../lib/catalog';
 import Button from '../ui/Button';
 
@@ -81,6 +82,45 @@ function Timeline({ order }) {
   );
 }
 
+/** Download buttons for the order's invoice and credit note, once issued. */
+function Documents({ order }) {
+  const { downloadInvoice } = useAuth();
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const docs = [order.invoice && { key: 'invoice', label: 'Invoice', ...order.invoice }, order.creditNote && { key: 'credit-note', label: 'Credit note', ...order.creditNote }].filter(Boolean);
+  const download = async (doc) => {
+    setBusy(doc.key);
+    setError('');
+    try {
+      saveBlob(await downloadInvoice(order.orderId, doc.key), `${doc.number}.pdf`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy('');
+    }
+  };
+  return (
+    <div className="rounded-md border border-line p-4 text-[14px]">
+      <p className="flex items-center gap-2 font-semibold text-navy"><FileText size={16} className="text-blue" aria-hidden="true" /> Invoice</p>
+      {docs.length ? (
+        <ul className="mt-2 space-y-2">
+          {docs.map((doc) => (
+            <li key={doc.key} className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-ink/75">{doc.label} <span className="font-mono font-semibold text-ink">{doc.number}</span> · {date(doc.issuedAt)}</span>
+              <Button size="sm" variant="outline" onClick={() => download(doc)} disabled={busy === doc.key}>
+                {busy === doc.key ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Download size={15} aria-hidden="true" />} Download PDF
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-ink/65">{['cancelled', 'returned'].includes(order.orderStatus) ? 'This order wasn’t invoiced.' : 'Your invoice will be ready here, and emailed to you, once the order is delivered or paid.'}</p>
+      )}
+      {error && <p role="alert" className="mt-2 text-[13px] text-red">{error}</p>}
+    </div>
+  );
+}
+
 function OrderDetail({ orderId, onBack }) {
   const { loadOrder } = useAuth();
   const [state, setState] = useState({ status: 'loading', order: null, error: null });
@@ -147,6 +187,7 @@ function OrderDetail({ orderId, onBack }) {
               <p className="mt-1 text-ink/75">{PAYMENT[order.paymentMethod] ?? order.paymentMethod} · {order.paymentStatus === 'paid' ? 'Paid' : order.paymentStatus === 'refunded' ? 'Refunded' : 'Not paid yet'}</p>
             </div>
           </div>
+          <Documents order={order} />
         </div>
 
         <aside className="rounded-md border border-line p-4">

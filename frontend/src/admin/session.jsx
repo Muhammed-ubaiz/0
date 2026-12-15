@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '../context/auth';
+import { api as apiCall, apiFile } from '../lib/api';
 import { isFirebaseConfigured } from '../firebase';
 import { adminSignInSnapshot, isSigningIn, isTrustedAdminSession, noteAuthState, subscribeAdminSignIn } from './adminSignIn';
 import { claimInitialAdmin, createAdminApi, readStaff } from './firebaseAdmin';
@@ -66,6 +67,15 @@ export function AdminSessionProvider({ children }) {
 
   const api = staff.data?.api;
   const call = useCallback((path, options) => (api ? api(path, options) : Promise.reject(new Error('Not signed in as staff.'))), [api]);
+  // The order server's admin API (emails, invoices): the same staff member, checked again on the server.
+  const server = useCallback(async (path, options = {}) => {
+    if (!user) throw new Error('Not signed in as staff.');
+    return apiCall(`/api/admin${path}`, { ...options, token: await user.getIdToken() });
+  }, [user]);
+  const serverFile = useCallback(async (path) => {
+    if (!user) throw new Error('Not signed in as staff.');
+    return apiFile(`/api/admin${path}`, { token: await user.getIdToken() });
+  }, [user]);
   const value = useMemo(
     () => ({
       user,
@@ -75,8 +85,10 @@ export function AdminSessionProvider({ children }) {
       error: staff.error,
       can: (permission) => can(staff.data?.role, permission),
       call,
+      server,
+      serverFile,
     }),
-    [user, loading, isAuthConfigured, staff, call],
+    [user, loading, isAuthConfigured, staff, call, server, serverFile],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

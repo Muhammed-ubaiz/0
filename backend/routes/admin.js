@@ -8,6 +8,7 @@ import { ROLES, isRole, permissionsFor } from '../lib/roles.js';
 import { Conflict } from '../lib/store.js';
 import { bannerInput, bulkPriceInput, categoryInput, couponInput, homepageInput, productInput, settingsInput, str } from '../lib/validate.js';
 import { ORDER_STATUSES, paymentProblem, statusProblem } from '../lib/orderRules.js';
+import { addNotificationRoutes } from './notifications.js';
 
 export { ORDER_STATUSES };
 // Orders saved before statuses existed were "received".
@@ -19,7 +20,7 @@ const bad = (message, status = 400) => {
   throw new InvalidRequest(message, status);
 };
 
-export function adminRouter({ store, catalog, auth, bundled, saveImage, firebaseAdmin }) {
+export function adminRouter({ store, catalog, auth, bundled, saveImage, firebaseAdmin, notifications, delivery }) {
   const router = express.Router();
   const { requireStaff, allow } = auth;
 
@@ -471,7 +472,9 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
       });
       changed();
       await audit(store, req, 'order.update', req.params.id, { status: body.status, paymentStatus: body.paymentStatus, tracking: Boolean(body.tracking) });
-      res.json(updated);
+      // Status email, and the invoice or credit note when due. Never fails the update.
+      const notified = notifications ? await notifications.orderUpdated(req.params.id) : null;
+      res.json({ ...updated, ...(notified?.invoice ? { invoice: notified.invoice } : {}), ...(notified?.creditNote ? { creditNote: notified.creditNote } : {}), notification: notified });
     }),
   );
 
@@ -739,6 +742,8 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
       res.status(201).json({ url });
     }),
   );
+
+  if (notifications) addNotificationRoutes(router, { store, notifications, delivery, allow, handle });
 
   return router;
 }

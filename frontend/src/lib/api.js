@@ -51,3 +51,38 @@ export async function api(path, { method = 'GET', body, token, timeout = 15000, 
   }
   return data;
 }
+
+/** Downloads a file (an invoice PDF) from the API with the user's sign-in token. Resolves with a Blob. */
+export async function apiFile(path, { token, timeout = 30000 } = {}) {
+  if (!isApiConfigured) throw new ApiError('The order server is not connected yet.', { unavailable: true });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, { signal: controller.signal, headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  } catch {
+    throw new ApiError('We could not reach the server.', { unavailable: true });
+  } finally {
+    clearTimeout(timer);
+  }
+  const type = response.headers.get('content-type') || '';
+  if (!response.ok || !type.includes('application/pdf')) {
+    const data = type.includes('application/json') ? await response.json().catch(() => null) : null;
+    throw new ApiError(data?.error || 'The file could not be downloaded.', { status: response.status, unavailable: !data || response.status >= 500 });
+  }
+  return response.blob();
+}
+
+/** Saves a Blob as a file, or opens it in a new tab (to print). */
+export function saveBlob(blob, filename, { open = false } = {}) {
+  const url = URL.createObjectURL(blob);
+  if (open) {
+    window.open(url, '_blank', 'noopener');
+  } else {
+    const link = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}

@@ -235,3 +235,22 @@ export function parseCsv(text) {
 
 // Chart colours for retail and wholesale (checked for colour-blind separation).
 export const SERIES = { retail: '#005cb9', wholesale: '#f47230' };
+
+// What each queued email is, in the words staff use.
+export const EMAIL_TYPES = {
+  welcome: 'Welcome',
+  order_confirmation: 'Order confirmation',
+  admin_new_order: 'New order (staff)',
+  status_confirmed: 'Order confirmed',
+  status_processing: 'Order processing',
+  status_packed: 'Order packed',
+  status_shipped: 'Order shipped',
+  status_delivered: 'Order delivered',
+  status_cancelled: 'Order cancelled',
+  status_returned: 'Order returned',
+  status_delivery_failed: 'Delivery failed',
+  invoice: 'Invoice',
+  enquiry_admin: 'Enquiry (staff)',
+  wholesale_approved: 'Wholesale approved',
+  wholesale_rejected: 'Wholesale not approved',
+};

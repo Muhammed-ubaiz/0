@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FileDown, ShoppingCart } from 'lucide-react';
 import ExportMenu from '../ExportMenu';
+import OrderDocuments from '../OrderDocuments';
 import { siteInfo, contact } from '../../data/site';
 import { toast } from '../../lib/toast';
 import { NEXT_STATUS, ORDER_STATUSES, aed, dateTime, inRange, orderChannel, statusLabel } from '../lib';
@@ -12,7 +13,7 @@ import { useConfirm, usePaged } from '../hooks';
 const PAYMENT = { cash_on_delivery: 'Cash on delivery', bank_transfer: 'Bank transfer' };
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-/** Opens a printable invoice in a new window (all values escaped). */
+/** Opens a printable order summary in a new window (all values escaped). The numbered invoice is a PDF from the order server (OrderDocuments). */
 function printInvoice(order) {
   const win = window.open('', '_blank', 'noopener=no,width=820,height=900');
   if (!win) return toast('Allow pop-ups to print the invoice.', { tone: 'error' });
@@ -50,7 +51,14 @@ function OrderDrawer({ order, onClose, onChanged }) {
     setBusy(key);
     try {
       const updated = await call(`/orders/${order.id}`, { method: 'PATCH', body });
-      toast(message);
+      const n = updated.notification;
+      if (!n) toast(message);
+      else if (!n.ok) toast(`${message}. ${n.unavailable ? 'The order server isn’t reachable, so no email was sent.' : `No email was sent: ${n.error}`}`, { tone: 'error' });
+      else {
+        const sent = (n.emails ?? []).filter((email) => email.status === 'sent').length;
+        const failed = (n.emails ?? []).filter((email) => email.status === 'failed').length;
+        toast([message, sent && 'customer emailed', n.invoice && !order.invoice && `invoice ${n.invoice.number} issued`, n.creditNote && !order.creditNote && `credit note ${n.creditNote.number} issued`, failed && `${failed} email failed (see Invoice and emails)`].filter(Boolean).join(' · '), { tone: failed ? 'error' : 'success' });
+      }
       onChanged(updated);
     } catch (err) {
       toast(err.message, { tone: 'error' });
@@ -72,7 +80,7 @@ function OrderDrawer({ order, onClose, onChanged }) {
       title={`Order ${order.id}`}
       subtitle={dateTime(order.createdAt)}
       onClose={onClose}
-      footer={<AButton variant="secondary" onClick={() => printInvoice(order)} title="Opens the invoice; choose “Save as PDF” to download it"><FileDown size={15} /> Invoice (PDF)</AButton>}
+      footer={<AButton variant="secondary" onClick={() => printInvoice(order)} title="A printable summary of the order (not the numbered invoice)"><FileDown size={15} /> Order summary</AButton>}
     >
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2">
@@ -116,6 +124,8 @@ function OrderDrawer({ order, onClose, onChanged }) {
             {order.notes && <p className="mt-2 rounded bg-mist p-2 text-[12.5px] text-ink/70">Note: {order.notes}</p>}
           </Card>
         </div>
+
+        <OrderDocuments order={order} onChanged={onChanged} />
 
         {writable && next.length > 0 && (
           <Card title="Update status">

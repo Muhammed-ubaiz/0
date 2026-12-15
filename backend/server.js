@@ -11,6 +11,8 @@ import { createCatalog } from './lib/catalog.js';
 import { publicProduct, unitPrice } from './lib/product.js';
 import { Conflict, DATA_DIR, createStore } from './lib/store.js';
 import { createUploader } from './lib/uploads.js';
+import { createTransport } from './lib/email/transports.js';
+import { createNotifications } from './lib/notifications.js';
 import { adminRouter } from './routes/admin.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -55,6 +57,14 @@ try {
   console.error(`[Store] ${err.message}`);
 }
 const catalog = store ? createCatalog(store, bundled) : null;
+
+// Transactional email: the provider comes from environment variables (see lib/email/transports.js).
+const delivery = createTransport({ dataDir: DATA_DIR, isProduction });
+const notifications = store ? createNotifications({ store, catalog, delivery, siteUrl: process.env.SITE_URL || 'https://idealpack-store.web.app' }) : null;
+console.log(`[Email] ${delivery.status.configured ? `Sending with ${delivery.status.sending}${delivery.status.live ? '' : ' (nothing leaves this machine)'}` : `Not sending: ${delivery.status.problem || 'no provider configured'}`}${delivery.redirectTo ? `, all mail redirected to ${delivery.redirectTo}` : ''}`);
+
+/** Waits for follow-up work (emails) a little, so a slow provider never holds up the customer. */
+const settle = (work, ms = 10000) => Promise.race([work, new Promise((resolve) => setTimeout(() => resolve({ status: 'timeout' }), ms))]).catch((err) => ({ error: err.message }));
 const needStore = (req, res, next) => (store ? next() : res.status(503).json({ error: 'The database is not configured on the server.' }));
 
 /** The Firebase user behind a request's "Authorization: Bearer <ID token>", or null. */
@@ -295,6 +305,8 @@ app.post('/api/orders', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 10
     catalog.invalidate();
     if (result.existing) return res.status(200).json({ success: true, message: 'Order already received', order: result.existing });
     console.log(`[Store] Order saved: ${order.orderId}`);
+    // Confirmation and staff emails. A failed email never fails the order (see notifications.js).
+    if (notifications) await settle(notifications.orderPlaced(order));
     return res.status(201).json({ success: true, message: 'Order placed successfully', order });
   } catch (err) {
     if (err instanceof InvalidRequest) return res.status(err.status).json({ error: err.message });
@@ -317,6 +329,7 @@ app.post('/api/inquiries', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max:
   }
   try {
     await store.create('inquiries', inquiry.id, { ...inquiry, status: 'new', notes: [] });
+    if (notifications) await settle(notifications.enquiry(inquiry));
     return res.status(201).json({ success: true, message: 'Inquiry submitted successfully! Our team will contact you shortly.', inquiryId: inquiry.id });
   } catch (err) {
     console.error('Enquiry save failed:', err.message);
@@ -374,7 +387,7 @@ if (store) {
   if (!hasCredentials) console.warn('[Admin] No service account: revoked admin sessions are not detected, and roles cannot be assigned (scripts/set-role.js).');
   const auth = createAdminAuth({ admin, adminEmails, canCheckRevoked: hasCredentials, lookupRole: (uid) => store.get('admins', uid) });
   const saveImage = createUploader({ admin, driver: store.name, storageBucket });
-  app.use('/api/admin', adminRouter({ store, catalog, auth, bundled, saveImage, firebaseAdmin: admin }));
+  app.use('/api/admin', adminRouter({ store, catalog, auth, bundled, saveImage, firebaseAdmin: admin, notifications, delivery }));
   // Development: images uploaded to the local file store.
   if (store.name === 'file') app.use('/uploads', express.static(path.join(DATA_DIR, 'uploads'), { maxAge: '1h', fallthrough: false }));
 }
@@ -402,6 +415,8 @@ function customerOrder(order) {
     totalAmount: order.totalAmount,
     currency: order.currency ?? 'AED',
     shippingAddress: order.shippingAddress ?? null,
+    invoice: order.invoice?.number ? { number: order.invoice.number, issuedAt: order.invoice.issuedAt } : null,
+    creditNote: order.creditNote?.number ? { number: order.creditNote.number, issuedAt: order.creditNote.issuedAt } : null,
     tracking: order.tracking?.number ? { carrier: order.tracking.carrier ?? '', number: order.tracking.number, url: order.tracking.url ?? '' } : null,
     // Status steps with their dates (no staff names or notes).
     timeline: (order.statusHistory ?? [{ status: 'pending', at: order.createdAt }]).filter((entry) => entry.status).map((entry) => ({ status: entry.status, at: entry.at })),
@@ -434,6 +449,36 @@ app.get('/api/account/orders/:id', needStore, rateLimit({ windowMs: 60 * 1000, m
     console.error('Customer order failed:', err.message);
     res.status(503).json({ error: 'We could not load this order right now.' });
   }
+});
+
+// The customer's own invoice or credit note (?doc=credit-note), as a PDF download.
+app.get('/api/account/orders/:id/invoice.pdf', needStore, rateLimit({ windowMs: 60 * 1000, max: 30 }), async (req, res) => {
+  const user = await signedInUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign-in required' });
+  try {
+    const order = await store.get('orders', String(req.params.id).slice(0, 60));
+    // Someone else's order answers exactly like a missing one.
+    if (!order || order.customerUid !== user.uid) return res.status(404).json({ error: 'Order not found.' });
+    const field = req.query.doc === 'credit-note' ? 'creditNote' : 'invoice';
+    if (!order[field]?.number) return res.status(404).json({ error: field === 'creditNote' ? 'This order has no credit note.' : 'The invoice for this order isn’t ready yet.' });
+    const { document, pdf } = await notifications.documentPdf(order[field].number);
+    res.set('Content-Type', 'application/pdf');
+    res.set('Content-Disposition', `attachment; filename="${document.number}.pdf"`);
+    res.set('Cache-Control', 'private, no-store');
+    res.send(pdf);
+  } catch (err) {
+    console.error('Invoice download failed:', err.message);
+    res.status(503).json({ error: 'We could not prepare the invoice right now. Please try again.' });
+  }
+});
+
+// Sent once per account, after sign-up on the website.
+app.post('/api/account/welcome', needStore, rateLimit({ windowMs: 10 * 60 * 1000, max: 5 }), async (req, res) => {
+  const user = await signedInUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign-in required' });
+  const profile = await store.get('customers', user.uid).catch(() => null);
+  const result = await settle(notifications.welcome(user, profile?.name));
+  res.json({ status: result.status ?? 'failed' });
 });
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));

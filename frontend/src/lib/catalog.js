@@ -57,8 +57,11 @@ const STORE_FILES = /^https?:\/\/(www\.)?idealpackstore\.com\/cdn\/shop\/files\/
 const SHOPIFY_FILES = 'https://cdn.shopify.com/s/files/1/0978/4895/1101/files/';
 
 /** Requests a sized version of a product photo from Shopify's image server. */
+// Shown for a product or category saved without a photo (never an empty src, which re-requests the page).
+export const PLACEHOLDER_IMAGE = '/product-placeholder.svg';
+
 export function imageUrl(url, width = 600) {
-  if (!url) return '';
+  if (!url) return PLACEHOLDER_IMAGE;
   if (!STORE_FILES.test(url) && !url.includes('cdn.shopify.com')) return url;
   const [path, query = ''] = url.replace(STORE_FILES, SHOPIFY_FILES).split('?');
   const params = new URLSearchParams(query);
