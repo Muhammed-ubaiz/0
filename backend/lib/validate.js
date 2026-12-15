@@ -347,3 +347,12 @@ export function settingsInput(body) {
     seo: { title: str(body.seo?.title, 'Default SEO title', { max: 70 }), description: str(body.seo?.description, 'Default meta description', { max: 160 }) },
   };
 }
+
+/** A bulk price change: a percentage (−90 to +500, not zero) applied to retail or wholesale prices. */
+export function bulkPriceInput(body) {
+  const percent = Number(body?.percent);
+  if (!Number.isFinite(percent) || percent === 0) fail('Enter a percentage to change prices by, for example 10 or -5.');
+  if (percent < -90 || percent > 500) fail('Prices can change by between −90% and +500% at a time.');
+  const target = body?.target === 'wholesale' ? 'wholesale' : body?.target === 'retail' ? 'retail' : fail('Choose retail or wholesale prices.');
+  return { percent: Math.round(percent * 100) / 100, target };
+}

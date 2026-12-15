@@ -22,7 +22,20 @@ test('delivery is AED 15 below AED 200 and free from AED 200', () => {
 
 test('totals add delivery and avoid floating-point noise', () => {
   const totals = totalsFor([{ price: 0.1, quantity: 3 }, { price: 8, quantity: 2 }]);
-  assert.deepEqual(totals, { subtotal: 16.3, discount: 0, delivery: 15, total: 31.3, items: 5, toFreeDelivery: 183.7 });
+  // Default settings: 5% VAT already included in prices (AED 31.30 × 5/105 = AED 1.49), no minimum order.
+  assert.deepEqual(totals, {
+    subtotal: 16.3,
+    discount: 0,
+    delivery: 15,
+    vat: 1.49,
+    vatRate: 5,
+    pricesIncludeVat: true,
+    total: 31.3,
+    items: 5,
+    toFreeDelivery: 183.7,
+    minOrder: 0,
+    toMinimum: 0,
+  });
   // A coupon discount comes off the goods before delivery is added, and never below zero.
   assert.equal(totalsFor([{ price: 50, quantity: 2 }], 10).total, 105);
   assert.equal(totalsFor([{ price: 5, quantity: 1 }], 50).discount, 5);

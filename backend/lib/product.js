@@ -77,3 +77,26 @@ export function normalizeCategory(raw, index = 0) {
     featured: Boolean(raw.featured),
   };
 }
+
+/**
+ * Bulk price change: the fields to update when a product's prices move by `percent`
+ * (for example 10 or -5), or null when the product has no price of that kind.
+ *   target 'retail':    selling price, and the regular price when on sale (so the sale % holds)
+ *   target 'wholesale': wholesale price and every quantity tier
+ * Prices are rounded to fils and never fall below AED 0.01.
+ */
+export function repricePatch(product, percent, target) {
+  const scale = (value) => (value == null ? value : Math.max(0.01, Math.round(Number(value) * (1 + percent / 100) * 100) / 100));
+  if (target === 'retail') {
+    if (!sellsRetail(product) || product.price == null) return null;
+    return { price: scale(product.price), compare_at_price: product.compare_at_price == null ? null : scale(product.compare_at_price) };
+  }
+  if (target === 'wholesale') {
+    const wholesale = product.wholesale;
+    if (!wholesale || wholesale.price == null) return null;
+    const next = { ...wholesale, price: scale(wholesale.price), tiers: (wholesale.tiers ?? []).map((tier) => ({ ...tier, price: scale(tier.price) })) };
+    // Wholesale-only products keep their wholesale price in `price` for older code paths.
+    return product.channel === 'wholesale' ? { wholesale: next, price: next.price } : { wholesale: next };
+  }
+  return null;
+}

@@ -3,10 +3,10 @@
 import express from 'express';
 import { InvalidRequest } from '../lib/orders.js';
 import { audit } from '../lib/adminAuth.js';
-import { normalizeCategory, normalizeProduct, sellsRetail } from '../lib/product.js';
+import { normalizeCategory, normalizeProduct, repricePatch, sellsRetail } from '../lib/product.js';
 import { ROLES, isRole, permissionsFor } from '../lib/roles.js';
 import { Conflict } from '../lib/store.js';
-import { bannerInput, categoryInput, couponInput, homepageInput, productInput, settingsInput, str } from '../lib/validate.js';
+import { bannerInput, bulkPriceInput, categoryInput, couponInput, homepageInput, productInput, settingsInput, str } from '../lib/validate.js';
 import { ORDER_STATUSES, paymentProblem, statusProblem } from '../lib/orderRules.js';
 
 export { ORDER_STATUSES };
@@ -205,9 +205,16 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
         'channel-wholesale': { channel: 'wholesale' },
         'channel-both': { channel: 'both' },
       };
+      let count = handles.length;
       if (action === 'delete') {
         if (!permissionsFor(req.staff.role).includes('products.delete')) bad('Only admins can delete products permanently.', 403);
         for (const value of handles) await store.remove('products', value);
+      } else if (action === 'price') {
+        const { percent, target } = bulkPriceInput(req.body);
+        const updates = handles.map((value) => [value, repricePatch(index.get(value), percent, target)]).filter(([, patch]) => patch);
+        if (!updates.length) bad(`None of the selected products has a ${target} price to change.`);
+        for (const [value, patch] of updates) await store.update('products', value, { ...patch, updatedAt: now() });
+        count = updates.length;
       } else if (patches[action]) {
         for (const value of handles) {
           const patch = typeof patches[action] === 'function' ? patches[action](index.get(value)) : patches[action];
@@ -217,8 +224,8 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
         bad('Unknown bulk action.');
       }
       changed();
-      await audit(store, req, `product.bulk.${action}`, `${handles.length} products`, { handles });
-      res.json({ ok: true, count: handles.length });
+      await audit(store, req, `product.bulk.${action}`, `${count} products`, action === 'price' ? { handles, percent: req.body.percent, target: req.body.target } : { handles });
+      res.json({ ok: true, count });
     }),
   );
 

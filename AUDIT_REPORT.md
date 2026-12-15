@@ -8,7 +8,7 @@
 
 ---
 
-## Progress since the audit (updated 9 December 2026)
+## Progress since the audit (updated 15 December 2026)
 
 Sections 1 to 6 below are the original audit, kept as the starting point. This section records what has been built and **verified** since. The Firebase project is still on the free Spark plan and nothing has been deployed. All testing used the local Firebase Emulators (Auth, Firestore with the project's security rules, Functions, Hosting), never the production database.
 
@@ -106,7 +106,7 @@ Sections 1 to 6 below are the original audit, kept as the starting point. This s
 
 **Policy note:** a coupon use is counted when the order is placed and stays counted if the order is later cancelled.
 
-### Phase E: complete admin dashboard audit (emulators and real browser; not yet committed or deployed)
+### Phase E: complete admin dashboard audit (commit `563acf1`; not deployed)
 
 **Checked against your list.** Already working and not rebuilt:
 - **Dashboard:** real figures, charts and date filters.
@@ -149,9 +149,55 @@ Sections 1 to 6 below are the original audit, kept as the starting point. This s
 
 **Server catalogue cache:** the order server caches products for 60 seconds. A product added or repriced in the admin takes up to a minute to reach checkout; meanwhile the website shows "Prices have changed" instead of charging a stale price.
 
+### Phase F: admin re-audit, bulk pricing and a repeatable emulator test suite (15 December 2026; not committed or deployed)
+
+**Method.** Every item in the Step 8 list was checked against the code before anything was changed. Phase E had already built or verified nearly all of it, so nothing that works was rebuilt. No production data was read or written: the new automated tests use a `demo-` Firebase project, which the SDK can never send to real servers, and the browser check used the local emulators.
+
+**Checked and already complete (not rebuilt):**
+
+| Area | Status |
+|---|---|
+| Dashboard | Revenue, orders, customers, products, pending, completed and cancelled orders, low and out-of-stock alerts, recent orders, sales charts with date filters, all from real orders (cancelled, returned and pre-launch test orders left out) |
+| Products | Add, edit, duplicate, archive, delete; search, category, stock and status filters; sorting; pagination; retail and wholesale pages; SKU (unique), price, category, stock, visibility (active, draft, archived); CSV import and export; image management |
+| Categories and inventory | Category add, edit, reorder and delete; stock add, remove and set in one transaction, never below zero, with history; low-stock thresholds; stock returned once on cancellation |
+| Orders | List, search, filters, full details, status flow with skipped steps refused, cancellations with restock, invoice printing, export |
+| Customers | Accounts and guest buyers, order history per customer, search and filters, wholesale approve and reject, block online ordering |
+| Marketing | Coupons, banners and homepage slider, featured products, newsletter list and export, wholesale enquiries |
+| Reports | Daily, weekly, monthly and yearly; best sellers; retail and wholesale split; revenue and order reports; CSV, Excel and PDF; AED formatting; cancelled and test orders left out |
+| Settings | Company, contact, WhatsApp, delivery charges, VAT, minimum order, business hours, payments; saved in Firestore |
+| Security | Admin sign-in held in memory only (a reload asks again), roles in `admins/{uid}`, protected routes, the same permissions enforced by `firestore.rules` |
+
+**Added:**
+- **Bulk price change** (Retail or Wholesale products → select → *Change prices*). Raises or lowers the selected products by a percentage (−90% to +500%), with a live preview of one product before saving.
+  - **Retail:** the selling price moves, and on sale items the regular price too, so the discount stays the same.
+  - **Wholesale:** the wholesale price and every quantity tier move.
+  - Prices round to the nearest fils, never fall below AED 0.01, and products without that kind of price are skipped.
+  - Added to both the dashboard's Firestore layer and the Express admin API, with the shared rule in one place (`repricePatch`, `bulkPriceInput`). It is recorded in the audit log.
+- **Unfeature** button in the bulk toolbar. The action already existed but had no button.
+- **Repeatable emulator test suite** for the admin (`frontend/tests/emulator/`, run with `npm run test:emulator`). It runs the real `firebaseAdmin.js` against the Auth and Firestore emulators with `firestore.rules` enforced, under the `demo-idealpack` project. Phase E's emulator scripts were not kept in the repository; this one is.
+- **Lint now covers the test and build scripts** (Node globals for `tests/` and `scripts/`).
+
+**Bugs found and fixed:**
+1. **The frontend unit test suite was failing (10 of 11).** The cart-totals test still expected the shape from before VAT and minimum order were added in Phases B and E. The calculation was right; the test was out of date. Updated, and now 11 of 11.
+2. **Products without a photo broke the products table's image.** They rendered `<img src="">`, which React flags and which makes the browser request the page again. Products can be saved without photos, so the table now shows a placeholder, as the Categories page and dashboard already did. Found by the browser check.
+
+**Test results:**
+
+| Suite | Result |
+|---|---|
+| Admin emulator suite (new, in the repository; real dashboard code, rules enforced) | **12 of 12** groups (about 100 checks): catalogue import; products create, edit (stock change recorded), duplicate, archive, delete, duplicate SKU and invalid sale price refused; bulk feature, unfeature and price change (retail +10% with the sale ratio kept, wholesale on a retail product refused, 0% refused); categories create, edit, reorder, delete; inventory add, remove, set, never below zero, threshold, history; orders status flow, skipped step refused, cancellation restocks exactly once; rules refuse direct order creation and order edits; customers wholesale approval, block and unblock; banners, coupons (duplicate refused, on/off), homepage, enquiries; settings save, persist, invalid VAT refused; roles (product manager can't reach orders or settings or delete; order manager can't edit products or settings; a customer has no admin access and can't make themselves admin, checked in the dashboard and directly against the rules); team roles and audit log |
+| Real browser (Microsoft Edge, headless, dev server on the emulators) | **17 of 17**: admin sign-in; bulk *Change prices* end to end (preview AED 10.00 → 11.00, saved in Firestore, unselected products untouched, out-of-range value keeps the button off); the dialog and toolbar on a phone; **all 14 admin pages at 1440, 1024, 768 and 390px** with no error messages, no console errors and no sideways scrolling |
+| Backend tests | **56 of 56** (5 new for bulk pricing) |
+| Frontend unit tests | **11 of 11** |
+| Lint and production build | Clean; passes |
+
+**Not verified:** physical phones and tablets; Safari and Firefox; Google sign-in; Claude's own browser extension (not connected, so the headless Edge check stood in). The order server's stock deduction at checkout was verified in Phase B and not re-run here, because the order server needs Blaze in production.
+
+**Local only.** Everything in Phase F is in the working copy, verified locally, not committed, not deployed. The production site is unchanged.
+
 ### Security issues (current)
 
-1. **Launch blocker: rate limits can be bypassed with a forged `X-Forwarded-For` header.** Confirmed on the emulators. It affects orders, coupons, enquiries and the newsletter. It must be fixed and verified with a live request during the production deployment, before real orders are taken.
+1. **Launch blocker: rate limits can be bypassed with a forged `X-Forwarded-For` header.** Confirmed on the emulators. It affects orders, coupons, enquiries and the newsletter. **Still open (re-checked 15 December: `backend/server.js` still sets `trust proxy: true`).** It must be fixed and verified with a live request during the production deployment, before real orders are taken.
 2. **The first-admin set-up rule is still in `firestore.rules`** (owner account pinned). It's harmless while the admin record exists; remove it.
 3. **App Check is not enabled,** and the web API key's restrictions aren't verified.
 4. **Staff writes to products, banners and categories are checked by the dashboard, not field by field in the rules.** Low risk: staff are trusted.
@@ -188,15 +234,18 @@ Card payments; order confirmation emails; cart and wishlist saved to the account
 | Admin dashboard, rules for customers and orders | Yes | |
 | Checkout saving orders, stock, coupons, order history | No (WhatsApp fallback) | Yes |
 | Coupon per-customer limits, usage history, on/off switch, new messages | No | Yes |
+| Phase E: minimum order, business hours, customer blocking (committed `563acf1`) | No | Yes |
+| Phase F: bulk price change, Unfeature button, photo placeholder, emulator test suite | No | Yes |
 
 ### Remaining tasks
-1. **Commit Phase E** (waiting for your approval to push).
+1. **Commit Phase F** and the storefront changes in the same working copy (full-screen sign-in and sign-up, account page, header avatar, new category menu), waiting for your approval. Phase E is committed (`563acf1`) but not pushed or deployed.
 2. **Final production deployment:** switch on Blaze; deploy the order server, website and Firestore rules; **fix the `X-Forwarded-For` rate-limit bypass and verify it with a live request (launch blocker)**; then place one approved live test order and set the sales launch date.
 3. Firebase Storage: create it (Blaze), deploy `storage.rules`, set `VITE_STORAGE_ENABLED=true`, and move product images off `idealpackstore.com`.
 4. A WhatsApp fallback on the wholesale enquiry form while the server is offline.
 5. A check on real phones and tablets, in Safari and Firefox, and of Google sign-in in production.
 6. Security tidy-up: remove the first-admin rule, enable App Check, restrict the API key.
-7. Card payments, order emails, account-saved cart and wishlist, pre-rendering for SEO, and automated browser tests in the repository (roadmap P1–P2).
+7. Card payments, order emails, account-saved cart and wishlist, pre-rendering for SEO, and automated browser tests in the repository (roadmap P1–P2). The admin emulator suite is now in the repository; the browser checks are not yet.
+8. Run `npm run test:emulator` (in `frontend/`) before each release. It needs Java on the PATH for the Firestore emulator.
 
 ---
 

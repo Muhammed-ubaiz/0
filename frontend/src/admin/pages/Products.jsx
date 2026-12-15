@@ -6,8 +6,65 @@ import { aed, countsAsRevenue, dateTime, downloadCsv, number, parseCsv, stockSta
 import { useSalesOrders } from '../useSalesOrders';
 import ProductForm from '../ProductForm';
 import { useAdminData, useSession } from '../useSession';
-import { AButton, Card, Empty, ErrorNote, FilterSelect, Modal, PageHeader, Pagination, SearchInput, StatusBadge, Table, TableSkeleton, td } from '../ui';
+import { AButton, Card, Empty, ErrorNote, FilterSelect, Input, Modal, PageHeader, Pagination, SearchInput, StatusBadge, Table, TableSkeleton, td } from '../ui';
 import { useConfirm, useDismiss, usePaged } from '../hooks';
+
+/** Raise or lower the prices of the selected products by a percentage, with a preview. */
+function PriceDialog({ count, target, sample, onClose, onApply }) {
+  const [percent, setPercent] = useState('');
+  const [busy, setBusy] = useState(false);
+  const value = Number(percent);
+  const valid = percent !== '' && Number.isFinite(value) && value !== 0 && value >= -90 && value <= 500;
+  const current = target === 'wholesale' ? sample?.wholesale?.price : sample?.price;
+  const next = valid && current != null ? Math.max(0.01, Math.round(current * (1 + value / 100) * 100) / 100) : null;
+
+  const apply = async (event) => {
+    event.preventDefault();
+    if (!valid) return;
+    setBusy(true);
+    await onApply(value);
+    setBusy(false);
+  };
+
+  return (
+    <Modal
+      title={`Change ${target} prices`}
+      size="sm"
+      onClose={onClose}
+      footer={
+        <>
+          <AButton variant="secondary" onClick={onClose}>Cancel</AButton>
+          <AButton type="submit" form="bulk-price" loading={busy} disabled={!valid}>Update {count} {count === 1 ? 'product' : 'products'}</AButton>
+        </>
+      }
+    >
+      <form id="bulk-price" onSubmit={apply} className="space-y-3 text-[13.5px] text-ink/75">
+        <Input
+          label="Change by (%)"
+          type="number"
+          step="0.01"
+          min="-90"
+          max="500"
+          autoFocus
+          value={percent}
+          onChange={(event) => setPercent(event.target.value)}
+          hint="Use a minus sign to lower prices, for example -5. Between −90% and +500%."
+        />
+        <p>
+          {target === 'wholesale'
+            ? 'The wholesale price and every quantity tier change by this amount.'
+            : 'The selling price changes, and on sale items the regular price too, so the discount stays the same.'}{' '}
+          Prices are rounded to the nearest fils. Products without a {target} price are skipped.
+        </p>
+        {next != null && (
+          <p className="rounded-md bg-mist px-3 py-2">
+            Example, {sample.title}: <span className="font-mono">{aed(current)}</span> → <span className="font-mono font-bold text-navy">{aed(next)}</span>
+          </p>
+        )}
+      </form>
+    </Modal>
+  );
+}
 
 // CSV columns, in the order of the export. Import reads the same headers.
 const CSV = [
@@ -179,6 +236,7 @@ export default function Products({ channel }) {
   const [editing, setEditing] = useState(null); // product, 'new' or null
   const [importing, setImporting] = useState(false);
   const [importingCatalogue, setImportingCatalogue] = useState(false);
+  const [repricing, setRepricing] = useState(false);
   const wholesale = channel === 'wholesale';
   const writable = can('products.write');
 
@@ -304,6 +362,8 @@ export default function Products({ channel }) {
             <AButton size="sm" variant="secondary" onClick={() => bulk('draft')}>Make draft</AButton>
             <AButton size="sm" variant="secondary" onClick={() => bulk('archive')}>Archive</AButton>
             <AButton size="sm" variant="secondary" onClick={() => bulk('feature')}>Feature</AButton>
+            <AButton size="sm" variant="secondary" onClick={() => bulk('unfeature')}>Unfeature</AButton>
+            <AButton size="sm" variant="secondary" onClick={() => setRepricing(true)}>Change prices</AButton>
             <FilterSelect label="Change sales channel" value="" onChange={(value) => value && bulk(value)}>
               <option value="">Sold in…</option>
               <option value="channel-retail">Retail only</option>
@@ -335,7 +395,7 @@ export default function Products({ channel }) {
                     </td>
                     <td className={td}>
                       <button type="button" onClick={() => setEditing(product)} className="flex min-w-0 items-center gap-3 text-left">
-                        <img src={imageUrl(product.image, 96)} alt="" width="40" height="40" loading="lazy" className="size-10 shrink-0 rounded border border-line bg-white object-contain p-0.5" />
+                        {product.image ? <img src={imageUrl(product.image, 96)} alt="" width="40" height="40" loading="lazy" className="size-10 shrink-0 rounded border border-line bg-white object-contain p-0.5" /> : <span className="grid size-10 shrink-0 place-items-center rounded border border-line bg-mist text-ink/40" aria-hidden="true"><Package size={16} /></span>}
                         <span className="min-w-0">
                           <span className="line-clamp-1 font-semibold text-ink hover:text-blue">{product.title}</span>
                           <span className="block font-mono text-[11.5px] text-ink/50">{product.sku || product.handle}</span>
@@ -391,6 +451,26 @@ export default function Products({ channel }) {
         />
       )}
       {history && <SalesHistory product={history} sales={sold.get(history.handle)} onClose={() => setHistory(null)} />}
+      {repricing && (
+        <PriceDialog
+          count={selected.size}
+          target={wholesale ? 'wholesale' : 'retail'}
+          sample={(data?.products ?? []).find((product) => selected.has(product.handle))}
+          onClose={() => setRepricing(false)}
+          onApply={async (percent) => {
+            const handles = [...selected];
+            try {
+              const result = await call('/products/bulk', { method: 'POST', body: { handles, action: 'price', percent, target: wholesale ? 'wholesale' : 'retail' } });
+              toast(`Prices updated on ${result.count} ${result.count === 1 ? 'product' : 'products'}`);
+              setRepricing(false);
+              setSelected(new Set());
+              reload();
+            } catch (err) {
+              toast(err.message, { tone: 'error' });
+            }
+          }}
+        />
+      )}
       {importing && <ImportDialog onClose={() => setImporting(false)} onDone={() => { setImporting(false); reload(); }} />}
     </>
   );

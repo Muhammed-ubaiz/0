@@ -8,9 +8,9 @@ import { loadFirestore, loadStorage } from '../firebase';
 import bundledProducts from '../data/products.json';
 import bundledCategories from '../data/categories.json';
 import { InvalidRequest } from './shared/errors';
-import { normalizeCategory, normalizeProduct, sellsRetail } from './shared/product';
+import { normalizeCategory, normalizeProduct, repricePatch, sellsRetail } from './shared/product';
 import { ROLES, can, isRole, permissionsFor } from './shared/roles';
-import { bannerInput, categoryInput, couponInput, homepageInput, productInput, settingsInput, str } from './shared/validate';
+import { bannerInput, bulkPriceInput, categoryInput, couponInput, homepageInput, productInput, settingsInput, str } from './shared/validate';
 import { paymentProblem, statusProblem } from './shared/orderRules';
 
 const ENQUIRY_STATUSES = ['new', 'in_progress', 'replied', 'closed'];
@@ -249,9 +249,20 @@ export function createAdminApi(user, staff) {
       };
       const fs = await fb();
       const batch = fs.writeBatch(fs.db);
+      let count = handles.length;
       if (body.action === 'delete') {
         allow('products.delete');
         handles.forEach((handle) => batch.delete(ref(fs, 'products', handle)));
+      } else if (body.action === 'price') {
+        const { percent, target } = bulkPriceInput(body);
+        count = 0;
+        handles.forEach((handle) => {
+          const patch = repricePatch(index.get(handle), percent, target);
+          if (!patch) return;
+          batch.update(ref(fs, 'products', handle), { ...patch, updatedAt: now() });
+          count += 1;
+        });
+        if (!count) bad(`None of the selected products has a ${target} price to change.`);
       } else if (patches[body.action]) {
         handles.forEach((handle) => {
           const patch = typeof patches[body.action] === 'function' ? patches[body.action](index.get(handle)) : patches[body.action];
@@ -260,8 +271,8 @@ export function createAdminApi(user, staff) {
       } else bad('Unknown bulk action.');
       await batch.commit();
       changed();
-      await audit(`product.bulk.${body.action}`, `${handles.length} products`, { handles });
-      return { ok: true, count: handles.length };
+      await audit(`product.bulk.${body.action}`, `${count} products`, body.action === 'price' ? { handles, percent: body.percent, target: body.target } : { handles });
+      return { ok: true, count };
     }],
     ['POST', /^\/products\/import$/, async ({ body }) => {
       allow('products.write');
