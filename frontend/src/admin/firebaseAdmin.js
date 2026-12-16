@@ -10,8 +10,9 @@ import bundledProducts from '../data/products.json';
 import bundledCategories from '../data/categories.json';
 import { InvalidRequest } from './shared/errors';
 import { moveStock, normalizeCategory, normalizeProduct, repricePatch, sellsRetail } from './shared/product';
+import { skuConflict } from '../lib/productData';
 import { ROLES, can, isRole, permissionsFor } from './shared/roles';
-import { bannerInput, bulkPriceInput, categoryInput, couponInput, homepageInput, productInput, settingsInput, str } from './shared/validate';
+import { bannerInput, bulkPriceInput, categoryInput, couponInput, homepageInput, importInput, productInput, settingsInput, str } from './shared/validate';
 import { paymentProblem, statusProblem } from './shared/orderRules';
 
 const ENQUIRY_STATUSES = ['new', 'in_progress', 'replied', 'closed'];
@@ -180,7 +181,8 @@ export function createAdminApi(user, staff) {
       allow('products.write');
       const { categories, products } = await requireDatabase();
       const product = productInput(body, { categories });
-      if (product.sku && products.some((item) => item.sku === product.sku)) bad(`SKU ${product.sku} is already used by another product.`, 409);
+      const clash = skuConflict(product, products);
+      if (clash) bad(clash, 409);
       const record = plain({ ...product, createdAt: now(), updatedAt: now() });
       const fs = await fb();
       await fs.runTransaction(fs.db, async (tx) => {
@@ -196,7 +198,8 @@ export function createAdminApi(user, staff) {
       allow('products.write');
       const { categories, products } = await requireDatabase();
       const product = productInput(body, { categories });
-      if (product.sku && products.some((item) => item.sku === product.sku && item.handle !== from)) bad(`SKU ${product.sku} is already used by another product.`, 409);
+      const clash = skuConflict(product, products, products.find((item) => item.handle === from));
+      if (clash) bad(clash, 409);
       const fs = await fb();
       let saved;
       await fs.runTransaction(fs.db, async (tx) => {
@@ -290,24 +293,9 @@ export function createAdminApi(user, staff) {
     }],
     ['POST', /^\/products\/import$/, async ({ body }) => {
       allow('products.write');
-      const { categories, index } = await requireDatabase();
-      const rows = Array.isArray(body?.rows) ? body.rows : bad('No rows to import.');
-      if (rows.length > 2000) bad('Import up to 2000 rows at a time.');
-      const errors = [];
-      const clean = [];
-      const seen = new Set();
-      rows.forEach((row, i) => {
-        try {
-          const product = productInput(row, { categories });
-          if (seen.has(product.handle)) bad(`Slug ${product.handle} appears twice in the file.`);
-          seen.add(product.handle);
-          clean.push(product);
-        } catch (error) {
-          errors.push({ row: i + 2, error: error.message });
-        }
-      });
-      const summary = { total: rows.length, valid: clean.length, creates: clean.filter((p) => !index.has(p.handle)).length, updates: clean.filter((p) => index.has(p.handle)).length, errors };
-      if (body.dryRun || errors.length) return summary;
+      const { categories, products, index } = await requireDatabase();
+      const { clean, summary } = importInput(body?.rows, { categories, products });
+      if (body.dryRun || summary.errors.length) return summary;
       const fs = await fb();
       for (let i = 0; i < clean.length; i += 400) {
         const batch = fs.writeBatch(fs.db);
@@ -404,7 +392,7 @@ export function createAdminApi(user, staff) {
     ['POST', /^\/inventory\/adjust$/, async ({ body }) => {
       allow('inventory.write');
       await requireDatabase();
-      const handle = str(body?.handle, 'Product', { min: 1, max: 150 });
+      const handle = str(body?.handle, 'Product', { min: 1, max: 250 });
       const mode = ['add', 'remove', 'set'].includes(body?.mode) ? body.mode : bad('Choose add, remove or set.');
       const quantity = Number(body?.quantity);
       if (!Number.isInteger(quantity) || quantity < 0) bad('Quantity must be a whole number.');

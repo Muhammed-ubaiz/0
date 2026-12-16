@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Copy, Database, Download, MoreHorizontal, Package, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { imageUrl } from '../../lib/catalog';
+import { originalPrice, roundAED } from '../../lib/productData';
 import { toast } from '../../lib/alert';
 import { aed, countsAsRevenue, dateTime, downloadCsv, number, parseCsv, stockState } from '../lib';
 import { useSalesOrders } from '../useSalesOrders';
@@ -16,7 +17,7 @@ function PriceDialog({ count, target, sample, onClose, onApply }) {
   const value = Number(percent);
   const valid = percent !== '' && Number.isFinite(value) && value !== 0 && value >= -90 && value <= 500;
   const current = target === 'wholesale' ? sample?.wholesale?.price : sample?.price;
-  const next = valid && current != null ? Math.max(0.01, Math.round(current * (1 + value / 100) * 100) / 100) : null;
+  const next = valid && current != null ? Math.max(0.01, roundAED((current * (100 + value)) / 100)) : null;
 
   const apply = async (event) => {
     event.preventDefault();
@@ -70,29 +71,44 @@ function PriceDialog({ count, target, sample, onClose, onApply }) {
 const CSV = [
   ['handle', (p) => p.handle], ['title', (p) => p.title], ['sku', (p) => p.sku], ['channel', (p) => p.channel], ['status', (p) => p.status],
   ['category', (p) => p.category], ['subcategory', (p) => p.subcategory ?? ''],
-  ['regularPrice', (p) => (p.compare_at_price > p.price ? p.compare_at_price : p.price)], ['salePrice', (p) => (p.compare_at_price > p.price ? p.price : '')],
+  ['regularPrice', (p) => originalPrice(p) ?? p.price], ['salePrice', (p) => (originalPrice(p) ? p.price : '')],
   ['stock', (p) => p.stock ?? ''], ['lowStockThreshold', (p) => p.lowStockThreshold ?? ''], ['size', (p) => p.size ?? ''], ['material', (p) => p.material ?? ''],
   ['color', (p) => p.color ?? ''], ['packQuantity', (p) => p.packQuantity ?? ''], ['featured', (p) => (p.flags?.featured ? 'yes' : '')],
   ['bestSeller', (p) => (p.flags?.bestSeller ? 'yes' : '')], ['newArrival', (p) => (p.flags?.newArrival ? 'yes' : '')],
   ['wholesalePrice', (p) => p.wholesale?.price ?? ''], ['moq', (p) => p.wholesale?.moq ?? ''], ['cartonQty', (p) => p.wholesale?.cartonQty ?? ''],
   ['unitsPerCarton', (p) => p.wholesale?.unitsPerCarton ?? ''], ['tiers', (p) => (p.wholesale?.tiers ?? []).map((t) => `${t.minQty}:${t.price}`).join('|')],
+  ['variants', (p) => (p.variants?.length ? JSON.stringify(p.variants.map(({ name, sku, price, packQuantity, stock }) => ({ name, sku: sku ?? '', price: price ?? null, packQuantity: packQuantity ?? null, stock: stock ?? null }))) : '')],
   ['images', (p) => (p.images ?? []).join('|')], ['shortDescription', (p) => p.shortDescription ?? ''], ['description', (p) => p.description ?? ''],
   ['seoTitle', (p) => p.seo?.title ?? ''], ['seoDescription', (p) => p.seo?.description ?? ''],
 ];
 
 const yes = (value) => /^(yes|true|1|y)$/i.test(String(value ?? '').trim());
 
-/** A CSV row in the shape the product API expects; the server validates every field. */
+const list = (text) => text?.split('|').map((part) => part.trim()).filter(Boolean);
+
+/** The variants column holds JSON. Text that isn't JSON is passed on, and the check explains it. */
+function readVariants(text) {
+  if (!text) return text === undefined ? undefined : [];
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+/** A CSV row in the shape the product API expects, which checks every field. A column that isn't in the file stays undefined: the product keeps what it has. */
 function rowToProduct(row) {
+  const flag = (value) => (value === undefined ? undefined : yes(value));
   return {
-    handle: row.handle, title: row.title, sku: row.sku, channel: row.channel || 'retail', status: row.status || 'active', category: row.category, subcategory: row.subcategory,
+    handle: row.handle, title: row.title, sku: row.sku, channel: row.channel || undefined, status: row.status || undefined, category: row.category, subcategory: row.subcategory,
     regularPrice: row.regularPrice, salePrice: row.salePrice, stock: row.stock, lowStockThreshold: row.lowStockThreshold, size: row.size, material: row.material,
-    color: row.color, packQuantity: row.packQuantity, flags: { featured: yes(row.featured), bestSeller: yes(row.bestSeller), newArrival: yes(row.newArrival) },
-    images: (row.images ?? '').split('|').map((s) => s.trim()).filter(Boolean), shortDescription: row.shortDescription, description: row.description,
+    color: row.color, packQuantity: row.packQuantity, variants: readVariants(row.variants),
+    flags: { featured: flag(row.featured), bestSeller: flag(row.bestSeller), newArrival: flag(row.newArrival) },
+    images: list(row.images), shortDescription: row.shortDescription, description: row.description,
     seo: { title: row.seoTitle, description: row.seoDescription },
     wholesale: {
       price: row.wholesalePrice, moq: row.moq, cartonQty: row.cartonQty, unitsPerCarton: row.unitsPerCarton,
-      tiers: (row.tiers ?? '').split('|').filter(Boolean).map((part) => { const [minQty, price] = part.split(':'); return { minQty, price }; }),
+      tiers: list(row.tiers)?.map((part) => { const [minQty, price] = part.split(':'); return { minQty, price }; }),
     },
   };
 }
@@ -139,7 +155,7 @@ function ImportDialog({ onClose, onDone }) {
       onClose={onClose}
       footer={<><AButton variant="secondary" onClick={onClose}>Cancel</AButton><AButton onClick={commit} disabled={!ok} loading={busy && ok}>Import {result?.valid ?? ''} products</AButton></>}
     >
-      <p className="text-[13.5px] text-ink/70">Use the same columns as the export. Rows with an existing slug update that product; new slugs create products. Nothing is saved until every row passes the checks.</p>
+      <p className="text-[13.5px] text-ink/70">Use the same columns as the export. Rows with an existing slug update that product; new slugs create products. Columns you leave out of the file stay as they are. Nothing is saved until every row passes the checks.</p>
       <AButton variant="secondary" className="mt-3" onClick={() => file.current?.click()} loading={busy && !result}><Upload size={15} /> Choose CSV file</AButton>
       <input ref={file} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} onChange={(event) => read(event.target.files[0])} />
       {result && (
@@ -405,7 +421,7 @@ export default function Products({ channel }) {
                     <td className={`${td} whitespace-nowrap text-ink/70`}>{catName(product.category)}</td>
                     <td className={`${td} whitespace-nowrap font-mono`}>
                       {wholesale ? aed(product.wholesale?.price ?? product.price) : aed(product.price)}
-                      {!wholesale && product.compare_at_price > product.price && <s className="ml-1.5 text-[12px] text-ink/45">{aed(product.compare_at_price)}</s>}
+                      {!wholesale && originalPrice(product) && <s className="ml-1.5 text-[12px] text-ink/45">{aed(product.compare_at_price)}</s>}
                       {wholesale && product.wholesale?.tiers?.length > 0 && <span className="block text-[11.5px] text-ink/50">{product.wholesale.tiers.length} tiers</span>}
                     </td>
                     <td className={`${td} whitespace-nowrap`}>{wholesale ? `${product.wholesale?.moq ?? 1} packs` : <span className="capitalize">{product.channel === 'both' ? 'Retail + wholesale' : 'Retail'}</span>}</td>

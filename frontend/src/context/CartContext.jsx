@@ -3,6 +3,7 @@ import { getProduct } from '../lib/catalog';
 import { cartBackend } from '../lib/cartBackend';
 import { createCartStore } from '../lib/cartStore';
 import { defaultMode, findVariant, hasVariants, sellsRetail, sellsWholesale, wholesaleMoq } from '../lib/wholesale';
+import { isValidPrice, unitPrice } from '../lib/productData';
 import { useAuth } from './auth';
 import { FREE_DELIVERY_FROM, MAX_QUANTITY, cleanCart, cleanQuantity, lineKey, savedProduct, totalsFor } from '../lib/pricing';
 import { CartContext, WishlistContext } from './cart';
@@ -71,6 +72,10 @@ export function CartProvider({ children }) {
     const variant = findVariant(known, variantId);
     if (!variant && hasVariants(known)) {
       toast('Please choose an option first', { tone: 'info', action: { label: 'Choose', to: `/product/${known.handle}` } });
+      return false;
+    }
+    if (!isValidPrice(unitPrice(known, lineMode, amount, variant))) {
+      toast('That product has no price right now. Please contact us to order it.', { tone: 'error' });
       return false;
     }
     if ((variant ?? known).in_stock === false) {

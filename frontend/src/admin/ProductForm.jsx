@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { showError, toast } from '../lib/alert';
+import { formatAED, isPackQuantity, isValidPrice, originalPrice, pricePerPiece, productWarnings } from '../lib/productData';
 import ImageManager from './ImageManager';
 import { useSession } from './useSession';
 import { AButton, Card, Drawer, Input, Select, Textarea, Toggle } from './ui';
@@ -17,7 +18,7 @@ const blank = (channel, category) => ({
 
 /** The form's text fields from a stored product (prices map back from price / compare_at_price). */
 function toForm(product) {
-  const onSale = product.compare_at_price != null && product.compare_at_price > product.price;
+  const onSale = originalPrice(product) != null;
   const text = (value) => (value == null ? '' : String(value));
   return {
     ...blank(product.channel),
@@ -44,6 +45,26 @@ function toForm(product) {
     },
   };
 }
+
+/** Pack sizes or prices that don't add up. They don't stop the product from being saved. */
+function Warnings({ form }) {
+  const sale = isValidPrice(form.salePrice);
+  const found = productWarnings({ ...form, price: sale ? form.salePrice : form.regularPrice, compare_at_price: sale ? form.regularPrice : null });
+  if (!found.length) return null;
+  return (
+    <ul className="space-y-1.5 rounded-md border border-[#f2a600]/40 bg-[#fff4dc] p-3 text-[13px] text-[#5c3b00]">
+      {found.map(({ code, message }) => <li key={code + message} className="flex items-start gap-2"><TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" /> {message}</li>)}
+    </ul>
+  );
+}
+
+/** What one piece costs, as the store will show it, so a wrong pack quantity is noticed here. */
+const perPieceHint = (price, pieces, empty) => {
+  if (pieces === '' || pieces == null) return empty;
+  if (!isPackQuantity(pieces)) return 'Use a whole number, 1 or more.';
+  const each = pricePerPiece(price, pieces);
+  return each ? `${formatAED(each)} per piece` : 'Pieces in one pack';
+};
 
 function Counter({ value, max }) {
   return <span className={`text-[11.5px] ${value.length > max ? 'text-red' : 'text-ink/45'}`}>{value.length}/{max}</span>;
@@ -101,6 +122,7 @@ export default function ProductForm({ product, channel, categories, onClose, onS
       }
     >
       <fieldset disabled={readOnly} className="space-y-4">
+        <Warnings form={form} />
         <Card title="Basic details">
           <div className="grid gap-3 sm:grid-cols-2">
             <Input label="Product name" required className="sm:col-span-2" value={form.title} onChange={(event) => set({ title: event.target.value, ...(slugTouched ? {} : { handle: slugify(event.target.value) }) })} />
@@ -140,7 +162,7 @@ export default function ProductForm({ product, channel, categories, onClose, onS
         {retail && (
           <Card title="Retail pricing">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Input label="Regular price (AED, incl. VAT)" required type="number" min="0" step="0.01" inputMode="decimal" {...bind('regularPrice')} />
+              <Input label="Regular price (AED)" required type="number" min="0" step="0.01" inputMode="decimal" {...bind('regularPrice')} />
               <Input label="Sale price (AED)" type="number" min="0" step="0.01" inputMode="decimal" hint="Leave empty when not on sale. Must be below the regular price." {...bind('salePrice')} />
             </div>
           </Card>
@@ -153,7 +175,7 @@ export default function ProductForm({ product, channel, categories, onClose, onS
               <Input label="Minimum order quantity" type="number" min="1" step="1" hint="In packs" {...bindW('moq')} />
               <Input label="Bulk stock quantity" type="number" min="0" step="1" hint="Optional, for reference" {...bindW('bulkStock')} />
               <Input label="Carton quantity" type="number" min="1" step="1" hint="Packs per carton" {...bindW('cartonQty')} />
-              <Input label="Units per pack" type="number" min="1" step="1" hint="Pieces in one pack" {...bindW('unitsPerCarton')} />
+              <Input label="Units per pack" type="number" min="1" step="1" hint={perPieceHint(form.wholesale.price, form.wholesale.unitsPerCarton, 'Pieces in one pack')} {...bindW('unitsPerCarton')} />
             </div>
             <div className="mt-4">
               <p className="text-[13px] font-semibold text-ink/80">Quantity-based pricing</p>
@@ -191,25 +213,26 @@ export default function ProductForm({ product, channel, categories, onClose, onS
             <Input label="Size" {...bind('size')} />
             <Input label="Material" {...bind('material')} />
             <Input label="Colour" {...bind('color')} />
-            <Input label="Pack quantity" type="number" min="1" {...bind('packQuantity')} />
+            <Input label="Pack quantity" type="number" min="1" step="1" hint={perPieceHint(isValidPrice(form.salePrice) ? form.salePrice : form.regularPrice, form.packQuantity, 'Pieces in one pack')} {...bind('packQuantity')} />
           </div>
           <p className="mt-4 text-[13px] font-semibold text-ink/80">Variants</p>
-          <p className="text-[12px] text-ink/50">Sizes or colours customers choose from. Leave price or stock empty to use the product’s own. Wholesale packs always use the wholesale price above.</p>
+          <p className="text-[12px] text-ink/50">Sizes, colours or pack sizes customers choose from. For pack sizes, add one variant each (for example “10 pcs”) with its pack quantity and price. Leave price, pack quantity or stock empty to use the product’s own. Wholesale packs always use the wholesale price above.</p>
           <ul className="mt-2 space-y-2">
             {form.variants.map((variant, index) => {
               const update = (patch) => set({ variants: form.variants.map((v, i) => (i === index ? { ...v, ...patch } : v)) });
               return (
-                <li key={index} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
+                <li key={index} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]">
                   <Input label={index ? undefined : 'Name'} value={variant.name ?? ''} onChange={(event) => update({ name: event.target.value })} placeholder="500 ml" />
                   <Input label={index ? undefined : 'SKU'} value={variant.sku ?? ''} onChange={(event) => update({ sku: event.target.value })} />
                   <Input label={index ? undefined : 'Price'} type="number" min="0" step="0.01" value={variant.price ?? ''} onChange={(event) => update({ price: event.target.value })} />
-                  <Input label={index ? undefined : 'Stock'} type="number" min="0" value={variant.stock ?? ''} onChange={(event) => update({ stock: event.target.value })} />
+                  <Input label={index ? undefined : 'Pack qty'} type="number" min="1" step="1" value={variant.packQuantity ?? ''} onChange={(event) => update({ packQuantity: event.target.value })} />
+                  <Input label={index ? undefined : 'Stock'} type="number" min="0" step="1" value={variant.stock ?? ''} onChange={(event) => update({ stock: event.target.value })} />
                   <AButton variant="ghost" size="icon" className="text-red" onClick={() => set({ variants: form.variants.filter((_, i) => i !== index) })} aria-label="Remove variant"><Trash2 size={16} /></AButton>
                 </li>
               );
             })}
           </ul>
-          <AButton variant="secondary" size="sm" className="mt-2" onClick={() => set({ variants: [...form.variants, { name: '', sku: '', price: '', stock: '' }] })}><Plus size={14} /> Add variant</AButton>
+          <AButton variant="secondary" size="sm" className="mt-2" onClick={() => set({ variants: [...form.variants, { name: '', sku: '', price: '', packQuantity: '', stock: '' }] })}><Plus size={14} /> Add variant</AButton>
         </Card>
 
         <Card title="Merchandising">

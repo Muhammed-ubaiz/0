@@ -2,7 +2,8 @@
 // but only what passes here is stored. Each builder returns a clean record or throws
 // InvalidRequest with a message the admin can act on.
 import { InvalidRequest, isEmail } from './orders.js';
-import { CHANNELS, STATUSES, variantId } from './product.js';
+import { STATUSES } from './product.js';
+import { CHANNELS, isInStock, MAX_PACK, originalPrice, roundAED, SKU, skuConflict, variantId } from './productData.js';
 
 const fail = (message) => {
   throw new InvalidRequest(message, 400);
@@ -28,22 +29,26 @@ export function str(value, label, { min = 0, max = 200, multiline = false } = {}
   return clean;
 }
 
+// A plain number typed into a form or a spreadsheet: no "1e3", no true/false, no thousands commas.
+const readNumber = (value) => (typeof value === 'number' ? value : typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : NaN);
+const isEmpty = (value) => value == null || (typeof value === 'string' && !value.trim());
+
 export function money(value, label, { required = false, min = 0, max = 1_000_000 } = {}) {
-  if (value === '' || value == null) {
+  if (isEmpty(value)) {
     if (required) fail(`${label} is required.`);
     return null;
   }
-  const number = Number(value);
-  if (!Number.isFinite(number) || number < min || number > max) fail(`${label} must be a number from ${min} to ${max}.`);
-  return Math.round(number * 100) / 100;
+  const number = readNumber(value);
+  if (!Number.isFinite(number) || number < min || number > max) fail(`${label} must be a number from ${min} to ${max}, for example 12.50.`);
+  return roundAED(number);
 }
 
 export function int(value, label, { required = false, min = 0, max = 10_000_000 } = {}) {
-  if (value === '' || value == null) {
+  if (isEmpty(value)) {
     if (required) fail(`${label} is required.`);
     return null;
   }
-  const number = Number(value);
+  const number = readNumber(value);
   if (!Number.isInteger(number) || number < min || number > max) fail(`${label} must be a whole number from ${min} to ${max}.`);
   return number;
 }
@@ -104,18 +109,28 @@ function tiers(value) {
   return list;
 }
 
+function skuValue(value, label) {
+  const sku = str(value, label, { max: 60 });
+  if (sku && !SKU.test(sku)) fail(`${label} can use letters, numbers, dashes, dots, slashes and underscores only.`);
+  return sku;
+}
+
 function variants(value) {
   if (value == null) return [];
-  if (!Array.isArray(value) || value.length > 30) fail('Up to 30 variants.');
+  if (!Array.isArray(value)) fail('Variants must be a list, in the format the export uses.');
+  if (value.length > 30) fail('Up to 30 variants.');
   const list = value.map((variant, index) => ({
     name: str(variant?.name, `Variant ${index + 1} name`, { min: 1, max: 80 }),
-    sku: str(variant?.sku, `Variant ${index + 1} SKU`, { max: 60 }),
-    price: money(variant?.price, `Variant ${index + 1} price`),
+    sku: skuValue(variant?.sku, `Variant ${index + 1} SKU`),
+    price: money(variant?.price, `Variant ${index + 1} price`, { min: 0.01 }),
+    packQuantity: int(variant?.packQuantity, `Variant ${index + 1} pack quantity`, { min: 1, max: MAX_PACK }),
     stock: int(variant?.stock, `Variant ${index + 1} stock`),
   }));
   const ids = list.map((variant) => variantId(variant.name));
   if (ids.some((id) => !id)) fail('Variant names need at least one letter or number.');
   if (new Set(ids).size !== ids.length) fail('Each variant needs a different name.');
+  const skus = list.map((variant) => variant.sku.toUpperCase()).filter(Boolean);
+  if (new Set(skus).size !== skus.length) fail('Each variant needs a different SKU.');
   return list;
 }
 
@@ -126,7 +141,7 @@ function variants(value) {
 export function productInput(body, { categories }) {
   if (!body || typeof body !== 'object') fail('Missing product details.');
   const title = str(body.title, 'Product name', { min: 2, max: 200 });
-  const handle = str(body.handle || slugify(title), 'Product slug', { min: 2, max: 150 });
+  const handle = str(body.handle || slugify(title), 'Product slug', { min: 2, max: 250 });
   if (!SLUG.test(handle)) fail('The slug can use lowercase letters, numbers and single dashes only.');
   const channel = CHANNELS.includes(body.channel) ? body.channel : fail('Choose retail, wholesale or both.');
   const status = STATUSES.includes(body.status) ? body.status : 'active';
@@ -137,6 +152,7 @@ export function productInput(body, { categories }) {
 
   const regular = money(body.regularPrice, 'Regular price', { required: channel !== 'wholesale', min: 0.01 });
   const sale = money(body.salePrice, 'Sale price', { min: 0.01 });
+  if (sale != null && regular == null && channel !== 'wholesale') fail('Enter the regular price as well as the sale price.');
   if (sale != null && regular != null && sale >= regular) fail('The sale price must be lower than the regular price.');
 
   const w = body.wholesale ?? {};
@@ -145,10 +161,13 @@ export function productInput(body, { categories }) {
   const priceTiers = tiers(w.tiers);
   if (priceTiers.length && wholesalePrice != null && priceTiers[0].price >= wholesalePrice) fail('Quantity tiers must be priced below the base wholesale price.');
 
+  const stock = int(body.stock, 'Stock quantity');
+  const options = variants(body.variants);
+
   return {
     handle,
     title,
-    sku: str(body.sku, 'SKU', { max: 60 }),
+    sku: skuValue(body.sku, 'SKU'),
     category,
     subcategory,
     description: str(body.description, 'Description', { max: 5000, multiline: true }),
@@ -160,13 +179,15 @@ export function productInput(body, { categories }) {
     // Wholesale-only products have no retail price; the wholesale price stands in for old code paths.
     price: sale ?? regular ?? wholesalePrice,
     compare_at_price: sale != null ? regular : null,
-    stock: int(body.stock, 'Stock quantity'),
+    stock,
+    // Stock that isn't tracked is available; otherwise it follows the numbers.
+    in_stock: isInStock({ stock, variants: options }),
     lowStockThreshold: int(body.lowStockThreshold, 'Low stock threshold') ?? 10,
     size: str(body.size, 'Size', { max: 80 }),
     material: str(body.material, 'Material', { max: 80 }),
     color: str(body.color, 'Colour', { max: 80 }),
-    packQuantity: int(body.packQuantity, 'Pack quantity', { min: 1 }),
-    variants: variants(body.variants),
+    packQuantity: int(body.packQuantity, 'Pack quantity', { min: 1, max: MAX_PACK }),
+    variants: options,
     flags: { featured: bool(body.flags?.featured), bestSeller: bool(body.flags?.bestSeller), newArrival: bool(body.flags?.newArrival) },
     seo: { title: str(body.seo?.title, 'SEO title', { max: 70 }), description: str(body.seo?.description, 'Meta description', { max: 160 }) },
     vendor: str(body.vendor || 'Ideal Pack', 'Brand', { max: 80 }),
@@ -174,7 +195,7 @@ export function productInput(body, { categories }) {
       price: wholesalePrice,
       moq: int(w.moq, 'Minimum order quantity', { min: 1 }) ?? 1,
       cartonQty: int(w.cartonQty, 'Carton quantity', { min: 1 }),
-      unitsPerCarton: int(w.unitsPerCarton, 'Units per carton', { min: 1 }),
+      unitsPerCarton: int(w.unitsPerCarton, 'Units per pack', { min: 1, max: MAX_PACK }),
       bulkStock: int(w.bulkStock, 'Bulk stock quantity'),
       tiers: priceTiers,
       quote: w.quote !== false && w.quote !== 'false',
@@ -185,6 +206,57 @@ export function productInput(body, { categories }) {
 }
 
 // ---- Categories -------------------------------------------------------------------
+
+/** A saved product the way the form and the CSV file send it, so a partial update can start from it. */
+const asInput = (product) => {
+  const was = originalPrice(product);
+  return {
+    ...product,
+    regularPrice: product.channel === 'wholesale' ? null : (was ?? product.price),
+    salePrice: was ? product.price : null,
+    wholesale: { ...product.wholesale, price: product.wholesale?.price ?? (product.channel === 'retail' ? null : product.price) },
+  };
+};
+
+const given = (values) => Object.fromEntries(Object.entries(values ?? {}).filter(([, value]) => value !== undefined));
+
+/**
+ * Checks the rows of an import file. Nothing is saved here. Columns that aren't in the file keep
+ * what the product has now, so a file with only slugs and prices can't empty descriptions or variants.
+ * Returns { clean, summary }; `summary.errors` has a message for each row that needs fixing.
+ */
+export function importInput(rows, { categories, products }) {
+  if (!Array.isArray(rows) || !rows.length) fail('No rows to import.');
+  if (rows.length > 2000) fail('Import up to 2000 rows at a time.');
+  const index = new Map(products.map((product) => [product.handle, product]));
+  const errors = [];
+  const passed = new Map();
+  rows.forEach((row, i) => {
+    try {
+      const before = index.get(String(row?.handle ?? '').trim());
+      const base = before ? asInput(before) : { channel: 'retail', status: 'active' };
+      const product = productInput(
+        { ...base, ...given(row), ...Object.fromEntries(['flags', 'seo', 'wholesale'].map((key) => [key, { ...base[key], ...given(row?.[key]) }])) },
+        { categories },
+      );
+      if (passed.has(product.handle)) fail(`Slug ${product.handle} appears twice in the file.`);
+      passed.set(product.handle, { product, row: i + 2 });
+    } catch (error) {
+      if (!(error instanceof InvalidRequest)) throw error;
+      errors.push({ row: i + 2, error: error.message });
+    }
+  });
+  // SKUs are compared with the catalogue as it would be after the import, other rows included.
+  const after = [...products.filter((product) => !passed.has(product.handle)), ...[...passed.values()].map(({ product }) => product)];
+  for (const [handle, { product, row }] of passed) {
+    const clash = skuConflict(product, after, index.get(handle));
+    if (clash) errors.push({ row, error: clash });
+  }
+  errors.sort((a, b) => a.row - b.row);
+  const clean = [...passed.values()].map(({ product }) => product);
+  const updates = clean.filter((product) => index.has(product.handle)).length;
+  return { clean, summary: { total: rows.length, valid: rows.length - errors.length, creates: clean.length - updates, updates, errors } };
+}
 
 export function categoryInput(body, { categories, editing }) {
   if (!body || typeof body !== 'object') fail('Missing category details.');
@@ -252,7 +324,7 @@ export function couponInput(body) {
   const list = (value, label) => {
     if (value == null) return [];
     if (!Array.isArray(value) || value.length > 500) fail(`${label} must be a list.`);
-    return value.map((item) => str(item, label, { min: 1, max: 150 }));
+    return value.map((item) => str(item, label, { min: 1, max: 250 }));
   };
   return {
     code,
@@ -294,7 +366,7 @@ export function homepageInput(body, { isRetailHandle }) {
       visible: section.visible !== false,
       order: index,
       title: str(section.title, 'Section title', { max: 60 }),
-      handles: handles.map((handle) => str(handle, 'Product', { min: 1, max: 150 })),
+      handles: handles.map((handle) => str(handle, 'Product', { min: 1, max: 250 })),
     };
   });
   const announcements = (Array.isArray(body.announcements) ? body.announcements : []).slice(0, 6).map((text) => str(text, 'Announcement', { min: 3, max: 120 }));

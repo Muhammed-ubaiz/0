@@ -12,13 +12,15 @@ import { useAuth } from '../context/auth';
 import { QuoteContext } from '../context/quote';
 import { heroImage, wholesaleBanner } from '../data/hero';
 import { contact, whatsappLink } from '../data/site';
-import { getProduct, imageUrl, productSpecs, wholesaleCategories, wholesaleProducts } from '../lib/catalog';
+import { packOf } from '../lib/productData';
+import { vatNote } from '../lib/pricing';
+import { getProduct, imageUrl, wholesaleCategories, wholesaleProducts } from '../lib/catalog';
 import { FREE_DELIVERY_FROM } from '../lib/pricing';
 import { breadcrumbLd, itemListLd } from '../lib/seo';
 import { toast } from '../lib/alert';
 
 // The largest carton, from the admin's units-per-carton or the product name; 0 when none says.
-const BULK_PIECES = wholesaleProducts.reduce((most, product) => Math.max(most, Number(product.wholesale?.unitsPerCarton) || 0, Number(productSpecs(product).pieces) || 0), 0);
+const BULK_PIECES = wholesaleProducts.reduce((most, product) => Math.max(most, packOf(product, { mode: 'wholesale' }).pieces ?? 0), 0);
 
 // Only what the store already offers trade customers.
 const BENEFITS = [
@@ -224,7 +226,7 @@ export default function Wholesale() {
               <h2 id="wholesale-catalogue-title" className="mt-1 text-[22px] font-extrabold sm:text-[28px]">Bulk packs and cartons</h2>
             </div>
             <p className="max-w-md text-[13.5px] leading-relaxed text-ink/65">
-              Prices are per pack and include VAT. For larger or repeat volumes, add products to your quote list for a business price.
+              Prices are per pack{vatNote() ? ` and ${vatNote().replace('includes', 'include').replace('excludes', 'exclude')}` : ''}. For larger or repeat volumes, add products to your quote list for a business price.
             </p>
           </div>
           <CatalogView base={wholesaleProducts} cardVariant="wholesale" searchPlaceholder="Search bulk packs" />

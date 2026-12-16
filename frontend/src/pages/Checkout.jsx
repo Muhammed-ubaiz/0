@@ -16,6 +16,7 @@ import { showAlert, toast } from '../lib/alert';
 import { api, isApiConfigured } from '../lib/api';
 import { formatAED, imageUrl } from '../lib/catalog';
 import { cartKeyOf, orderLines, totalsFor } from '../lib/pricing';
+import { lineTotal } from '../lib/productData';
 import { EMIRATES, rules, validate } from '../lib/validation';
 
 const PAYMENTS = [
@@ -53,12 +54,12 @@ const newRequestId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.no
 const buildingLine = ({ building, unit }) => [building.trim(), unit.trim()].filter(Boolean).join(', ');
 
 /** The whole order as a WhatsApp message, for when the order API can't be reached. */
-function orderMessage(cart, form, total) {
+function orderMessage(cart, form, total, vatRate) {
   const address = [buildingLine(form), form.address, form.city, form.emirate].map((part) => part.trim()).filter(Boolean).join(', ');
   const sections = [
     ['Hello Ideal Pack, I would like to place this order:'],
-    cart.map((item) => `• ${item.quantity} × ${item.title}${item.variantName ? `, ${item.variantName}` : ''} (${formatAED(item.price * item.quantity)})`),
-    [`Total: ${formatAED(total)} (incl. delivery and VAT)`, `Payment: ${PAYMENT_NAMES[form.paymentMethod]}`],
+    cart.map((item) => `• ${item.quantity} × ${item.title}${item.variantName ? `, ${item.variantName}` : ''} (${formatAED(lineTotal(item.price, item.quantity))})`),
+    [`Total: ${formatAED(total)} (incl. delivery${vatRate > 0 ? ' and VAT' : ''})`, `Payment: ${PAYMENT_NAMES[form.paymentMethod]}`],
     [
       `Name: ${`${form.firstName} ${form.lastName}`.trim()}`,
       `Phone: ${form.phone.trim()}`,
@@ -145,7 +146,7 @@ function CheckoutForm() {
   const cartKey = cartKeyOf(cart);
   const coupon = appliedCoupon?.cartKey === cartKey ? appliedCoupon : null;
   // What the server will charge: coupon, delivery and VAT worked out the same way it does.
-  const { total: payable, delivery: deliveryFee } = totalsFor(cart, coupon?.discount ?? 0);
+  const { total: payable, delivery: deliveryFee, vatRate } = totalsFor(cart, coupon?.discount ?? 0);
   const sending = useRef(false);
   // False once this customer has left the page or signed out: a late answer then shows nothing.
   const shown = useRef(false);
@@ -227,7 +228,7 @@ function CheckoutForm() {
         tone: 'error',
         title: 'Order not placed',
         text: message || 'We couldn’t place your order online, and you have not been charged.',
-        action: unavailable ? { label: 'Send order on WhatsApp', href: whatsappLink(orderMessage(cart, values, payable)) } : undefined,
+        action: unavailable ? { label: 'Send order on WhatsApp', href: whatsappLink(orderMessage(cart, values, payable, vatRate)) } : undefined,
       });
     } finally {
       sending.current = false;
@@ -378,7 +379,7 @@ function CheckoutForm() {
                 <li key={item.key} className="flex items-center gap-3">
                   <img src={imageUrl(item.image, 96)} alt="" width="44" height="44" className="size-11 shrink-0 rounded border border-line object-contain p-0.5" />
                   <span className="line-clamp-1 flex-1 text-[13px] text-navy">{item.quantity} × {item.title}{item.variantName ? ` (${item.variantName})` : ''}</span>
-                  <span className="shrink-0 font-mono text-[12.5px] text-navy">{formatAED(item.price * item.quantity)}</span>
+                  <span className="shrink-0 font-mono text-[12.5px] text-navy">{formatAED(lineTotal(item.price, item.quantity))}</span>
                 </li>
               ))}
             </ul>
@@ -392,7 +393,7 @@ function CheckoutForm() {
                   <>
                     <p className="mt-1">Send the same order to us on WhatsApp and our team will confirm it with you.</p>
                     <a
-                      href={whatsappLink(orderMessage(cart, values, payable))}
+                      href={whatsappLink(orderMessage(cart, values, payable, vatRate))}
                       target="_blank"
                       rel="noreferrer"
                       className="mt-3 flex h-11 items-center justify-center gap-2 rounded-md bg-whatsapp px-4 text-[14px] font-bold text-white transition-colors hover:bg-whatsapp-dark"

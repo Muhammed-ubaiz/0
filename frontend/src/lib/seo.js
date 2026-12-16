@@ -1,6 +1,8 @@
 // schema.org structured data for search results (JSON-LD).
 import { contact, SITE_URL } from '../data/site';
 import { categoryName, imageUrl } from './catalog';
+import { isValidPrice, packOf, unitPrice, wholesaleMoq } from './productData';
+import { retailPriceRange } from './wholesale';
 
 export const organizationLd = () => ({
   '@context': 'https://schema.org',
@@ -29,25 +31,35 @@ export const breadcrumbLd = (items) => ({
   })),
 });
 
-export const productLd = (product) => ({
-  '@context': 'https://schema.org',
-  '@type': 'Product',
-  name: product.title,
-  sku: product.sku,
-  description: product.description,
-  category: categoryName(product.category),
-  image: (product.images?.length ? product.images : [product.image]).slice(0, 4).map((src) => imageUrl(src, 1200)),
-  brand: { '@type': 'Brand', name: product.vendor || 'Ideal Pack' },
-  offers: {
-    '@type': 'Offer',
+/** The price customers see: one offer, or a range when the options differ. Left out without a valid price. */
+function offerLd(product, mode) {
+  const { from, to, varies } = mode === 'wholesale' ? { from: unitPrice(product, mode, wholesaleMoq(product)) } : retailPriceRange(product);
+  if (!isValidPrice(from)) return undefined;
+  return {
+    ...(varies ? { '@type': 'AggregateOffer', lowPrice: from.toFixed(2), highPrice: to.toFixed(2), offerCount: product.variants.length } : { '@type': 'Offer', price: from.toFixed(2) }),
     url: `${SITE_URL}/product/${product.handle}`,
-    price: product.price.toFixed(2),
     priceCurrency: 'AED',
     availability: product.in_stock === false ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
     itemCondition: 'https://schema.org/NewCondition',
     seller: { '@type': 'Organization', name: 'Ideal Pack' },
-  },
-});
+  };
+}
+
+export function productLd(product, mode = 'retail') {
+  const { pieces } = packOf(product, { mode });
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.title,
+    sku: product.sku || undefined,
+    description: product.description,
+    category: categoryName(product.category),
+    image: (product.images?.length ? product.images : [product.image]).slice(0, 4).map((src) => imageUrl(src, 1200)),
+    brand: { '@type': 'Brand', name: product.vendor || 'Ideal Pack' },
+    ...(pieces > 1 ? { additionalProperty: { '@type': 'PropertyValue', name: 'Pack quantity', value: pieces } } : {}),
+    offers: offerLd(product, mode),
+  };
+}
 
 export const itemListLd = (items) => ({
   '@context': 'https://schema.org',

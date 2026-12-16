@@ -1,6 +1,9 @@
 import { categories as rawCategories, isLiveCatalogue, products } from '../data/products';
 import { featuredHandles, bestSellerHandles } from '../data/site';
-import { sellsRetail, sellsWholesale } from './wholesale';
+import { discountPercent, formatAED, packLabel, packOf, specsOf } from './productData.js';
+import { defaultMode, sellsRetail, sellsWholesale } from './wholesale';
+
+export { discountPercent, formatAED };
 
 // Retail and wholesale are sold separately: the main store (home, shop, categories,
 // collections) lists retail products; the wholesale page lists wholesale ones. A product
@@ -47,9 +50,6 @@ export const categoriesBySize = topLevel.filter((category) => category.retail_co
 /** Wholesale categories in display order. */
 export const wholesaleCategories = topLevel.filter((category) => category.wholesale_count > 0 && category.visibility.wholesale).sort(ordered('wholesale_count'));
 
-export const formatAED = (value) =>
-  `AED ${Number(value || 0).toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
 /** Requests a sized version of a Shopify CDN image. */
 // The catalogue stores photo links on idealpackstore.com, which can be slow or unreachable.
 // The same files live on Shopify's own image server, so photos are loaded from there instead.
@@ -68,29 +68,6 @@ export function imageUrl(url, width = 600) {
   params.delete('format');
   params.set('width', String(width));
   return `${path}?${params}`;
-}
-
-/** Percentage off, only when the product has a genuine compare-at price. */
-export function discountPercent(product) {
-  const was = Number(product.compare_at_price);
-  return was > product.price ? Math.round(((was - product.price) / was) * 100) : 0;
-}
-
-/** Reads size, capacity and pack count from the product title. */
-export function productSpecs(product) {
-  const title = product.title;
-  const capacity = title.match(/(\d+(?:\.\d+)?)\s?(ml|cc|ltr|litres?|liters?|oz)\b/i);
-  const size = title.match(/(\d+(?:\.\d+)?)\s?[x×*]\s?(\d+(?:\.\d+)?)(?:\s?[x×*]\s?(\d+(?:\.\d+)?))?\s?(mm|cm|inch(?:es)?|in\b|")?/i);
-  const pack =
-    title.match(/(\d[\d,]*)\s?(?:pcs?|pieces?)\b/i) ?? title.match(/pack\s+of\s+(\d[\d,]*)/i);
-  const pieces = pack ? Number(pack[1].replace(/,/g, '')) : 0;
-
-  return {
-    capacity: capacity ? `${capacity[1]} ${capacity[2].replace(/^(ltr|litres?|liters?)$/i, 'L').replace(/^ml$/i, 'ml')}` : null,
-    size: size ? [size[1], size[2], size[3]].filter(Boolean).join(' × ') + (size[4] ? ` ${size[4]}` : '') : null,
-    pieces,
-    pricePerPiece: pieces > 1 ? product.price / pieces : null,
-  };
 }
 
 const normalize = (text) =>
@@ -139,7 +116,7 @@ export function heroLineup(handle, count = 3) {
   const pool = inCategory(handle).filter((item) => {
     // Glass jars with metal lids are filed under aluminium but don't represent it.
     if (handle === 'aluminium-products' && /\b(jar|glass)\b/i.test(item.title)) return false;
-    if (item.price >= 60 || !productSpecs(item).capacity || seen.has(item.image)) return false;
+    if (item.price >= 60 || !specsOf(item).capacity || seen.has(item.image)) return false;
     seen.add(item.image);
     return true;
   });
@@ -216,16 +193,6 @@ export const MATERIALS = [
 
 export const materialsOf = (product) => MATERIALS.filter((material) => material.test.test(product.title)).map((material) => material.id);
 
-const ML_PER = { ml: 1, cc: 1, oz: 29.57, l: 1000 };
-
-/** Capacity in millilitres, read from the title, or null when the name gives none. */
-export function capacityMl(product) {
-  const match = product.title.match(/(\d+(?:\.\d+)?)\s?(ml|cc|ltr|litres?|liters?|oz)\b/i);
-  if (!match) return null;
-  const unit = match[2].toLowerCase().replace(/^(ltr|litres?|liters?)$/, 'l');
-  return Number(match[1]) * ML_PER[unit];
-}
-
 export const CAPACITIES = [
   { id: 'to-250', label: 'Up to 250 ml', test: (ml) => ml <= 250 },
   { id: '250-500', label: '251 – 500 ml', test: (ml) => ml > 250 && ml <= 500 },
@@ -234,15 +201,18 @@ export const CAPACITIES = [
 ];
 
 export const capacityOf = (product) => {
-  const ml = capacityMl(product);
+  const ml = specsOf(product).capacityMl;
   return ml == null ? null : CAPACITIES.find((bucket) => bucket.test(ml))?.id ?? null;
 };
 
-/** The product name without the long Shopify tail after the first dash or comma. */
-export const shortTitle = (product) => product.title.split(/\s[–—|-]\s|,/)[0].trim();
+/** The product name without the long Shopify tail after the first dash or comma. Very short starts ("Aluminium") keep the whole name. */
+export const shortTitle = (product) => {
+  const start = product.title.split(/\s[–—|-]\s|,/)[0].trim();
+  return start.split(/\s+/).length < 3 ? product.title : start;
+};
 
-/** A short size line for product cards: capacity, dimensions and pack count where the name gives them. */
-export function specLine(product) {
-  const { capacity, size, pieces } = productSpecs(product);
-  return [capacity, size, pieces > 1 ? `${pieces.toLocaleString('en-AE')} pcs` : null].filter(Boolean).join(' · ');
+/** A short size line for product cards: capacity, dimensions and pack quantity, where they are known. */
+export function specLine(product, mode = defaultMode(product)) {
+  const { capacity, size } = specsOf(product);
+  return [capacity, size, packLabel(packOf(product, { mode }))].filter(Boolean).join(' · ');
 }

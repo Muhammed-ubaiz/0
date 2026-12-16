@@ -8,6 +8,7 @@ import Seo from '../components/ui/Seo';
 import { formatAED, getCategory, imageUrl, inCategory } from '../lib/catalog';
 import { FREE_DELIVERY_FROM } from '../lib/pricing';
 import { breadcrumbLd, itemListLd } from '../lib/seo';
+import { startingPrice } from '../lib/wholesale';
 
 export default function CategoryPage() {
   const { handle } = useParams();
@@ -27,7 +28,7 @@ export default function CategoryPage() {
 
   const parent = category.parent ? getCategory(category.parent) : null;
   const items = inCategory(handle);
-  const lowest = Math.min(...items.map((product) => product.price));
+  const lowest = Math.min(...items.map(startingPrice).filter((price) => price !== null));
 
   return (
     <>

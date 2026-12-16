@@ -5,6 +5,8 @@ import { ArrowLeft, ArrowRight, BadgePercent, ChevronDown, ChevronRight, Heart, 
 import { useCart, useWishlist } from '../../context/cart';
 import { categoriesBySize, formatAED, imageUrl, inCategory, shortTitle, specialOffers } from '../../lib/catalog';
 import { FREE_DELIVERY_FROM } from '../../lib/pricing';
+import { hasVariants, priceText } from '../../lib/wholesale';
+import { originalPrice } from '../../lib/productData';
 
 /** Products that show a category at a glance: one per photo, so near-identical listings don't repeat. */
 const previewProducts = (handle, count) => {
@@ -25,7 +27,7 @@ function MenuProduct({ product, onClose }) {
   const saved = isInWishlist(product.handle);
   const soldOut = product.in_stock === false;
   const name = shortTitle(product);
-  const was = product.compare_at_price > product.price ? product.compare_at_price : null;
+  const was = hasVariants(product) ? null : originalPrice(product);
 
   return (
     <li className="group flex items-center gap-3 rounded-xl border border-line bg-white p-2 pr-2.5 transition-[border-color,box-shadow] duration-200 hover:border-blue/35 hover:shadow-lift">
@@ -43,7 +45,7 @@ function MenuProduct({ product, onClose }) {
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink transition-colors group-hover:text-blue">{name}</span>
           <span className="mt-1 flex items-baseline gap-1.5">
-            <span className="font-mono text-[14px] font-bold text-navy">{formatAED(product.price)}</span>
+            <span className="font-mono text-[14px] font-bold text-navy">{priceText(product)}</span>
             {was && <span className="font-mono text-[11.5px] text-ink/45 line-through">{formatAED(was)}</span>}
             {soldOut && <span className="text-[11.5px] font-semibold text-ink/50">Sold out</span>}
           </span>
@@ -348,7 +350,7 @@ export function MobileCategories({ onBack, onClose }) {
                                 <img src={imageUrl(product.image, 240)} alt="" loading="lazy" className="size-full object-contain p-2 photo-clean" />
                               </span>
                               <span className="mt-1.5 line-clamp-2 text-[12px] font-semibold leading-snug text-ink">{shortTitle(product)}</span>
-                              <span className="mt-auto pt-1 font-mono text-[12.5px] font-bold text-navy">{formatAED(product.price)}</span>
+                              <span className="mt-auto pt-1 font-mono text-[12.5px] font-bold text-navy">{priceText(product)}</span>
                             </Link>
                           </li>
                         ))}

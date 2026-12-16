@@ -385,6 +385,22 @@ test('carts: each customer reaches only their own, with valid items only', async
   admin = (await as('admin')).call;
 });
 
+test('a CSV import keeps variants and descriptions the file leaves out, and refuses bad rows', async () => {
+  const body = { title: 'Import Plates 10,25,50 pcs', handle: 'import-plates', channel: 'retail', status: 'active', category: 'plastic-products', sku: 'EMU-IMP-1', description: 'Kept text', regularPrice: '27', variants: [{ name: '10 pcs', price: '27', packQuantity: '10', stock: '' }, { name: '50 pcs', price: '41', packQuantity: '50', stock: '3' }], wholesale: {} };
+  const saved = await admin('/products', { method: 'POST', body });
+  assert.deepEqual(saved.variants.map((variant) => variant.packQuantity), [10, 50]);
+  const done = await admin('/products/import', { method: 'POST', body: { rows: [{ handle: 'import-plates', stock: '8', wholesale: {}, flags: {}, seo: {} }] } });
+  assert.deepEqual([done.imported, done.updates, done.creates], [1, 1, 0]);
+  const { products } = await admin('/products');
+  const after = products.find((product) => product.handle === 'import-plates');
+  assert.deepEqual([after.variants.length, after.description, after.stock, after.price, after.sku], [2, 'Kept text', 8, 27, 'EMU-IMP-1']);
+  const bad = await admin('/products/import', { method: 'POST', body: { rows: [{ ...body, handle: 'import-two', sku: 'emu-imp-1' }, { ...body, handle: 'import-three', sku: '', packQuantity: '10,25,50' }] } });
+  assert.deepEqual(bad.errors.map(({ row }) => row), [2, 3]);
+  assert.match(bad.errors[0].error, /already used/);
+  assert.ok(!(await admin('/products')).products.some((product) => product.handle === 'import-two'), 'nothing is saved while a row is wrong');
+  await admin('/products/import-plates', { method: 'DELETE' });
+});
+
 test('order managers can put variant stock back, and change nothing else about variants', async () => {
   const fs = await loadFirestore();
   const at = fs.doc(fs.db, 'products', 'rules-variants');

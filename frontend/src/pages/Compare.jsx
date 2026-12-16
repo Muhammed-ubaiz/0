@@ -7,17 +7,27 @@ import PageIntro from '../components/ui/PageIntro';
 import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
 import { useCart } from '../context/cart';
-import { MATERIALS, categoryName, formatAED, getProduct, imageUrl, materialsOf, productSpecs } from '../lib/catalog';
+import { MATERIALS, categoryName, formatAED, getProduct, imageUrl, materialsOf } from '../lib/catalog';
+import { packLabel, packOf, pricePerPiece, specsOf } from '../lib/productData';
+import { defaultMode, priceText, retailPriceRange, unitPrice } from '../lib/wholesale';
+
+/** One price per piece, or none when it isn't known or the options differ. */
+function perPiece(product) {
+  const mode = defaultMode(product);
+  if (mode === 'retail' && retailPriceRange(product).varies) return '–';
+  const each = pricePerPiece(mode === 'retail' ? retailPriceRange(product).from : unitPrice(product, mode), packOf(product, { mode }).pieces);
+  return each ? formatAED(each) : '–';
+}
 import { COMPARE_MAX, compareList } from '../lib/storedList';
 import { isWholesale } from '../lib/wholesale';
 
 const ROWS = [
-  ['Price', (product) => formatAED(product.price)],
-  ['Price per piece', (product) => (productSpecs(product).pricePerPiece ? formatAED(productSpecs(product).pricePerPiece) : '–')],
+  ['Price', priceText],
+  ['Price per piece', perPiece],
   ['Category', (product) => categoryName(product.category)],
-  ['Capacity', (product) => productSpecs(product).capacity ?? '–'],
-  ['Dimensions', (product) => productSpecs(product).size ?? '–'],
-  ['Pack quantity', (product) => (productSpecs(product).pieces > 1 ? `${productSpecs(product).pieces} pcs` : '–')],
+  ['Capacity', (product) => specsOf(product).capacity ?? '–'],
+  ['Dimensions', (product) => specsOf(product).size ?? '–'],
+  ['Pack quantity', (product) => packLabel(packOf(product, { mode: defaultMode(product) })) ?? '–'],
   ['Material', (product) => materialsOf(product).map((id) => MATERIALS.find((item) => item.id === id).label).join(', ') || '–'],
   ['Availability', (product) => (product.in_stock === false ? 'Out of stock' : 'In stock')],
   ['SKU', (product) => product.sku],

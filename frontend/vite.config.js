@@ -4,7 +4,7 @@ import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 
 // Fields the website never reads, or that repeat another field (id = handle,
-// image = images[0], description = a sentence built from the title). Leaving
+// image = images[0], description = the generic sentence of the first import, never shown). Leaving
 // them out halves the catalogue in the JavaScript bundle; data/products.js
 // rebuilds the repeated ones. src/data/products.json stays the full source.
 const UNUSED = ['id', 'image', 'currency', 'rating', 'reviews_count', 'badge']

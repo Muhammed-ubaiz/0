@@ -1,6 +1,7 @@
 // Order pricing rules shared by the cart, the drawer and checkout.
 // backend/lib/orders.js applies the same rules on the server; keep the two in step.
 
+import { isValidPrice, roundAED, sumLines, vatOn } from './productData.js';
 import { defaultMode, findVariant, hasVariants, sellsRetail, sellsWholesale, unitPrice } from './wholesale.js';
 
 // Defaults; the admin dashboard's delivery settings replace them when the store loads (configureDelivery).
@@ -33,17 +34,12 @@ export function configureTax(tax) {
  * and the VAT inside it is shown. Prices without VAT: VAT is added on top. Same rule as taxFor in
  * backend/lib/orders.js, so the total shown is the total the server charges.
  */
-export function taxFor(base, tax = TAX) {
-  const rate = tax.vatRate / 100;
-  if (tax.pricesInclude === false) {
-    const vat = Math.round(base * rate * 100) / 100;
-    return { vat, total: Math.round((base + vat) * 100) / 100, rate: tax.vatRate, included: false };
-  }
-  return { vat: Math.round((base - base / (1 + rate)) * 100) / 100, total: Math.round(base * 100) / 100, rate: tax.vatRate, included: true };
-}
+export const taxFor = (base, tax = TAX) => vatOn(base, tax.vatRate, tax.pricesInclude);
 
-/** Rounds to fils so totals never show floating-point noise. */
-export const roundAED = (value) => Math.round(value * 100) / 100;
+/** What a displayed price includes, for example "includes 5% VAT"; empty when VAT is 0. */
+export const vatNote = () => (TAX.vatRate > 0 ? `${TAX.pricesInclude ? 'includes' : 'excludes'} ${TAX.vatRate}% VAT` : '');
+
+export { roundAED };
 
 /** A whole number from 1 to MAX_QUANTITY, or 0 when the value is not a usable quantity. */
 export function cleanQuantity(value) {
@@ -104,6 +100,8 @@ export function cleanCart(saved, lookup) {
     const variant = findVariant(product, item.variant);
     // The option was removed, or options were added since: it has to be chosen again.
     if (!variant && (item.variant || hasVariants(product))) continue;
+    // Nothing without a valid price can be bought.
+    if (!isValidPrice(unitPrice(product, mode, quantity, variant))) continue;
     const key = lineKey(product.handle, mode, variant?.id);
     const already = lines.get(key)?.quantity ?? 0;
     lines.set(key, cartLine(product, Math.min(MAX_QUANTITY, already + quantity), mode, variant));
@@ -113,7 +111,7 @@ export function cleanCart(saved, lookup) {
 
 /** Totals for the cart; a coupon discount (checked by the server) comes off before delivery is added. */
 export function totalsFor(cart, discount = 0) {
-  const subtotal = roundAED(cart.reduce((sum, item) => sum + item.price * item.quantity, 0));
+  const subtotal = sumLines(cart);
   const delivery = deliveryFor(subtotal);
   const off = roundAED(Math.min(discount, subtotal));
   const vat = taxFor(roundAED(subtotal - off + delivery));

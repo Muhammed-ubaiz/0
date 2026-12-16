@@ -4,13 +4,14 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Lock, Minus, Plus, ShoppingBag, Truck, X } from 'lucide-react';
 import { useAuth } from '../../context/auth';
 import { useCart } from '../../context/cart';
-import { hasVariants, isWholesale } from '../../lib/wholesale';
+import { hasVariants, isWholesale, priceText } from '../../lib/wholesale';
 import { formatAED, getProduct, inCategory } from '../../lib/catalog';
 import { TAX } from '../../lib/pricing';
 import { useDialog } from '../../lib/useDialog';
 import CartPending from '../catalog/CartPending';
 import ProductThumb from '../product/ProductThumb';
 import Button from '../ui/Button';
+import { lineTotal } from '../../lib/productData';
 
 function DeliveryProgress() {
   const { subtotal, freeShippingThreshold, amountToFreeShipping } = useCart();
@@ -58,7 +59,7 @@ function CartLine({ item }) {
           <Link to={`/product/${item.handle}`} className="line-clamp-2 text-[14px] font-semibold leading-snug text-navy hover:text-blue">
             {item.title}
           </Link>
-          <span className="shrink-0 font-display text-[15px] font-bold text-navy">{formatAED(item.price * item.quantity)}</span>
+          <span className="shrink-0 font-display text-[15px] font-bold text-navy">{formatAED(lineTotal(item.price, item.quantity))}</span>
         </div>
         <p className="mt-0.5 text-[12.5px] text-ink/70">{item.mode === 'wholesale' && <span className="mr-1.5 rounded-sm bg-navy px-1.5 py-px text-[10.5px] font-bold text-white">Wholesale</span>}{item.variantName && <span className="font-semibold text-navy">{item.variantName} · </span>}{formatAED(item.price)} each</p>
         <div className="mt-auto flex items-center justify-between pt-2.5">
@@ -104,7 +105,7 @@ function Suggestions() {
             <Link to={`/product/${product.handle}`} className="line-clamp-1 flex-1 text-[13px] text-navy hover:text-blue">
               {product.title}
             </Link>
-            <span className="shrink-0 text-[12.5px] font-semibold text-navy">{formatAED(product.price)}</span>
+            <span className="shrink-0 text-[12.5px] font-semibold text-navy">{priceText(product)}</span>
             <button type="button" onClick={() => addToCart(product)} aria-label={`Add ${product.title}`} className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-white transition-colors hover:bg-navy">
               <Plus size={15} />
             </button>

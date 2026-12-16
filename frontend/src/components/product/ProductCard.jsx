@@ -11,7 +11,8 @@ import { COMPARE_MAX, compareList } from '../../lib/storedList';
 import { toast } from '../../lib/alert';
 import WholesaleLock from './WholesaleLock';
 import QuickView from './QuickView';
-import { categoryName, discountPercent, formatAED, imageUrl, productSpecs, specLine } from '../../lib/catalog';
+import { categoryName, discountPercent, formatAED, imageUrl, specLine } from '../../lib/catalog';
+import { isValidPrice, packLabel, packOf, pricePerPiece } from '../../lib/productData';
 
 const srcSet = (url) => [240, 360, 480, 640].map((width) => `${imageUrl(url, width)} ${width}w`).join(', ');
 
@@ -46,14 +47,11 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
   const closeQuickView = useCallback(() => setQuickView(false), []);
 
   const off = discountPercent(product);
-  const { pricePerPiece: titlePerPiece, pieces: titlePieces } = productSpecs(product);
   const mode = trade ? 'wholesale' : defaultMode(product);
-  const tradePrice = trade ? unitPrice(product, 'wholesale', quantity) : product.price;
-  // Admin pack details win over what the product name says.
-  const pieces = trade ? (product.wholesale?.unitsPerCarton ?? titlePieces) : titlePieces;
-  const pricePerPiece = trade && pieces > 1 ? tradePrice / pieces : titlePerPiece;
+  const tradePrice = trade ? unitPrice(product, 'wholesale', quantity) : unitPrice(product, mode);
+  const pack = packOf(product, { mode });
   const tiers = trade ? (product.wholesale?.tiers ?? []) : [];
-  const spec = specLine(product);
+  const spec = specLine(product, mode);
   const saved = isInWishlist(product.handle);
   const inCompare = comparing.includes(product.handle);
   const wholesale = trade || isWholesale(product);
@@ -61,6 +59,9 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
   // Sizes or colours are chosen on the product page.
   const options = hasVariants(product);
   const range = retailPriceRange(product);
+  // Options at different prices have no single price per piece.
+  const perPiece = trade || !range.varies ? pricePerPiece(trade ? tradePrice : range.from, pack.pieces) : null;
+  const canBuy = product.in_stock !== false && isValidPrice(trade ? tradePrice : range.from);
   const productLink = `/product/${product.handle}${trade ? '?mode=wholesale' : ''}`;
   const second = product.images?.[1];
   const list = layout === 'list';
@@ -180,11 +181,11 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
                 <dd className="font-bold text-navy">{moq} {moq === 1 ? 'pack' : 'packs'}</dd>
               </div>
               <div className="bg-mist px-2 py-1">
-                <dt className="text-ink/55">{pieces > 1 ? 'Per pack' : 'Stock'}</dt>
-                <dd className="truncate font-bold text-navy">{pieces > 1 ? `${pieces.toLocaleString('en-AE')} pcs` : product.in_stock === false ? 'Out' : 'In stock'}</dd>
+                <dt className="text-ink/55">{packLabel(pack) ? 'Per pack' : 'Stock'}</dt>
+                <dd className="truncate font-bold text-navy">{packLabel(pack) ?? (product.in_stock === false ? 'Out' : 'In stock')}</dd>
               </div>
             </dl>
-            <p className="mt-1 h-4 truncate font-mono text-[11.5px] text-ink/60">{pricePerPiece ? `${formatAED(pricePerPiece)} per piece` : ''}</p>
+            <p className="mt-1 h-4 truncate font-mono text-[11.5px] text-ink/60">{perPiece ? `${formatAED(perPiece)} per piece` : ''}</p>
             {locked ? (
               <WholesaleLock size="sm" short className="mt-2 w-full" />
             ) : options ? (
@@ -195,7 +196,7 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
                 <button
                   type="button"
                   onClick={handleAdd}
-                  disabled={product.in_stock === false}
+                  disabled={!canBuy}
                   aria-label={`Add ${quantity} ${quantity === 1 ? 'pack' : 'packs'} of ${product.title} to cart`}
                   className={`flex h-[34px] min-w-[40px] flex-1 items-center justify-center gap-1.5 rounded-md text-[13px] font-bold text-white transition-colors disabled:bg-mist disabled:text-ink/50 ${added ? 'bg-navy' : 'bg-brand hover:bg-navy'}`}
                 >
@@ -222,7 +223,7 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
               {off > 0 && !options && <s className="whitespace-nowrap font-mono text-[12.5px] text-ink/60">{formatAED(product.compare_at_price)}</s>}
             </div>
             <div className="mt-0.5 flex h-4 items-center justify-between gap-2">
-              <span className="truncate font-mono text-[11.5px] text-ink/60">{pricePerPiece ? `${formatAED(pricePerPiece)} / pc` : ''}</span>
+              <span className="truncate font-mono text-[11.5px] text-ink/60">{perPiece ? `${formatAED(perPiece)} / pc` : ''}</span>
               <StockLine inStock={product.in_stock !== false} />
             </div>
           </div>
@@ -236,7 +237,7 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
             <button
               type="button"
               onClick={handleAdd}
-              disabled={product.in_stock === false}
+              disabled={!canBuy}
               aria-label={`Add ${product.title} to cart`}
               className={`mt-2.5 flex h-9 items-center justify-center gap-2 rounded-md text-[13px] font-bold transition-colors duration-200 disabled:bg-mist disabled:text-ink/50 ${list ? 'w-full sm:w-48' : 'w-full'} ${
                 added ? 'bg-navy text-white' : 'bg-brand text-white hover:bg-navy'

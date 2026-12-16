@@ -4,9 +4,10 @@ import express from 'express';
 import { InvalidRequest } from '../lib/orders.js';
 import { audit } from '../lib/adminAuth.js';
 import { moveStock, normalizeCategory, normalizeProduct, repricePatch, sellsRetail } from '../lib/product.js';
+import { skuConflict } from '../lib/productData.js';
 import { ROLES, isRole, permissionsFor } from '../lib/roles.js';
 import { Conflict } from '../lib/store.js';
-import { bannerInput, bulkPriceInput, categoryInput, couponInput, homepageInput, productInput, settingsInput, str } from '../lib/validate.js';
+import { bannerInput, bulkPriceInput, categoryInput, couponInput, homepageInput, importInput, productInput, settingsInput, str } from '../lib/validate.js';
 import { ORDER_STATUSES, paymentProblem, statusProblem } from '../lib/orderRules.js';
 import { addNotificationRoutes } from './notifications.js';
 
@@ -106,7 +107,8 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
     handle(async (req, res) => {
       const { categories, products } = await requireDatabase();
       const product = productInput(req.body, { categories });
-      if (product.sku && products.some((item) => item.sku === product.sku)) bad(`SKU ${product.sku} is already used by another product.`, 409);
+      const clash = skuConflict(product, products);
+      if (clash) bad(clash, 409);
       const record = { ...product, createdAt: now(), updatedAt: now() };
       await store.transaction(async (tx) => {
         if (await tx.get('products', product.handle)) bad('A product with this slug already exists.', 409);
@@ -126,7 +128,8 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
       const { categories, products } = await requireDatabase();
       const product = productInput(req.body, { categories });
       const from = req.params.handle;
-      if (product.sku && products.some((item) => item.sku === product.sku && item.handle !== from)) bad(`SKU ${product.sku} is already used by another product.`, 409);
+      const clash = skuConflict(product, products, products.find((item) => item.handle === from));
+      if (clash) bad(clash, 409);
       let saved;
       await store.transaction(async (tx) => {
         const existing = await tx.get('products', from);
@@ -236,24 +239,9 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
     '/products/import',
     allow('products.write'),
     handle(async (req, res) => {
-      const { categories, index } = await requireDatabase();
-      const rows = Array.isArray(req.body?.rows) ? req.body.rows : bad('No rows to import.');
-      if (rows.length > 2000) bad('Import up to 2000 rows at a time.');
-      const errors = [];
-      const clean = [];
-      const seen = new Set();
-      rows.forEach((row, i) => {
-        try {
-          const product = productInput(row, { categories });
-          if (seen.has(product.handle)) bad(`Slug ${product.handle} appears twice in the file.`);
-          seen.add(product.handle);
-          clean.push(product);
-        } catch (err) {
-          errors.push({ row: i + 2, error: err.message });
-        }
-      });
-      const summary = { total: rows.length, valid: clean.length, creates: clean.filter((p) => !index.has(p.handle)).length, updates: clean.filter((p) => index.has(p.handle)).length, errors };
-      if (req.body.dryRun || errors.length) return res.status(errors.length ? 422 : 200).json(summary);
+      const { categories, products, index } = await requireDatabase();
+      const { clean, summary } = importInput(req.body?.rows, { categories, products });
+      if (req.body.dryRun || summary.errors.length) return res.status(summary.errors.length ? 422 : 200).json(summary);
       await store.batchSet(
         'products',
         clean.map((product) => ({ id: product.handle, ...product, updatedAt: now(), createdAt: index.get(product.handle)?.createdAt ?? now() })),
@@ -364,7 +352,7 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
     allow('inventory.write'),
     handle(async (req, res) => {
       await requireDatabase();
-      const handleValue = str(req.body?.handle, 'Product', { min: 1, max: 150 });
+      const handleValue = str(req.body?.handle, 'Product', { min: 1, max: 250 });
       const mode = ['add', 'remove', 'set'].includes(req.body?.mode) ? req.body.mode : bad('Choose add, remove or set.');
       const quantity = Number(req.body?.quantity);
       if (!Number.isInteger(quantity) || quantity < 0 || quantity > 10_000_000) bad('Quantity must be a whole number.');

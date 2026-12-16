@@ -5,16 +5,17 @@
 //   wholesale: { price, moq, cartonQty, unitsPerCarton, tiers[], quote, available }
 //   stock: number of units, or null when stock isn't tracked
 import { decodeEntities } from './text.js';
+import { CHANNELS, channelOf, findVariant, isPackQuantity, isValidPrice, roundAED, unitPrice, variantId, variantsOf, wholesaleMoq } from './productData.js';
 
-const LEGACY_WHOLESALE = /\b(wholesale|bulk)\b/i;
-export const CHANNELS = ['retail', 'wholesale', 'both'];
+// Prices, variants and pack quantities are worked out in productData.js, shared with the website.
+export { CHANNELS, findVariant, unitPrice, variantId, variantsOf };
 export const STATUSES = ['active', 'draft', 'archived'];
 
 const num = (value, fallback = null) => (value === '' || value == null || Number.isNaN(Number(value)) ? fallback : Number(value));
 
 export function normalizeProduct(raw) {
   const title = decodeEntities(raw.title ?? '');
-  const channel = CHANNELS.includes(raw.channel) ? raw.channel : LEGACY_WHOLESALE.test(title) ? 'wholesale' : 'retail';
+  const channel = channelOf({ channel: raw.channel, title });
   const stock = num(raw.stock);
   const images = Array.isArray(raw.images) && raw.images.length ? raw.images : raw.image ? [raw.image] : [];
   const wholesale = raw.wholesale ?? {};
@@ -35,10 +36,10 @@ export function normalizeProduct(raw) {
     in_stock: availability(raw, stock, raw.variants),
     wholesale: {
       price: num(wholesale.price),
-      moq: Math.max(1, num(wholesale.moq, 1)),
+      moq: wholesaleMoq({ wholesale }),
       cartonQty: num(wholesale.cartonQty),
-      unitsPerCarton: num(wholesale.unitsPerCarton),
-      tiers: Array.isArray(wholesale.tiers) ? wholesale.tiers.filter((tier) => tier.minQty > 0 && tier.price > 0).sort((a, b) => a.minQty - b.minQty) : [],
+      unitsPerCarton: isPackQuantity(wholesale.unitsPerCarton) ? Number(wholesale.unitsPerCarton) : null,
+      tiers: Array.isArray(wholesale.tiers) ? wholesale.tiers.filter((tier) => tier.minQty > 0 && isValidPrice(tier.price)).sort((a, b) => a.minQty - b.minQty) : [],
       quote: wholesale.quote !== false,
       available: wholesale.available !== false,
     },
@@ -49,15 +50,6 @@ export function normalizeProduct(raw) {
 // ---- Variants (sizes, colours, packs) -------------------------------------------------
 // Set on the product form, each with an optional SKU, retail price and stock. A variant without
 // its own price or stock uses the product's. Wholesale prices and tiers are always the product's.
-// The ID comes from the name; frontend/src/lib/wholesale.js works it out the same way.
-export const variantId = (name) =>
-  String(name ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-
-export const variantsOf = (product) =>
-  (Array.isArray(product?.variants) ? product.variants : []).map((variant) => ({ ...variant, id: variantId(variant?.name) })).filter((variant) => variant.id);
-
-export const findVariant = (product, id) => (id ? variantsOf(product).find((variant) => variant.id === id) ?? null : null);
-
 const inStock = (stock, fallback) => (stock == null ? fallback : stock > 0);
 /** Whether anything of the product can be bought, with variants taken into account. */
 function availability(product, stock, variants) {
@@ -96,18 +88,11 @@ export function moveStock(product, lines, direction) {
 export const sellsRetail = (product) => product.channel === 'retail' || product.channel === 'both';
 export const sellsWholesale = (product) => (product.channel === 'wholesale' || product.channel === 'both') && product.wholesale?.available !== false;
 
-/** The price per unit for a mode and quantity; wholesale uses the best quantity tier reached. */
-export function unitPrice(product, mode, quantity, variant = null) {
-  if (mode !== 'wholesale') return Number(variant?.price) > 0 ? Number(variant.price) : product.price;
-  const base = product.wholesale?.price ?? product.price;
-  const tier = [...(product.wholesale?.tiers ?? [])].reverse().find((item) => quantity >= item.minQty);
-  return tier ? tier.price : base;
-}
-
 /** What the public website receives: active products only, without internal stock numbers. */
 export function publicProduct(product) {
   const { stock, lowStockThreshold, costPrice, ...rest } = product; // eslint-disable-line no-unused-vars
   const own = inStock(stock, product.in_stock !== false);
+  rest.in_stock = availability(product, stock, product.variants);
   if (rest.variants?.length) rest.variants = rest.variants.map(({ stock: left, ...variant }) => ({ ...variant, in_stock: inStock(left, own) }));
   return rest;
 }
@@ -135,7 +120,7 @@ export function normalizeCategory(raw, index = 0) {
  * Prices are rounded to fils and never fall below AED 0.01.
  */
 export function repricePatch(product, percent, target) {
-  const scale = (value) => (value == null ? value : Math.max(0.01, Math.round(Number(value) * (1 + percent / 100) * 100) / 100));
+  const scale = (value) => (value == null ? value : Math.max(0.01, roundAED((Number(value) * (100 + percent)) / 100)));
   if (target === 'retail') {
     if (!sellsRetail(product) || product.price == null) return null;
     return {

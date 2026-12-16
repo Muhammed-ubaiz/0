@@ -16,6 +16,7 @@ import { useCart } from '../context/cart';
 import { formatAED, imageUrl } from '../lib/catalog';
 import { isApiConfigured } from '../lib/api';
 import { cartKeyOf, totalsFor } from '../lib/pricing';
+import { lineTotal } from '../lib/productData';
 
 /** Starts fresh for each account, so one customer's order notes never carry over to the next. */
 export default function Cart() {
@@ -83,7 +84,7 @@ function CartContents({ user }) {
                     </button>
                   </div>
                 </div>
-                <p className="col-start-2 font-display text-lg font-bold text-navy sm:col-start-3 sm:text-right">{formatAED(item.price * item.quantity)}</p>
+                <p className="col-start-2 font-display text-lg font-bold text-navy sm:col-start-3 sm:text-right">{formatAED(lineTotal(item.price, item.quantity))}</p>
               </li>
             ))}
           </ul>

@@ -8,6 +8,9 @@ import { runtime } from './runtime';
 // bundle; they are rebuilt here. Titles from the Shopify export can contain "&amp;" etc.
 const live = runtime();
 
+// The first import gave every product the same sentence, calling mops and soap "food-grade packaging" too.
+const GENERIC = /Premium food-grade packaging solution by Ideal Pack, designed for restaurants/;
+
 export const products = (live?.products?.length ? live.products : productsData).map((product) => {
   const title = decodeEntities(product.title);
   const images = product.images?.length ? product.images : product.image ? [product.image] : [];
@@ -19,7 +22,7 @@ export const products = (live?.products?.length ? live.products : productsData).
     image: product.image || images[0] || '',
     currency: 'AED',
     description: decodeEntities(
-      product.description || `${title}. Premium food-grade packaging solution by Ideal Pack, designed for restaurants, catering, cafes, and household food storage across UAE.`,
+      (product.description && !GENERIC.test(product.description) && product.description) || `${title}, from Ideal Pack. Delivered across the UAE.`,
     ),
   };
 });

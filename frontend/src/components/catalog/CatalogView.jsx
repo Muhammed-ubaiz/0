@@ -7,6 +7,7 @@ import { useDialog } from '../../lib/useDialog';
 import ProductCard from '../product/ProductCard';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
+import { startingPrice } from '../../lib/wholesale';
 
 const PAGE_SIZE = 24;
 const VIEW_KEY = 'idealpack_view';
@@ -29,13 +30,13 @@ const newestRank = new Map(newArrivals(allProducts.length, allProducts).map((pro
 const SORTERS = {
   popular: (a, b) => popularity(b) - popularity(a),
   newest: (a, b) => newestRank.get(a.handle) - newestRank.get(b.handle),
-  'price-asc': (a, b) => a.price - b.price,
-  'price-desc': (a, b) => b.price - a.price,
+  'price-asc': (a, b) => startingPrice(a) - startingPrice(b),
+  'price-desc': (a, b) => startingPrice(b) - startingPrice(a),
   'title-asc': (a, b) => a.title.localeCompare(b.title),
 };
 
 // Most products are cheap, so the slider uses a squared scale: fine steps at the low end.
-const PRICE_CEILING = Math.ceil(Math.max(...allProducts.map((product) => product.price)) / 10) * 10;
+const PRICE_CEILING = Math.ceil(Math.max(...allProducts.map((product) => startingPrice(product) ?? 0)) / 10) * 10;
 const STEPS = 1000;
 const toPosition = (price) => Math.round(Math.sqrt(Math.min(price, PRICE_CEILING) / PRICE_CEILING) * STEPS);
 const toPrice = (position) => Math.round(PRICE_CEILING * (position / STEPS) ** 2);
@@ -331,7 +332,7 @@ export default function CatalogView({ lockedCategory, base = retailProducts, kee
   const { results, counts } = useMemo(() => {
     const tests = {
       category: (product) => !category || product.category === category || product.subcategory === category,
-      price: (product) => (Number.isNaN(min) || product.price >= min) && (Number.isNaN(max) || product.price <= max),
+      price: (product) => (Number.isNaN(min) || startingPrice(product) >= min) && (Number.isNaN(max) || startingPrice(product) <= max),
       material: (product) => !materials.length || materialsOf(product).some((id) => materials.includes(id)),
       size: (product) => !sizes.length || sizes.includes(capacityOf(product)),
       stock: (product) => !stock || (product.in_stock !== false) === (stock === 'in'),

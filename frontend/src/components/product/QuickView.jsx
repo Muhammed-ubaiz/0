@@ -8,7 +8,8 @@ import { useCart, useWishlist } from '../../context/cart';
 import { defaultMode, findVariant, isWholesale, unitPrice, variantsOf } from '../../lib/wholesale';
 import VariantPicker from './VariantPicker';
 import WholesaleLock from './WholesaleLock';
-import { categoryName, discountPercent, formatAED, imageUrl, productSpecs } from '../../lib/catalog';
+import { categoryName, discountPercent, formatAED, imageUrl } from '../../lib/catalog';
+import { isValidPrice, packLabel, packOf, specsOf } from '../../lib/productData';
 import { useDialog } from '../../lib/useDialog';
 import QuantityStepper from '../ui/QuantityStepper';
 
@@ -24,15 +25,16 @@ export default function QuickView({ product, onClose }) {
   const [added, setAdded] = useState(false);
 
   const off = discountPercent(product);
-  const specs = productSpecs(product);
   const saved = isInWishlist(product.handle);
-  const facts = [specs.capacity, specs.size && `${specs.size}`, specs.pieces > 1 && `${specs.pieces} pcs`].filter(Boolean);
 
   const options = variantsOf(product);
   const [variantId, setVariantId] = useState(() => (options.find((option) => option.in_stock !== false) ?? options[0])?.id);
   const variant = findVariant(product, variantId);
-  const soldOut = (variant ?? product).in_stock === false;
-  const price = unitPrice(product, defaultMode(product), quantity, variant);
+  const mode = defaultMode(product);
+  const price = unitPrice(product, mode, quantity, variant);
+  const soldOut = (variant ?? product).in_stock === false || !isValidPrice(price);
+  const specs = specsOf(product, variant);
+  const facts = [specs.capacity, specs.size, packLabel(packOf(product, { variant, mode }))].filter(Boolean);
   const onSale = off > 0 && price === product.price;
 
   const panel = useDialog(onClose);

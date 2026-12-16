@@ -2,6 +2,7 @@
 // transfer, AED 15 delivery under AED 200, delivery to all 7 emirates).
 // The business owner must review these before launch, in particular the
 // return window and refund method in the Return & Refund Policy.
+import { vatNote } from '../lib/pricing.js';
 import { contact } from './site';
 
 export const POLICY_UPDATED = '26 November 2026';
@@ -54,7 +55,7 @@ export const policies = {
       [
         'Prices and payment',
         [
-          'All prices are in UAE dirhams (AED) and include 5% VAT.',
+          `All prices are in UAE dirhams (AED)${vatNote() ? ` and ${vatNote().replace('cludes', 'clude')}` : ''}.`,
           'You can pay by cash on delivery or by bank transfer. For bank transfer we send our bank details when we confirm your order, and we dispatch once payment is received.',
           'If a price on the website is clearly wrong, we will contact you before accepting the order.',
         ],

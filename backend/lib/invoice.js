@@ -10,6 +10,7 @@
 // invoice, so they are sequential and unique even when two are issued at the same moment.
 // A cancelled or returned order that was already invoiced gets a credit note (its own number
 // series) for the full amount; the invoice itself is never changed or deleted.
+import { roundAED } from './productData.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +19,7 @@ import { InvalidRequest } from './orders.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LOGO = path.join(__dirname, '..', 'assets', 'logo.png');
-const round = (value) => Math.round(Number(value ?? 0) * 100) / 100;
+const round = (value) => roundAED(value ?? 0);
 export const TYPES = { invoice: { counter: 'invoice', field: 'invoice', defaultPrefix: 'INV' }, credit_note: { counter: 'credit_note', field: 'creditNote', defaultPrefix: 'CN' } };
 
 /** The seller as printed on the invoice: from the admin's invoice settings, falling back to the store's contact details. */

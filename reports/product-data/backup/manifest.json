@@ -1,0 +1,15 @@
+{
+  "project": "idealpack-store",
+  "createdAt": "2026-12-16T08:26:00.000Z",
+  "note": "Public, active products and categories only (read without an account). Take a full backup with scripts/backup.js before a migration.",
+  "collections": {
+    "products": {
+      "documents": 377,
+      "sha256": "3dc703a4b51c5339816122ee814b87743adb968a42d97844c4544d54c4e87330"
+    },
+    "categories": {
+      "documents": 12,
+      "sha256": "592bbd607c206cd78d9b34871f25d75878be03c7a58ec61ef04f0799fcedf501"
+    }
+  }
+}

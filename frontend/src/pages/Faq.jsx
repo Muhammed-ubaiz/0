@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import PageIntro from '../components/ui/PageIntro';
 import Seo from '../components/ui/Seo';
 import { contact, whatsappLink } from '../data/site';
-import { DELIVERY_FEE, FREE_DELIVERY_FROM } from '../lib/pricing';
+import { DELIVERY_FEE, FREE_DELIVERY_FROM, TAX, vatNote } from '../lib/pricing';
 
 // Answers repeat what the store already states in its checkout, policies and contact page.
 const GROUPS = [
@@ -13,7 +13,7 @@ const GROUPS = [
       ['Where do you deliver?', `To all 7 emirates from our base in Sharjah.`],
       ['How much is delivery?', `AED ${DELIVERY_FEE} on orders under AED ${FREE_DELIVERY_FROM}. Delivery is free on orders of AED ${FREE_DELIVERY_FROM} or more.`],
       ['How do I track my order?', `After you order, our team confirms by phone or WhatsApp. For an update, message us on WhatsApp at ${contact.whatsapp} with your name and order details.`],
-      ['Are prices inclusive of VAT?', 'Yes. Every price on the store includes 5% VAT.'],
+      ['Are prices inclusive of VAT?', !vatNote() ? 'No VAT is charged on our prices.' : TAX.pricesInclude ? `Yes. Every price on the store ${vatNote()}.` : `No. VAT of ${TAX.vatRate}% is added to your total before you order.`],
     ],
   },
   {

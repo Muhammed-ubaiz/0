@@ -13,12 +13,13 @@ import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
 import { useCart, useWishlist } from '../context/cart';
 import { whatsappLink } from '../data/site';
-import { MATERIALS, categoryName, discountPercent, formatAED, getProduct, imageUrl, inCategory, materialsOf, productSpecs, shortTitle, wholesaleInCategory, wholesaleProducts } from '../lib/catalog';
-import { DELIVERY_FEE, FREE_DELIVERY_FROM } from '../lib/pricing';
+import { MATERIALS, categoryName, discountPercent, formatAED, getProduct, imageUrl, inCategory, materialsOf, shortTitle, wholesaleInCategory, wholesaleProducts } from '../lib/catalog';
+import { DELIVERY_FEE, FREE_DELIVERY_FROM, vatNote } from '../lib/pricing';
+import { isValidPrice, lineTotal, originalPrice, packLabel, packOf, pricePerPiece, roundAED, specsOf } from '../lib/productData';
 import { breadcrumbLd, productLd } from '../lib/seo';
 import { COMPARE_MAX, compareList, recentlyViewed } from '../lib/storedList';
 import { toast } from '../lib/alert';
-import { findVariant, sellsRetail, sellsWholesale, unitPrice, variantsOf, wholesaleMoq } from '../lib/wholesale';
+import { findVariant, retailPriceRange, sellsRetail, sellsWholesale, unitPrice, variantsOf, wholesaleMoq } from '../lib/wholesale';
 
 const PROMISES = [
   { icon: Truck, text: `Delivery across all 7 emirates. Free over AED ${FREE_DELIVERY_FROM}.` },
@@ -99,8 +100,8 @@ function ProductView({ handle }) {
   }
 
   const images = product.images?.length ? product.images : [product.image];
-  const specs = productSpecs(product);
   const variant = findVariant(product, variantId);
+  const specs = specsOf(product, variant);
   const price = unitPrice(product, mode, quantity, variant);
   // The regular price belongs to the product's own price, not to an option priced on its own.
   const off = mode === 'retail' && price === product.price ? discountPercent(product) : 0;
@@ -114,9 +115,11 @@ function ProductView({ handle }) {
   const inCompare = comparing.includes(product.handle);
   const wholesale = mode === 'wholesale';
   const locked = wholesale && !canBuyWholesale;
-  const piecesPerPack = wholesale ? (product.wholesale?.unitsPerCarton ?? specs.pieces) : specs.pieces;
-  const perPiece = piecesPerPack > 1 ? price / piecesPerPack : null;
-  const inStock = (variant ?? product).in_stock !== false;
+  const pack = packOf(product, { variant, mode });
+  const range = retailPriceRange(product);
+  const perPiece = pricePerPiece(price, pack.pieces);
+  const priced = isValidPrice(price);
+  const inStock = (variant ?? product).in_stock !== false && priced;
   const materials = materialsOf(product).map((id) => MATERIALS.find((item) => item.id === id).label);
   const name = shortTitle(product);
   // Wholesale packs and retail products are listed separately, so related items stay on the same side.
@@ -135,13 +138,11 @@ function ProductView({ handle }) {
     // A wholesale pack is sold by the pack: one pack is the smallest order the cart takes.
     ['Minimum order', wholesale ? `${moq} ${moq === 1 ? 'pack' : 'packs'}` : null],
     ['Carton quantity', wholesale && product.wholesale?.cartonQty ? `${product.wholesale.cartonQty} packs per carton` : null],
-    ['Units per pack', wholesale && product.wholesale?.unitsPerCarton ? product.wholesale.unitsPerCarton.toLocaleString('en-AE') : null],
     ['Capacity', specs.capacity],
     // Details entered in the admin come first; otherwise they are read from the product name.
-    ['Size', product.size || null],
+    ['Size', specs.size],
     ['Colour', product.color || null],
-    ['Dimensions', product.size ? null : specs.size],
-    ['Pack quantity', Number(product.packQuantity || specs.pieces) > 1 ? `${Number(product.packQuantity || specs.pieces).toLocaleString('en-AE')} pieces` : null],
+    [pack.pieces ? 'Pack quantity' : 'Pack sizes', packLabel(pack)],
     ['Price per piece', perPiece ? formatAED(perPiece) : null],
   ].filter(([, value]) => value);
 
@@ -207,7 +208,7 @@ function ProductView({ handle }) {
               <dd className="text-navy">{value}</dd>
             </div>
           ))}
-          <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-ink/55">Size, capacity and material are taken from the product name. Ask us if you need exact measurements.</p>
+          <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-ink/55">Size, capacity and pack details come from our product records. Ask us if you need exact measurements.</p>
         </dl>
       ),
     },
@@ -237,11 +238,11 @@ function ProductView({ handle }) {
       <Seo
         title={name}
         path={`/product/${product.handle}`}
-        description={`${name}, ${formatAED(product.price)} incl. VAT. ${product.description} Delivered across the UAE.`}
+        description={`${name}${priced ? `, ${range.varies && !wholesale ? `from ${formatAED(range.from)}` : formatAED(price)}` : ''}. ${product.description.startsWith(product.title) ? 'Delivered across the UAE.' : product.description}`}
         image={imageUrl(images[0], 1200)}
         type="product"
         jsonLd={[
-          productLd(product),
+          productLd(product, mode),
           breadcrumbLd(crumbs.map((crumb) => crumb.to ? crumb : { ...crumb, to: `/product/${product.handle}` })),
         ]}
       />
@@ -285,12 +286,12 @@ function ProductView({ handle }) {
                 {off > 0 && (
                   <>
                     <s className="font-mono text-[17px] text-ink/55">{formatAED(product.compare_at_price)}</s>
-                    <span className="rounded-sm bg-red px-1.5 py-0.5 text-[12px] font-bold text-white">Save {formatAED(product.compare_at_price - product.price)}</span>
+                    <span className="rounded-sm bg-red px-1.5 py-0.5 text-[12px] font-bold text-white">Save {formatAED(roundAED(originalPrice(product) - product.price))}</span>
                   </>
                 )}
               </div>
               <p className="mt-2 text-[13px] text-ink/65">
-                {wholesale ? 'Wholesale price per pack, ' : 'Price '}includes 5% VAT{perPiece ? <> · <span className="font-mono font-semibold text-navy">{formatAED(perPiece)}</span> per piece</> : null}
+                {wholesale ? 'Wholesale price per pack' : 'Price'}{vatNote() && `${wholesale ? ',' : ''} ${vatNote()}`}{perPiece ? <> · <span className="font-mono font-semibold text-navy">{formatAED(perPiece)}</span> per piece</> : null}
               </p>
             </div>
 
@@ -417,8 +418,8 @@ function ProductView({ handle }) {
       {/* Sticky buy bar on phones and tablets. */}
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-10px_rgb(0_35_77/0.3)] lg:hidden">
         <div className="min-w-0">
-          <p className="font-mono text-[17px] font-extrabold leading-tight text-navy">{formatAED(price * quantity)}</p>
-          <p className="text-[11.5px] text-ink/60">{quantity > 1 ? `${quantity} × ${formatAED(price)}` : 'incl. VAT'}</p>
+          <p className="font-mono text-[17px] font-extrabold leading-tight text-navy">{formatAED(priced ? lineTotal(price, quantity) : null)}</p>
+          <p className="text-[11.5px] text-ink/60">{quantity > 1 ? `${quantity} × ${formatAED(price)}` : vatNote()}</p>
         </div>
         {locked ? (
           <WholesaleLock className="flex-1" />

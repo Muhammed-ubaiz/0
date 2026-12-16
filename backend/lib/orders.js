@@ -2,7 +2,7 @@
 // from the browser: every line is looked up in the catalogue and priced here.
 // Keep the pricing rules in step with frontend/src/lib/pricing.js.
 import { createHash, randomBytes } from 'node:crypto';
-import { findVariant, unitPrice, variantsOf } from './product.js';
+import { findVariant, isValidPrice, lineTotal, roundAED, sumLines, unitPrice, variantsOf, vatOn } from './productData.js';
 
 export const FREE_DELIVERY_FROM = 200;
 export const DELIVERY_FEE = 15;
@@ -13,7 +13,6 @@ export const EMIRATES = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Umm Al Quwai
 export const PAYMENT_METHODS = ['cash_on_delivery', 'bank_transfer'];
 export const ENQUIRY_TYPES = ['contact', 'wholesale', 'customization', 'newsletter'];
 
-const roundAED = (value) => Math.round(value * 100) / 100;
 export const DEFAULT_DELIVERY = { fee: DELIVERY_FEE, freeFrom: FREE_DELIVERY_FROM };
 export const deliveryFor = (subtotal, delivery = DEFAULT_DELIVERY) => (subtotal > 0 && subtotal < delivery.freeFrom ? delivery.fee : 0);
 
@@ -21,14 +20,7 @@ export const deliveryFor = (subtotal, delivery = DEFAULT_DELIVERY) => (subtotal 
 // coupon plus delivery. Prices that include VAT: the total stays the same and the VAT inside
 // it is shown. Prices without VAT: VAT is added on top. Same rule as frontend/src/lib/pricing.js.
 export const DEFAULT_TAX = { vatRate: 5, pricesInclude: true };
-export function taxFor(base, tax = DEFAULT_TAX) {
-  const rate = Number.isFinite(Number(tax?.vatRate)) ? Math.max(0, Number(tax.vatRate)) / 100 : DEFAULT_TAX.vatRate / 100;
-  if (tax?.pricesInclude === false) {
-    const vat = roundAED(base * rate);
-    return { vat, total: roundAED(base + vat), rate: rate * 100, included: false };
-  }
-  return { vat: roundAED(base - base / (1 + rate)), total: roundAED(base), rate: rate * 100, included: true };
-}
+export const taxFor = (base, tax = DEFAULT_TAX) => vatOn(base, Number.isFinite(Number(tax?.vatRate)) ? tax.vatRate : DEFAULT_TAX.vatRate, tax?.pricesInclude);
 
 // Records from before sales channels existed have no `channel`: they sell as retail.
 const canSell = (product, mode) =>
@@ -58,7 +50,7 @@ export function couponDiscount(coupon, lines, subtotal, { now = new Date(), find
     if (coupon.categories?.length && !coupon.categories.includes(findProduct?.(line.handle)?.category)) return false;
     return true;
   });
-  const base = roundAED(eligible.reduce((sum, line) => sum + line.lineTotal, 0));
+  const base = sumLines(eligible.map((line) => ({ price: line.lineTotal, quantity: 1 })));
   if (!base) invalid('This coupon does not apply to the products in your cart.');
 
   let discount = coupon.type === 'percent' ? (base * coupon.value) / 100 : coupon.value;
@@ -164,9 +156,10 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
     const moq = mode === 'wholesale' ? (product.wholesale?.moq ?? 1) : 1;
     if (quantity < moq) fail(`${product.title} has a minimum order of ${moq} packs.`);
     const price = unitPrice(product, mode, quantity, variant);
+    if (!isValidPrice(price)) fail(`${product.title} has no valid price right now. Please contact us to order it.`, 409);
     // The option is part of the title, so emails, invoices and the admin all show it.
     const chosen = variant ? { title: `${product.title} (${variant.name})`, variantId: variant.id, variant: variant.name } : { title: product.title };
-    return { handle: product.handle, sku: variant?.sku || product.sku || null, ...chosen, mode, price, quantity, lineTotal: roundAED(price * quantity) };
+    return { handle: product.handle, sku: variant?.sku || product.sku || null, ...chosen, mode, price, quantity, lineTotal: lineTotal(price, quantity) };
   });
 
   const name = text(customer.name, { min: 2, max: 100 });
@@ -185,7 +178,7 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
   if (cleanNotes === null) fail('Order notes can be up to 1000 characters.');
 
   const orderItems = priced;
-  const subtotal = roundAED(orderItems.reduce((sum, line) => sum + line.lineTotal, 0));
+  const subtotal = sumLines(orderItems);
   // The store's minimum order (admin settings), on the goods total before coupons and delivery.
   if (minOrder > 0 && subtotal < minOrder) fail(`The minimum order is AED ${Number(minOrder).toFixed(2)}. Add AED ${(minOrder - subtotal).toFixed(2)} more to place your order.`);
   const discount = coupon ? couponDiscount(coupon, orderItems, subtotal, { now, findProduct, customerUses: couponUses }) : 0;

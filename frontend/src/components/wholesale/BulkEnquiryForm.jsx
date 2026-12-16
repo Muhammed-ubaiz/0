@@ -9,6 +9,7 @@ import { formatAED, getProduct, imageUrl, shortTitle } from '../../lib/catalog';
 import { rules, validate } from '../../lib/validation';
 import Field from '../ui/Field';
 import QuantityStepper from '../ui/QuantityStepper';
+import { unitPrice } from '../../lib/wholesale';
 
 const CHECKS = {
   name: rules.name,
@@ -20,7 +21,7 @@ const CHECKS = {
 function composeMessage(items, notes) {
   const lines = items.map(({ handle, quantity }) => {
     const product = getProduct(handle);
-    return `- ${product.title} (SKU ${product.sku}): ${quantity} ${quantity === 1 ? 'pack' : 'packs'} at ${formatAED(product.price)} per pack`;
+    return `- ${product.title} (SKU ${product.sku}): ${quantity} ${quantity === 1 ? 'pack' : 'packs'} at ${formatAED(unitPrice(product, 'wholesale', quantity))} per pack`;
   });
   return [lines.length ? `Quote request:\n${lines.join('\n')}` : '', notes.trim()].filter(Boolean).join('\n\n');
 }
@@ -110,7 +111,7 @@ export default function BulkEnquiryForm({ items, setItems }) {
                   <img src={imageUrl(product.image, 120)} alt="" width="48" height="48" className="size-12 shrink-0 rounded border border-line object-contain p-0.5" />
                   <span className="min-w-0 flex-1 basis-40">
                     <Link to={`/product/${handle}`} className="line-clamp-2 text-[13.5px] font-semibold leading-snug text-navy hover:text-blue">{shortTitle(product)}</Link>
-                    <span className="block font-mono text-[12px] text-ink/60">{formatAED(product.price)} per pack</span>
+                    <span className="block font-mono text-[12px] text-ink/60">{formatAED(unitPrice(product, 'wholesale', quantity))} per pack</span>
                   </span>
                   <QuantityStepper size="sm" value={quantity} onChange={(next) => setQuantity(handle, next)} />
                   <button type="button" onClick={() => remove(handle)} aria-label={`Remove ${product.title} from quote list`} className="grid size-8 place-items-center rounded text-ink/50 hover:bg-mist hover:text-red">

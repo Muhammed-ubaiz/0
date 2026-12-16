@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
-import { categoryName, formatAED, imageUrl, retailProducts, searchProducts } from '../../lib/catalog';
-import { isWholesale } from '../../lib/wholesale';
+import { categoryName, imageUrl, retailProducts, searchProducts } from '../../lib/catalog';
+import { isWholesale, priceText } from '../../lib/wholesale';
 
 /**
  * Product search with live suggestions (autocomplete). Arrow keys move through
@@ -120,7 +120,7 @@ export default function SearchBox({ className = '', size = 'md', inputId }) {
                       <span className="line-clamp-1 text-[13.5px] font-semibold text-navy">{product.title}</span>
                       <span className="block text-[12px] text-ink/70">{categoryName(product.category)}</span>
                     </span>
-                    <span className="shrink-0 font-mono text-[13px] font-semibold text-navy">{formatAED(product.price)}</span>
+                    <span className="shrink-0 font-mono text-[13px] font-semibold text-navy">{priceText(product)}</span>
                   </li>
                 ))}
               </ul>
