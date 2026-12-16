@@ -57,7 +57,7 @@ function orderMessage(cart, form, total) {
   const address = [buildingLine(form), form.address, form.city, form.emirate].map((part) => part.trim()).filter(Boolean).join(', ');
   const sections = [
     ['Hello Ideal Pack, I would like to place this order:'],
-    cart.map((item) => `• ${item.quantity} × ${item.title} (${formatAED(item.price * item.quantity)})`),
+    cart.map((item) => `• ${item.quantity} × ${item.title}${item.variantName ? `, ${item.variantName}` : ''} (${formatAED(item.price * item.quantity)})`),
     [`Total: ${formatAED(total)} (incl. delivery and VAT)`, `Payment: ${PAYMENT_NAMES[form.paymentMethod]}`],
     [
       `Name: ${`${form.firstName} ${form.lastName}`.trim()}`,
