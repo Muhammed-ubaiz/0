@@ -199,7 +199,7 @@ function EnquiryForm({ initialType }) {
       <button
         type="submit"
         disabled={state === 'sending'}
-        className={`group mt-6 flex h-13 w-full items-center justify-center gap-2 rounded-md text-[15.5px] font-semibold text-white shadow-lift transition-all duration-200 hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-70 sm:w-auto sm:px-8 ${isWholesale ? 'bg-red hover:bg-navy' : 'bg-brand hover:bg-navy'}`}
+        className="group mt-6 flex h-13 w-full items-center justify-center gap-2 rounded-md text-[15.5px] font-semibold text-white shadow-lift transition-all duration-200 hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-70 sm:w-auto sm:px-8 bg-brand hover:bg-navy"
       >
         {state === 'sending' ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
         {state === 'sending' ? 'Sending…' : isWholesale ? 'Request wholesale pricing' : 'Send message'}

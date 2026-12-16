@@ -157,7 +157,7 @@ function OrderDetail({ orderId, onBack }) {
           <div className="overflow-hidden rounded-md border border-line">
             <ul className="divide-y divide-line">
               {order.items.map((line) => (
-                <li key={`${line.handle}-${line.mode}`} className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
+                <li key={`${line.handle}-${line.mode}-${line.variantId ?? ''}`} className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
                   <span className="min-w-0">
                     <Link to={`/product/${line.handle}`} className="line-clamp-2 font-semibold text-navy hover:text-blue">{line.title}</Link>
                     <span className="text-[12.5px] text-ink/60">{line.quantity} × {formatAED(line.price)}{line.mode === 'wholesale' ? ' · wholesale' : ''}</span>

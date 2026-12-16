@@ -6,7 +6,7 @@ import { useAuth } from '../../context/auth';
 import { useCart, useWishlist } from '../../context/cart';
 import { useQuote } from '../../context/quote';
 import QuantityStepper from '../ui/QuantityStepper';
-import { defaultMode, isWholesale, unitPrice, wholesaleMoq } from '../../lib/wholesale';
+import { defaultMode, hasVariants, isWholesale, retailPriceRange, unitPrice, wholesaleMoq } from '../../lib/wholesale';
 import { COMPARE_MAX, compareList } from '../../lib/storedList';
 import { toast } from '../../lib/alert';
 import WholesaleLock from './WholesaleLock';
@@ -58,6 +58,10 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
   const inCompare = comparing.includes(product.handle);
   const wholesale = trade || isWholesale(product);
   const locked = mode === 'wholesale' && !canBuyWholesale;
+  // Sizes or colours are chosen on the product page.
+  const options = hasVariants(product);
+  const range = retailPriceRange(product);
+  const productLink = `/product/${product.handle}${trade ? '?mode=wholesale' : ''}`;
   const second = product.images?.[1];
   const list = layout === 'list';
 
@@ -85,7 +89,7 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
       }`}
     >
       <div className={`relative shrink-0 overflow-hidden bg-white ${list ? 'w-32 sm:w-52' : 'aspect-square'}`}>
-        <Link to={`/product/${product.handle}${trade ? '?mode=wholesale' : ''}`} aria-label={product.title} className="absolute inset-0 p-3 sm:p-4">
+        <Link to={productLink} aria-label={product.title} className="absolute inset-0 p-3 sm:p-4">
           {!loaded && <Package size={30} strokeWidth={1.5} aria-hidden="true" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-navy/15" />}
           <img
             src={imageUrl(product.image, 420)}
@@ -153,7 +157,7 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
       <div className={`flex min-w-0 flex-1 flex-col ${list ? 'border-l border-line p-3.5 sm:p-5' : 'border-t border-line px-3 pb-3 pt-2.5 sm:px-3.5 sm:pb-3.5'}`}>
         <p className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-blue">{categoryName(product.category)}</p>
         <h3 className={`mt-1 font-semibold leading-[1.4] tracking-normal ${list ? 'text-[15px] sm:text-[16px]' : 'text-[13px] sm:text-[13.5px]'}`}>
-          <Link to={`/product/${product.handle}`} className={`text-ink hover:text-blue ${list ? 'line-clamp-2' : 'line-clamp-2 min-h-[2.8em]'}`}>
+          <Link to={productLink} className={`text-ink hover:text-blue ${list ? 'line-clamp-2' : 'line-clamp-2 min-h-[2.8em]'}`}>
             {product.title}
           </Link>
         </h3>
@@ -183,6 +187,8 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
             <p className="mt-1 h-4 truncate font-mono text-[11.5px] text-ink/60">{pricePerPiece ? `${formatAED(pricePerPiece)} per piece` : ''}</p>
             {locked ? (
               <WholesaleLock size="sm" short className="mt-2 w-full" />
+            ) : options ? (
+              <Link to={productLink} aria-label={`Choose options for ${product.title}`} className="mt-2 flex h-[34px] items-center justify-center rounded-md bg-brand text-[13px] font-bold text-white transition-colors hover:bg-navy">Choose options</Link>
             ) : (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <QuantityStepper value={quantity} onChange={setQuantity} min={moq} size="sm" />
@@ -212,8 +218,8 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
         <div className={`mt-auto pt-2 ${list ? 'sm:flex sm:items-end sm:justify-between sm:gap-6' : ''}`}>
           <div>
             <div className="flex flex-wrap items-baseline gap-x-2">
-              <p className={`whitespace-nowrap font-mono text-[16px] font-extrabold leading-tight sm:text-[17px] ${off || highlightPrice ? 'text-red' : 'text-navy'}`}>{formatAED(product.price)}</p>
-              {off > 0 && <s className="whitespace-nowrap font-mono text-[12.5px] text-ink/60">{formatAED(product.compare_at_price)}</s>}
+              <p className={`whitespace-nowrap font-mono text-[16px] font-extrabold leading-tight sm:text-[17px] ${off || highlightPrice ? 'text-red' : 'text-navy'}`}>{range.varies && <span className="font-sans text-[12px] font-semibold text-ink/60">From </span>}{formatAED(range.from)}</p>
+              {off > 0 && !options && <s className="whitespace-nowrap font-mono text-[12.5px] text-ink/60">{formatAED(product.compare_at_price)}</s>}
             </div>
             <div className="mt-0.5 flex h-4 items-center justify-between gap-2">
               <span className="truncate font-mono text-[11.5px] text-ink/60">{pricePerPiece ? `${formatAED(pricePerPiece)} / pc` : ''}</span>
@@ -222,6 +228,10 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
           </div>
           {locked ? (
             <WholesaleLock size="sm" short className={`mt-2.5 ${list ? 'w-full sm:w-48' : 'w-full'}`} />
+          ) : options ? (
+            <Link to={productLink} aria-label={`Choose options for ${product.title}`} className={`mt-2.5 flex h-9 items-center justify-center rounded-md bg-brand text-[13px] font-bold text-white transition-colors hover:bg-navy ${list ? 'w-full sm:w-48' : 'w-full'}`}>
+              Choose options
+            </Link>
           ) : (
             <button
               type="button"

@@ -194,7 +194,7 @@ export default function ProductForm({ product, channel, categories, onClose, onS
             <Input label="Pack quantity" type="number" min="1" {...bind('packQuantity')} />
           </div>
           <p className="mt-4 text-[13px] font-semibold text-ink/80">Variants</p>
-          <p className="text-[12px] text-ink/50">Sizes or colours of this product, each with its own SKU, price and stock.</p>
+          <p className="text-[12px] text-ink/50">Sizes or colours customers choose from. Leave price or stock empty to use the product’s own. Wholesale packs always use the wholesale price above.</p>
           <ul className="mt-2 space-y-2">
             {form.variants.map((variant, index) => {
               const update = (patch) => set({ variants: form.variants.map((v, i) => (i === index ? { ...v, ...patch } : v)) });
@@ -214,7 +214,7 @@ export default function ProductForm({ product, channel, categories, onClose, onS
 
         <Card title="Merchandising">
           <div className="divide-y divide-line">
-            <Toggle label="Featured product" description="Leads the Trending section on the homepage." checked={form.flags.featured} onChange={(featured) => set({ flags: { ...form.flags, featured } })} />
+            <Toggle label="Featured product" description="Leads Featured Products on the homepage." checked={form.flags.featured} onChange={(featured) => set({ flags: { ...form.flags, featured } })} />
             <Toggle label="Best seller" description="Shown in Best Sellers." checked={form.flags.bestSeller} onChange={(bestSeller) => set({ flags: { ...form.flags, bestSeller } })} />
             <Toggle label="New arrival" description="Listed first in New Arrivals." checked={form.flags.newArrival} onChange={(newArrival) => set({ flags: { ...form.flags, newArrival } })} />
           </div>

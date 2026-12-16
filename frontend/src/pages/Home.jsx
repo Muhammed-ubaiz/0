@@ -2,6 +2,8 @@ import CategoryRail from '../components/home/CategoryRail';
 import HeroSlider from '../components/home/HeroSlider';
 import ProductShelf from '../components/home/ProductShelf';
 import PromoBanners from '../components/home/PromoBanners';
+import ServiceStrip from '../components/home/ServiceStrip';
+import WholesaleBanner from '../components/home/WholesaleBanner';
 import WhyChoose from '../components/home/WhyChoose';
 import Seo from '../components/ui/Seo';
 import { runtime } from '../data/runtime';
@@ -63,12 +65,12 @@ const sections = {
 const trendingPicks = picked('trending', null);
 if (trendingPicks) trending.unshift({ key: 'picked', label: 'Top picks', items: take(trendingPicks), linkTo: '/shop' });
 
-const DEFAULT_ORDER = ['categories', 'trending', 'offers', 'best', 'promo', 'new', 'food', 'eco', 'recommended', 'why'];
+const DEFAULT_ORDER = ['categories', 'best', 'trending', 'new', 'promo', 'offers', 'food', 'eco', 'recommended', 'why'];
 const order = config.size ? [...config.values()].sort((a, b) => a.order - b.order).filter((section) => section.visible !== false).map((section) => section.key) : DEFAULT_ORDER;
 
 const RENDER = {
   categories: () => <CategoryRail key="categories" title={titled('categories', 'Shop by Category')} featured={config.get('categories')?.handles ?? []} />,
-  trending: () => <ProductShelf key="trending" id="home-trending" eyebrow="Popular right now" title={titled('trending', 'Trending Products')} tabs={trending} tinted />,
+  trending: () => <ProductShelf key="trending" id="home-trending" eyebrow="Across our range" title={titled('trending', 'Featured Products')} tabs={trending} tinted />,
   offers: () => <ProductShelf key="offers" id="home-offers" eyebrow={offers.eyebrow} title={titled('offers', offers.title === 'Special offers' ? 'Special Offers' : 'Special Offers: Everyday Low Prices')} tabs={sections.offers} />,
   best: () => <ProductShelf key="best" id="home-best" eyebrow={hasBestSellerData ? 'Customer favourites' : 'Everyday essentials'} title={titled('best', hasBestSellerData ? 'Best Sellers' : 'Everyday Essentials')} tabs={sections.best} tinted />,
   promo: () => <PromoBanners key="promo" />,
@@ -87,7 +89,11 @@ export default function Home() {
         description={`${retailProducts.length} packaging products for homes and businesses: food containers, aluminium foil, kraft and paper packaging, cleaning and hygiene supplies. Delivered across all 7 emirates from Sharjah.`}
       />
       <HeroSlider />
-      {order.map((key) => RENDER[key]?.())}
+      <ServiceStrip />
+      {order.filter((key) => key !== 'why').map((key) => RENDER[key]?.())}
+      {/* Always last: the way to the separate wholesale page, then the reasons to choose the store. */}
+      <WholesaleBanner />
+      {order.includes('why') && RENDER.why()}
     </>
   );
 }

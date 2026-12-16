@@ -5,7 +5,8 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Check, Heart, ShoppingBag, X } from 'lucide-react';
 import { useAuth } from '../../context/auth';
 import { useCart, useWishlist } from '../../context/cart';
-import { isWholesale } from '../../lib/wholesale';
+import { defaultMode, findVariant, isWholesale, unitPrice, variantsOf } from '../../lib/wholesale';
+import VariantPicker from './VariantPicker';
 import WholesaleLock from './WholesaleLock';
 import { categoryName, discountPercent, formatAED, imageUrl, productSpecs } from '../../lib/catalog';
 import { useDialog } from '../../lib/useDialog';
@@ -27,10 +28,17 @@ export default function QuickView({ product, onClose }) {
   const saved = isInWishlist(product.handle);
   const facts = [specs.capacity, specs.size && `${specs.size}`, specs.pieces > 1 && `${specs.pieces} pcs`].filter(Boolean);
 
+  const options = variantsOf(product);
+  const [variantId, setVariantId] = useState(() => (options.find((option) => option.in_stock !== false) ?? options[0])?.id);
+  const variant = findVariant(product, variantId);
+  const soldOut = (variant ?? product).in_stock === false;
+  const price = unitPrice(product, defaultMode(product), quantity, variant);
+  const onSale = off > 0 && price === product.price;
+
   const panel = useDialog(onClose);
 
   const handleAdd = () => {
-    if (!addToCart(product, quantity)) return;
+    if (!addToCart(product, quantity, undefined, variantId)) return;
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
   };
@@ -80,14 +88,14 @@ export default function QuickView({ product, onClose }) {
           <h2 className="mt-2 pr-8 text-[22px] font-bold leading-snug">{product.title}</h2>
 
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className={`font-display text-[28px] font-bold ${off ? 'text-red' : 'text-navy'}`}>{formatAED(product.price)}</span>
-            {off > 0 && (
+            <span className={`font-display text-[28px] font-bold ${onSale ? 'text-red' : 'text-navy'}`}>{formatAED(price)}</span>
+            {onSale && (
               <>
                 <s className="text-[15px] text-ink/70">{formatAED(product.compare_at_price)}</s>
                 <span className="rounded bg-red px-2 py-0.5 text-[11.5px] font-semibold text-white">{off}% off</span>
               </>
             )}
-            {specs.pricePerPiece && <span className="font-mono text-[12px] text-ink/70">{formatAED(specs.pricePerPiece)}/pc</span>}
+            {!variant && specs.pricePerPiece && <span className="font-mono text-[12px] text-ink/70">{formatAED(specs.pricePerPiece)}/pc</span>}
           </div>
 
           {facts.length > 0 && (
@@ -98,6 +106,8 @@ export default function QuickView({ product, onClose }) {
             </ul>
           )}
 
+          <VariantPicker product={product} value={variantId} onChange={setVariantId} className="mt-4" />
+
           {product.description && <p className="mt-4 line-clamp-4 text-[14px] leading-relaxed text-ink/70">{product.description}</p>}
 
           <div className="mt-auto pt-6">
@@ -107,9 +117,9 @@ export default function QuickView({ product, onClose }) {
               ) : (
                 <>
                   <QuantityStepper value={quantity} onChange={setQuantity} />
-                  <button type="button" onClick={handleAdd} disabled={product.in_stock === false} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-red px-5 text-[14px] font-semibold text-white transition-colors hover:bg-navy disabled:opacity-50">
+                  <button type="button" onClick={handleAdd} disabled={soldOut} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-brand px-5 text-[14px] font-semibold text-white transition-colors hover:bg-navy disabled:opacity-50">
                     {added ? <Check size={17} /> : <ShoppingBag size={17} />}
-                    {product.in_stock === false ? 'Out of stock' : added ? 'Added to cart' : 'Add to cart'}
+                    {soldOut ? 'Out of stock' : added ? 'Added to cart' : 'Add to cart'}
                   </button>
                 </>
               )}

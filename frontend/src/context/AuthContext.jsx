@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isAuthConfigured, loadAuthSdk } from '../firebase';
 import { api, apiFile } from '../lib/api';
 import * as profiles from '../lib/customerProfile';
+import { setListOwner } from '../lib/storedList';
 import { AuthContext } from './auth';
 
 const MESSAGES = {
@@ -71,6 +72,7 @@ export function AuthProvider({ children }) {
       if (!sdk || cancelled) return;
       unsubscribe = sdk.onAuthStateChanged(sdk.auth, (next) => {
         currentUid.current = next?.uid ?? null;
+        setListOwner(next?.uid);
         setUser(next);
         setLoading(false);
       });
@@ -140,7 +142,7 @@ export function AuthProvider({ children }) {
         }
       },
       /** Creates the account, then saves the business details when they were given. */
-      async register(name, email, password, business) {
+      async register({ name, email, password, phone = '', business }) {
         const sdk = await requireSdk();
         let created;
         try {
@@ -152,7 +154,9 @@ export function AuthProvider({ children }) {
         }
         try {
           // The profile, with the shop details as a wholesale request when they were given.
-          let profile = await profiles.ensureProfile(created.user, { name });
+          let profile = await profiles.ensureProfile(created.user, { name, phone });
+          // The sign-in listener may have saved the profile first, before it knew the phone number.
+          if (phone && profile.phone !== phone) profile = await profiles.saveDetails(created.user, profile, { name, phone });
           if (business) profile = await profiles.requestWholesale(created.user, profile, business);
           setAccount(created.user.uid, accountFrom(profile));
           sendWelcome(created.user);

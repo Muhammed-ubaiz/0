@@ -7,7 +7,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idealpack-security-'));
-Object.assign(process.env, { STORE_DRIVER: 'file', LOCAL_DATA_DIR: dir, TRUST_PROXY_HOPS: '2' });
+Object.assign(process.env, { STORE_DRIVER: 'file', ALLOW_GUEST_ORDERS: '1', LOCAL_DATA_DIR: dir, TRUST_PROXY_HOPS: '2' });
 delete process.env.EMAIL_PROVIDER;
 fs.writeFileSync(path.join(dir, 'products.json'), JSON.stringify({ cup: { handle: 'cup', title: 'Cup', price: 5, channel: 'retail', status: 'active', in_stock: true, stock: 1000, category: 'test' } }));
 fs.writeFileSync(path.join(dir, 'customers.json'), JSON.stringify({ 'blocked-uid': { uid: 'blocked-uid', email: 'blocked.person+x@gmail.com', phone: '050 999 8888', blocked: true } }));

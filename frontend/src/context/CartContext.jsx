@@ -2,35 +2,18 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { getProduct } from '../lib/catalog';
 import { cartBackend } from '../lib/cartBackend';
 import { createCartStore } from '../lib/cartStore';
-import { defaultMode, sellsRetail, sellsWholesale, wholesaleMoq } from '../lib/wholesale';
+import { defaultMode, findVariant, hasVariants, sellsRetail, sellsWholesale, wholesaleMoq } from '../lib/wholesale';
 import { useAuth } from './auth';
-import { FREE_DELIVERY_FROM, MAX_QUANTITY, cleanCart, cleanQuantity, cleanWishlist, totalsFor } from '../lib/pricing';
+import { FREE_DELIVERY_FROM, MAX_QUANTITY, cleanCart, cleanQuantity, lineKey, savedProduct, totalsFor } from '../lib/pricing';
 import { CartContext, WishlistContext } from './cart';
 import { askSignIn, toast } from '../lib/alert';
+import { wishlistList } from '../lib/storedList';
 
-const WISHLIST_KEY = 'idealpack_wishlist';
 // Where the cart used to be kept: one copy per browser, shared by everyone who signed in on it.
 const OLD_CART_KEY = 'idealpack_cart';
 
 // The cart of the signed-in customer, kept in Firestore under their own user ID.
 const store = createCartStore(cartBackend);
-
-// Saved data is rebuilt from the catalogue, so edited or stale storage can't set prices.
-function load(key, clean) {
-  try {
-    return clean(JSON.parse(localStorage.getItem(key) ?? '[]'), getProduct);
-  } catch {
-    return [];
-  }
-}
-
-function save(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Storage can be full or blocked (private mode); the list still works for this visit.
-  }
-}
 
 /** The old shared cart could hold anyone's items, so it is deleted and never loaded. */
 function forgetOldCart() {
@@ -46,7 +29,9 @@ export function CartProvider({ children }) {
   const { user, loading: authLoading, canBuyWholesale } = useAuth();
   const uid = user?.uid ?? null;
   const saved = useSyncExternalStore(store.subscribe, store.get);
-  const [wishlist, setWishlist] = useState(() => load(WISHLIST_KEY, cleanWishlist));
+  const wishlistHandles = wishlistList.use();
+  // Always rebuilt from the catalogue, so stale storage can't set prices.
+  const wishlist = useMemo(() => wishlistHandles.map(getProduct).filter(Boolean).map(savedProduct), [wishlistHandles]);
   // The drawer is open for one user only, so it closes when the account changes.
   const [openFor, setOpenFor] = useState(null);
   const drawerOwner = uid ?? 'guest';
@@ -57,7 +42,6 @@ export function CartProvider({ children }) {
   }, [uid]);
   useEffect(() => () => store.setUser(null), []);
   useEffect(() => store.onSaveFailed(() => toast('Your cart couldn’t be saved. Check your connection and try again.', { tone: 'error' })), []);
-  useEffect(() => save(WISHLIST_KEY, wishlist), [wishlist]);
 
   // Checked while rendering too: only items that belong to the user signed in right now are shown.
   const mine = Boolean(uid) && saved.uid === uid;
@@ -67,7 +51,8 @@ export function CartProvider({ children }) {
   const setIsCartOpen = useCallback((open) => setOpenFor(open ? drawerOwner : null), [drawerOwner]);
 
   // mode: 'retail' (store price) or 'wholesale' (wholesale price, tiers and MOQ). The server re-checks all of it.
-  const addToCart = useCallback((product, quantity = 1, mode) => {
+  // variant: the ID of the chosen size or colour, for products that have options.
+  const addToCart = useCallback((product, quantity = 1, mode, variantId) => {
     const known = getProduct(product?.handle);
     const amount = cleanQuantity(quantity);
     if (!known || !amount) return false;
@@ -83,12 +68,21 @@ export function CartProvider({ children }) {
     if (lineMode === 'wholesale' ? !sellsWholesale(known) : !sellsRetail(known)) return false;
     // Wholesale lines need a signed-in business account; the server checks this again at checkout.
     if (lineMode === 'wholesale' && !canBuyWholesale) return false;
-    const key = `${known.handle}:${lineMode}`;
+    const variant = findVariant(known, variantId);
+    if (!variant && hasVariants(known)) {
+      toast('Please choose an option first', { tone: 'info', action: { label: 'Choose', to: `/product/${known.handle}` } });
+      return false;
+    }
+    if ((variant ?? known).in_stock === false) {
+      toast('That product is out of stock.', { tone: 'error' });
+      return false;
+    }
+    const key = lineKey(known.handle, lineMode, variant?.id);
     const floor = lineMode === 'wholesale' ? wholesaleMoq(known) : 1;
     const accepted = store.update(uid, (items) => {
       const existing = items.get(key);
       const next = Math.min(MAX_QUANTITY, Math.max(floor, (existing?.quantity ?? 0) + amount));
-      return [[key, { key, handle: known.handle, mode: lineMode, quantity: next, addedAt: existing?.addedAt ?? Date.now() }]];
+      return [[key, { key, handle: known.handle, mode: lineMode, ...(variant ? { variant: variant.id } : {}), quantity: next, addedAt: existing?.addedAt ?? Date.now() }]];
     });
     if (!accepted) {
       toast('Your cart couldn’t be loaded, so nothing was added. Please try again.', { tone: 'error' });
@@ -126,11 +120,7 @@ export function CartProvider({ children }) {
     if (!known) return;
     const already = wishlist.some((item) => item.handle === known.handle);
     toast(already ? 'Removed from your wishlist' : 'Saved to your wishlist', already ? {} : { action: { label: 'View', to: '/wishlist' } });
-    setWishlist((current) =>
-      current.some((item) => item.handle === known.handle)
-        ? current.filter((item) => item.handle !== known.handle)
-        : [...current, ...cleanWishlist([known], getProduct)],
-    );
+    wishlistList.toggle(known.handle);
   }, [wishlist]);
 
   const cartValue = useMemo(() => {

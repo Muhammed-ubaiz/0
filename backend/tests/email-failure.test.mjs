@@ -7,6 +7,7 @@ import { after, before, test } from 'node:test';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idealpack-email-fail-'));
 process.env.STORE_DRIVER = 'file';
+process.env.ALLOW_GUEST_ORDERS = '1'; // these tests have no sign-in
 process.env.LOCAL_DATA_DIR = dir;
 process.env.EMAIL_PROVIDER = 'brevo'; // no BREVO_API_KEY: every send fails
 delete process.env.BREVO_API_KEY;

@@ -3,7 +3,7 @@
 import express from 'express';
 import { InvalidRequest } from '../lib/orders.js';
 import { audit } from '../lib/adminAuth.js';
-import { normalizeCategory, normalizeProduct, repricePatch, sellsRetail } from '../lib/product.js';
+import { moveStock, normalizeCategory, normalizeProduct, repricePatch, sellsRetail } from '../lib/product.js';
 import { ROLES, isRole, permissionsFor } from '../lib/roles.js';
 import { Conflict } from '../lib/store.js';
 import { bannerInput, bulkPriceInput, categoryInput, couponInput, homepageInput, productInput, settingsInput, str } from '../lib/validate.js';
@@ -458,13 +458,13 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
           patch.paymentReference = reference || order.paymentReference || '';
           history.push({ payment: body.paymentStatus, at: now(), by: req.staff.email, note: reference });
         }
-        const products = await Promise.all(restock.map((line) => tx.get('products', line.handle)));
-        restock.forEach((line, i) => {
-          const product = products[i];
-          if (!product || product.stock == null) return;
-          const after = product.stock + line.quantity;
-          tx.update('products', line.handle, { stock: after, in_stock: after > 0, updatedAt: now() });
-          recordMovement(tx, { handle: line.handle, sku: line.sku, before: product.stock, after, reason: `Order ${patch.orderStatus}`, req, ref: order.id });
+        const handles = [...new Set(restock.map((line) => line.handle))];
+        const products = await Promise.all(handles.map((id) => tx.get('products', id)));
+        handles.forEach((id, i) => {
+          const back = products[i] ? moveStock(products[i], restock.filter((line) => line.handle === id), 1) : null;
+          if (!back?.patch) return;
+          tx.update('products', id, { ...back.patch, updatedAt: now() });
+          back.moves.forEach(({ sku, before, after }) => recordMovement(tx, { handle: id, sku, before, after, reason: `Order ${patch.orderStatus}`, req, ref: order.id }));
         });
         patch.statusHistory = history;
         tx.update('orders', req.params.id, patch);

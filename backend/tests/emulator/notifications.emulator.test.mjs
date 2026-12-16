@@ -10,7 +10,7 @@ import { after, before, test } from 'node:test';
 assert.ok(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST, 'Run inside `firebase emulators:exec` (npm run test:emulator).');
 const PROJECT = 'demo-idealpack';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idealpack-emu-mail-'));
-Object.assign(process.env, { FIREBASE_PROJECT_ID: PROJECT, GCLOUD_PROJECT: PROJECT, STORE_DRIVER: 'firestore', LOCAL_DATA_DIR: dir, FIREBASE_SERVICE_ACCOUNT_KEY: path.join(dir, 'no-key.json'), TRUST_PROXY_HOPS: '1' });
+Object.assign(process.env, { FIREBASE_PROJECT_ID: PROJECT, GCLOUD_PROJECT: PROJECT, STORE_DRIVER: 'firestore', LOCAL_DATA_DIR: dir, FIREBASE_SERVICE_ACCOUNT_KEY: path.join(dir, 'no-key.json'), TRUST_PROXY_HOPS: '1', ALLOW_GUEST_ORDERS: '1' });
 delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
 delete process.env.EMAIL_PROVIDER;
 

@@ -92,7 +92,7 @@ function OrderDrawer({ order, onClose, onChanged }) {
         <Card title="Items" bodyClass="p-0">
           <ul className="divide-y divide-line">
             {(order.items ?? []).map((line) => (
-              <li key={`${line.handle}-${line.mode}`} className="flex items-start justify-between gap-3 px-4 py-2.5 text-[13.5px]">
+              <li key={`${line.handle}-${line.mode}-${line.variantId ?? ''}`} className="flex items-start justify-between gap-3 px-4 py-2.5 text-[13.5px]">
                 <span className="min-w-0">
                   <span className="block font-semibold">{line.title}</span>
                   <span className="block text-[12px] text-ink/55">{line.sku} · {line.quantity} × {aed(line.price)}{line.mode === 'wholesale' ? ' · wholesale' : ''}</span>
@@ -121,6 +121,7 @@ function OrderDrawer({ order, onClose, onChanged }) {
           </Card>
           <Card title="Delivery address">
             <p className="text-[13.5px] leading-relaxed">{a.buildingVilla && <>{a.buildingVilla}<br /></>}{a.address}<br />{a.city}, {a.emirate}</p>
+            {order.billingAddress && <p className="mt-3 border-t border-line pt-3 text-[13.5px] leading-relaxed"><span className="font-semibold text-navy">Bill to</span><br />{order.billingAddress.name}<br />{order.billingAddress.buildingVilla && <>{order.billingAddress.buildingVilla}<br /></>}{order.billingAddress.address}<br />{order.billingAddress.city}, {order.billingAddress.emirate}</p>}
             {order.notes && <p className="mt-2 rounded bg-mist p-2 text-[12.5px] text-ink/70">Note: {order.notes}</p>}
           </Card>
         </div>

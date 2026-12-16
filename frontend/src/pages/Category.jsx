@@ -1,10 +1,12 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { PackageSearch } from 'lucide-react';
 import CatalogView from '../components/catalog/CatalogView';
+import ListingHeader from '../components/catalog/ListingHeader';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
 import Seo from '../components/ui/Seo';
 import { formatAED, getCategory, imageUrl, inCategory } from '../lib/catalog';
+import { FREE_DELIVERY_FROM } from '../lib/pricing';
 import { breadcrumbLd, itemListLd } from '../lib/seo';
 
 export default function CategoryPage() {
@@ -23,6 +25,7 @@ export default function CategoryPage() {
     );
   }
 
+  const parent = category.parent ? getCategory(category.parent) : null;
   const items = inCategory(handle);
   const lowest = Math.min(...items.map((product) => product.price));
 
@@ -31,15 +34,14 @@ export default function CategoryPage() {
       <Seo
         title={`${category.name} | Wholesale & retail packaging`}
         path={`/category/${handle}`}
-        description={`Shop ${items.length} ${category.name.toLowerCase()} from ${formatAED(lowest)}. Delivery across all 7 emirates. Free delivery on orders over AED 200.`}
+        description={`Shop ${items.length} ${category.name.toLowerCase()}${items.length ? ` from ${formatAED(lowest)}` : ''}. Delivery across all 7 emirates. Free delivery on orders over AED ${FREE_DELIVERY_FROM}.`}
         image={imageUrl(category.image, 1200)}
         jsonLd={[
           breadcrumbLd([{ label: 'Home', to: '/' }, { label: 'Categories', to: '/categories' }, { label: category.name, to: `/category/${handle}` }]),
           itemListLd(items.slice(0, 24)),
         ]}
       />
-      {/* No visible page header here, on request; the name stays for screen readers and search engines. */}
-      <h1 className="sr-only">{category.name}</h1>
+      <ListingHeader title={category.name} count={items.length} crumbs={[{ label: 'Categories', to: '/categories' }, ...(parent ? [{ label: parent.name, to: `/category/${parent.handle}` }] : [])]} />
       <div className="shell-wide py-6 lg:py-8">
         <CatalogView key={handle} lockedCategory={handle} onNavigateCategory={(next) => navigate(next ? `/category/${next}` : '/shop')} />
       </div>

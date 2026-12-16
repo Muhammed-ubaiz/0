@@ -8,7 +8,7 @@ import { InvalidRequest, buildEnquiry, buildOrder, couponDiscount, newOrderId, r
 import { ProfileError, buildBusinessProfile, isApprovedWholesale, wholesaleRequest, wholesaleStatus } from './lib/wholesale.js';
 import { createAdminAuth } from './lib/adminAuth.js';
 import { createCatalog } from './lib/catalog.js';
-import { publicProduct, unitPrice } from './lib/product.js';
+import { findVariant, moveStock, publicProduct, unitPrice } from './lib/product.js';
 import { Conflict, DATA_DIR, createStore } from './lib/store.js';
 import { createUploader } from './lib/uploads.js';
 import { createTransport } from './lib/email/transports.js';
@@ -177,7 +177,7 @@ async function pricedLines(items) {
     const quantity = Number(item?.quantity);
     if (!product || !Number.isInteger(quantity) || quantity < 1) continue;
     const mode = item.mode === 'wholesale' ? 'wholesale' : 'retail';
-    const price = unitPrice(product, mode, quantity);
+    const price = unitPrice(product, mode, quantity, findVariant(product, item.variant));
     lines.push({ handle: product.handle, mode, quantity, lineTotal: Math.round(price * quantity * 100) / 100 });
   }
   return lines;
@@ -208,6 +208,9 @@ app.post('/api/coupons/validate', needStore, rateLimit({ name: 'coupon-ip', wind
   }
 });
 
+// Guest orders are off. Only the API tests, which have no sign-in, switch them on; never in production.
+const GUEST_ORDERS = !isProduction && process.env.ALLOW_GUEST_ORDERS === '1';
+
 // Create Order: prices, delivery, coupons and stock are all decided here, never by the browser.
 app.post('/api/orders', needStore, rateLimit({ name: 'order-ip', windowMs: 10 * MIN, max: 10 }), async (req, res) => {
   const idempotencyKey = req.get('Idempotency-Key')?.slice(0, 100);
@@ -215,17 +218,20 @@ app.post('/api/orders', needStore, rateLimit({ name: 'order-ip', windowMs: 10 * 
   let order;
   let user = null;
   let identity = {};
+  // Orders belong to an account: the user ID comes from the verified sign-in token, never the request body.
+  user = await signedInUser(req);
+  if (!user && !GUEST_ORDERS) return res.status(401).json({ error: 'Please sign in to place your order.' });
   // A repeated submit of the same checkout returns the order already saved, before anything
-  // (like a coupon that this very order used up) is checked again.
+  // (like a coupon that this very order used up) is checked again. Only to the customer who placed it.
   if (idempotencyKey) {
     const existing = await store.get('orders', newOrderId(idempotencyKey)).catch(() => null);
+    if (existing && (existing.customerUid ?? null) !== (user?.uid ?? null)) return res.status(409).json({ error: 'Please refresh the page and try again.' });
     if (existing) return res.status(200).json({ success: true, message: 'Order already received', order: existing });
   }
   try {
     data = await catalog.load();
     const code = typeof req.body?.couponCode === 'string' ? req.body.couponCode.trim().toUpperCase().slice(0, 30) : '';
     const coupon = code ? ((await store.get('coupons', code)) ?? { code, missing: true }) : null;
-    user = await signedInUser(req);
     identity = { uid: user?.uid, email: req.body?.customer?.email };
     const couponUses = coupon?.perCustomerLimit ? await usesBy(code, identity) : 0;
     const payments = data.settings.payments ?? {};
@@ -279,9 +285,7 @@ app.post('/api/orders', needStore, rateLimit({ name: 'order-ip', windowMs: 10 * 
     const result = await store.transaction(async (tx) => {
       const existing = await tx.get('orders', order.orderId);
       if (existing) return { existing };
-      const needed = new Map();
-      order.items.forEach((line) => needed.set(line.handle, (needed.get(line.handle) ?? 0) + line.quantity));
-      const handles = [...needed.keys()];
+      const handles = [...new Set(order.items.map((line) => line.handle))];
       const docs = await Promise.all(handles.map((handle) => tx.get('products', handle)));
       const couponDoc = order.coupon ? await tx.get('coupons', order.coupon) : null;
       if (order.coupon && (!couponDoc || couponDoc.active === false)) throw new InvalidRequest('This coupon is no longer available.', 422);
@@ -292,19 +296,16 @@ app.post('/api/orders', needStore, rateLimit({ name: 'order-ip', windowMs: 10 * 
       const usedBefore = Math.max(0, ...redemptions.map((record) => record?.count ?? 0));
       if (couponDoc?.perCustomerLimit && usedBefore >= couponDoc.perCustomerLimit) throw new InvalidRequest('You’ve already used this coupon.', 422);
 
-      handles.forEach((handle, i) => {
-        const doc = docs[i];
-        if (!doc || doc.stock == null) return; // stock not tracked for this product
-        const want = needed.get(handle);
-        if (doc.stock < want) throw new InvalidRequest(doc.stock > 0 ? `Only ${doc.stock} left of ${doc.title}. Please lower the quantity.` : `${doc.title} is out of stock. Please remove it from your cart.`, 409);
-      });
-      handles.forEach((handle, i) => {
-        const doc = docs[i];
-        if (!doc || doc.stock == null) return;
-        const after = doc.stock - needed.get(handle);
-        tx.update('products', handle, { stock: after, in_stock: after > 0 });
-        tx.create('inventoryMovements', `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, { handle, sku: doc.sku ?? '', change: -needed.get(handle), before: doc.stock, after, reason: 'Order placed', ref: order.orderId, at: order.createdAt, by: 'checkout' });
-        order.items.filter((line) => line.handle === handle).forEach((line) => (line.stockTracked = true));
+      const taken = handles.map((handle, i) => (docs[i] ? moveStock(docs[i], order.items.filter((line) => line.handle === handle), -1) : { patch: null, moves: [] }));
+      const short = taken.find((result) => result.short)?.short;
+      if (short) throw new InvalidRequest(short.left > 0 ? `Only ${short.left} left of ${short.title}. Please lower the quantity.` : `${short.title} is out of stock. Please remove it from your cart.`, 409);
+      taken.forEach(({ patch, moves }, i) => {
+        if (!patch) return; // stock not tracked for this product
+        tx.update('products', handles[i], patch);
+        moves.forEach(({ line, sku, before, after }) => {
+          tx.create('inventoryMovements', `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, { handle: handles[i], sku, change: after - before, before, after, reason: 'Order placed', ref: order.orderId, at: order.createdAt, by: 'checkout' });
+          line.stockTracked = true;
+        });
       });
       if (couponDoc) {
         tx.update('coupons', order.coupon, { used: (couponDoc.used ?? 0) + 1 });
@@ -426,7 +427,7 @@ function customerOrder(order) {
     paymentStatus: order.paymentStatus ?? 'pending',
     paymentMethod: order.paymentMethod,
     channel: order.channel ?? 'retail',
-    items: (order.items ?? []).map(({ handle, title, sku, mode, price, quantity, lineTotal }) => ({ handle, title, sku, mode, price, quantity, lineTotal })),
+    items: (order.items ?? []).map(({ handle, title, sku, mode, variantId, price, quantity, lineTotal }) => ({ handle, title, sku, mode, variantId: variantId ?? null, price, quantity, lineTotal })),
     subtotal: order.subtotal,
     discount: order.discount ?? 0,
     coupon: order.coupon ?? null,
@@ -437,6 +438,7 @@ function customerOrder(order) {
     totalAmount: order.totalAmount,
     currency: order.currency ?? 'AED',
     shippingAddress: order.shippingAddress ?? null,
+    billingAddress: order.billingAddress ?? null,
     invoice: order.invoice?.number ? { number: order.invoice.number, issuedAt: order.invoice.issuedAt } : null,
     creditNote: order.creditNote?.number ? { number: order.creditNote.number, issuedAt: order.creditNote.issuedAt } : null,
     tracking: order.tracking?.number ? { carrier: order.tracking.carrier ?? '', number: order.tracking.number, url: order.tracking.url ?? '' } : null,

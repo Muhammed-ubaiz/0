@@ -4,6 +4,7 @@
 // no connection in time) falls back to the last copy saved in this browser, and then to the
 // catalogue bundled with the site, so the store always opens.
 import { loadFirestore } from '../firebase';
+import { withoutStock } from '../lib/wholesale';
 import { configureDelivery, configureMinOrder, configureTax } from '../lib/pricing';
 import { announcements, contact, siteInfo, social } from './site';
 
@@ -46,7 +47,7 @@ async function readFirestore() {
   const allBanners = value(banners) ?? [];
   return {
     // Empty until the catalogue is imported: then the bundled catalogue is used.
-    products: list.length && activeCategories.length ? list.filter((product) => open.has(product.category)).map(({ stock, lowStockThreshold, ...rest }) => rest) : null, // eslint-disable-line no-unused-vars
+    products: list.length && activeCategories.length ? list.filter((product) => open.has(product.category)).map(withoutStock) : null,
     categories: activeCategories.length ? activeCategories.map((category) => ({ ...category, handle: category.handle ?? category.id })) : null,
     banners: {
       // At most two retail homepage slides; wholesale banners never reach the homepage list.

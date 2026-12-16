@@ -58,8 +58,9 @@ export function buildDocument({ order, seller, number, type = 'invoice', issuedA
       businessName: order.business?.name ?? '',
       email: order.customer?.email ?? '',
       phone: order.customer?.phone ?? '',
-      // A wholesale customer is billed at their approved business address; others at the delivery address.
-      billingAddress: order.business?.address ? addressLines({ address: order.business.address, area: order.business.area, emirate: order.business.emirate }) : addressLines(order.shippingAddress),
+      billingName: order.billingAddress?.name ?? '',
+      // The billing address given at checkout; otherwise a wholesale customer's approved business address, or the delivery address.
+      billingAddress: order.billingAddress ? addressLines(order.billingAddress) : order.business?.address ? addressLines({ address: order.business.address, area: order.business.area, emirate: order.business.emirate }) : addressLines(order.shippingAddress),
       deliveryAddress: addressLines(order.shippingAddress),
     },
     lines: (order.items ?? []).map((line) => ({ description: line.title, sku: line.sku ?? '', mode: line.mode ?? 'retail', quantity: line.quantity, unitPrice: round(line.price), amount: round(line.lineTotal) })),
@@ -176,7 +177,7 @@ export function renderPdf(document, { compress = true } = {}) {
       return doc.y;
     };
     const ends = [
-      block('Bill to', [buyer.businessName || buyer.name, buyer.businessName && buyer.name, ...buyer.billingAddress, buyer.email, buyer.phone], left),
+      block('Bill to', [buyer.billingName || buyer.businessName || buyer.name, (buyer.billingName || buyer.businessName) !== buyer.name && (buyer.billingName || buyer.businessName) && buyer.name, ...buyer.billingAddress, buyer.email, buyer.phone], left),
       block('Deliver to', [buyer.name, ...buyer.deliveryAddress], left + col + 12),
       block('Payment', [PAYMENT[document.payment.method] ?? document.payment.method, `Status: ${PAYMENT_STATUS[document.payment.status] ?? document.payment.status}`, document.payment.reference && `Ref: ${document.payment.reference}`], left + (col + 12) * 2),
     ];

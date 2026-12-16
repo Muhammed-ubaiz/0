@@ -4,8 +4,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Lock, Minus, Plus, ShoppingBag, Truck, X } from 'lucide-react';
 import { useAuth } from '../../context/auth';
 import { useCart } from '../../context/cart';
-import { isWholesale } from '../../lib/wholesale';
+import { hasVariants, isWholesale } from '../../lib/wholesale';
 import { formatAED, getProduct, inCategory } from '../../lib/catalog';
+import { TAX } from '../../lib/pricing';
 import { useDialog } from '../../lib/useDialog';
 import CartPending from '../catalog/CartPending';
 import ProductThumb from '../product/ProductThumb';
@@ -59,7 +60,7 @@ function CartLine({ item }) {
           </Link>
           <span className="shrink-0 font-display text-[15px] font-bold text-navy">{formatAED(item.price * item.quantity)}</span>
         </div>
-        <p className="mt-0.5 text-[12.5px] text-ink/70">{item.mode === 'wholesale' && <span className="mr-1.5 rounded-sm bg-navy px-1.5 py-px text-[10.5px] font-bold text-white">Wholesale</span>}{formatAED(item.price)} each</p>
+        <p className="mt-0.5 text-[12.5px] text-ink/70">{item.mode === 'wholesale' && <span className="mr-1.5 rounded-sm bg-navy px-1.5 py-px text-[10.5px] font-bold text-white">Wholesale</span>}{item.variantName && <span className="font-semibold text-navy">{item.variantName} · </span>}{formatAED(item.price)} each</p>
         <div className="mt-auto flex items-center justify-between pt-2.5">
           <div className="inline-flex items-center overflow-hidden rounded-full border border-navy/15 bg-white">
             <button type="button" className={stepper} onClick={() => updateQuantity(item.key, -1)} disabled={item.quantity <= 1} aria-label={`Decrease ${item.title}`}>
@@ -87,7 +88,7 @@ function Suggestions() {
     if (!last) return [];
     const inCart = new Set(cart.map((item) => item.handle));
     return inCategory(last.category)
-      .filter((product) => !inCart.has(product.handle) && (canBuyWholesale || !isWholesale(product)))
+      .filter((product) => !inCart.has(product.handle) && product.in_stock !== false && !hasVariants(product) && (canBuyWholesale || !isWholesale(product)))
       .slice(0, 3);
   }, [cart, canBuyWholesale]);
 
@@ -188,11 +189,11 @@ export default function CartDrawer() {
                       <dd className="font-semibold text-navy">{shipping ? formatAED(shipping) : 'Free'}</dd>
                     </div>
                     <div className="flex items-baseline justify-between border-t border-dashed border-navy/15 pt-2.5">
-                      <dt className="font-semibold text-navy">Total <span className="text-[12px] font-normal text-ink/70">VAT included</span></dt>
+                      <dt className="font-semibold text-navy">Total <span className="text-[12px] font-normal text-ink/70">{TAX.pricesInclude ? 'VAT included' : 'with VAT'}</span></dt>
                       <dd className="font-display text-[22px] font-bold text-navy">{formatAED(total)}</dd>
                     </div>
                   </dl>
-                  <Button to="/checkout" variant="red" size="lg" className="group mt-4 w-full rounded-md">
+                  <Button to="/checkout" variant="brand" size="lg" className="group mt-4 w-full rounded-md">
                     <Lock size={16} /> Checkout
                     <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
                   </Button>

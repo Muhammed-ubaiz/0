@@ -2,8 +2,10 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import ErrorBoundary from './components/layout/ErrorBoundary';
+import RequireAuth from './components/layout/RequireAuth';
 import StoreLayout from './components/layout/StoreLayout';
 import AlertHost from './components/ui/AlertHost';
+import PageSkeleton from './components/ui/PageSkeleton';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import CategoryPage from './pages/Category';
@@ -24,6 +26,7 @@ const Checkout = lazy(() => import('./pages/Checkout'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Login = lazy(() => import('./pages/Login'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+const OrderConfirmation = lazy(() => import('./pages/OrderConfirmation'));
 const Policy = lazy(() => import('./pages/Policy'));
 const Register = lazy(() => import('./pages/Register'));
 const Wishlist = lazy(() => import('./pages/Wishlist'));
@@ -42,14 +45,11 @@ function LegacyCollection() {
   return <Navigate to={handle === 'all' ? '/shop' : `/category/${handle}`} replace />;
 }
 
-// A full screen tall, so the footer stays out of view (no layout shift) while a page loads.
-const PageFallback = () => <div className="min-h-screen" aria-busy="true" />;
-
 function Pages() {
   const { pathname } = useLocation();
   return (
     <ErrorBoundary resetKey={pathname}>
-      <Suspense fallback={<PageFallback />}>
+      <Suspense fallback={<PageSkeleton />}>
         <Routes>
           <Route element={<StoreLayout />}>
             <Route index element={<Home />} />
@@ -66,7 +66,8 @@ function Pages() {
             <Route path="faq" element={<Faq />} />
             <Route path="wishlist" element={<Wishlist />} />
             <Route path="cart" element={<Cart />} />
-            <Route path="checkout" element={<Checkout />} />
+            <Route path="checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
+            <Route path="order-confirmation/:orderId" element={<OrderConfirmation />} />
             <Route path="account" element={<Account />} />
             <Route path="about" element={<About />} />
             <Route path="contact" element={<Contact />} />

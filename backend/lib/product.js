@@ -32,7 +32,7 @@ export function normalizeProduct(raw) {
     stock,
     lowStockThreshold: num(raw.lowStockThreshold, 10),
     // Untracked stock keeps the stored flag (the original catalogue is all in stock).
-    in_stock: stock == null ? raw.in_stock !== false : stock > 0,
+    in_stock: availability(raw, stock, raw.variants),
     wholesale: {
       price: num(wholesale.price),
       moq: Math.max(1, num(wholesale.moq, 1)),
@@ -46,12 +46,59 @@ export function normalizeProduct(raw) {
   };
 }
 
+// ---- Variants (sizes, colours, packs) -------------------------------------------------
+// Set on the product form, each with an optional SKU, retail price and stock. A variant without
+// its own price or stock uses the product's. Wholesale prices and tiers are always the product's.
+// The ID comes from the name; frontend/src/lib/wholesale.js works it out the same way.
+export const variantId = (name) =>
+  String(name ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+
+export const variantsOf = (product) =>
+  (Array.isArray(product?.variants) ? product.variants : []).map((variant) => ({ ...variant, id: variantId(variant?.name) })).filter((variant) => variant.id);
+
+export const findVariant = (product, id) => (id ? variantsOf(product).find((variant) => variant.id === id) ?? null : null);
+
+const inStock = (stock, fallback) => (stock == null ? fallback : stock > 0);
+/** Whether anything of the product can be bought, with variants taken into account. */
+function availability(product, stock, variants) {
+  const own = inStock(stock, stock === undefined || stock === null ? product.in_stock !== false : false);
+  return variants?.length ? variants.some((variant) => inStock(variant.stock, own)) : own;
+}
+
+/**
+ * Takes order lines out of stock (direction -1) or puts them back (+1). Every line of the product
+ * is handled together, so a product ordered twice (two sizes, or retail and wholesale) is counted
+ * right. Returns { patch, moves } for the product record, `patch` null when nothing is tracked, or
+ * { short: { title, left } } when there isn't enough.
+ */
+export function moveStock(product, lines, direction) {
+  let stock = num(product.stock);
+  const variants = (product.variants ?? []).map((variant) => ({ ...variant }));
+  const moves = [];
+  for (const line of lines) {
+    const variant = line.variantId ? variants.find((item) => variantId(item.name) === line.variantId) : null;
+    const own = variant && num(variant.stock) != null;
+    const before = own ? num(variant.stock) : stock;
+    if (before == null) continue; // stock isn't tracked
+    const after = before + direction * line.quantity;
+    if (after < 0) return { short: { title: line.title ?? product.title, left: before } };
+    if (own) variant.stock = after;
+    else stock = after;
+    moves.push({ line, sku: line.sku ?? product.sku ?? '', before, after });
+  }
+  if (!moves.length) return { patch: null, moves };
+  return {
+    patch: { ...(num(product.stock) == null ? {} : { stock }), ...(variants.length ? { variants } : {}), in_stock: availability({ ...product, in_stock: true }, stock, variants) },
+    moves,
+  };
+}
+
 export const sellsRetail = (product) => product.channel === 'retail' || product.channel === 'both';
 export const sellsWholesale = (product) => (product.channel === 'wholesale' || product.channel === 'both') && product.wholesale?.available !== false;
 
 /** The price per unit for a mode and quantity; wholesale uses the best quantity tier reached. */
-export function unitPrice(product, mode, quantity) {
-  if (mode !== 'wholesale') return product.price;
+export function unitPrice(product, mode, quantity, variant = null) {
+  if (mode !== 'wholesale') return Number(variant?.price) > 0 ? Number(variant.price) : product.price;
   const base = product.wholesale?.price ?? product.price;
   const tier = [...(product.wholesale?.tiers ?? [])].reverse().find((item) => quantity >= item.minQty);
   return tier ? tier.price : base;
@@ -60,6 +107,8 @@ export function unitPrice(product, mode, quantity) {
 /** What the public website receives: active products only, without internal stock numbers. */
 export function publicProduct(product) {
   const { stock, lowStockThreshold, costPrice, ...rest } = product; // eslint-disable-line no-unused-vars
+  const own = inStock(stock, product.in_stock !== false);
+  if (rest.variants?.length) rest.variants = rest.variants.map(({ stock: left, ...variant }) => ({ ...variant, in_stock: inStock(left, own) }));
   return rest;
 }
 
@@ -89,7 +138,11 @@ export function repricePatch(product, percent, target) {
   const scale = (value) => (value == null ? value : Math.max(0.01, Math.round(Number(value) * (1 + percent / 100) * 100) / 100));
   if (target === 'retail') {
     if (!sellsRetail(product) || product.price == null) return null;
-    return { price: scale(product.price), compare_at_price: product.compare_at_price == null ? null : scale(product.compare_at_price) };
+    return {
+      price: scale(product.price),
+      compare_at_price: product.compare_at_price == null ? null : scale(product.compare_at_price),
+      ...(product.variants?.length ? { variants: product.variants.map((variant) => (Number(variant.price) > 0 ? { ...variant, price: scale(variant.price) } : variant)) } : {}),
+    };
   }
   if (target === 'wholesale') {
     const wholesale = product.wholesale;

@@ -1,4 +1,4 @@
-// The cart in Firestore: customers/{uid}/cart/{handle:mode}, one document per product and mode, so
+// The cart in Firestore: customers/{uid}/cart/{handle:mode[:variant]}, one document per product and option, so
 // the same product can't be in a cart twice. firestore.rules let only that customer read or write
 // it. Only what and how many is saved; prices always come from the catalogue, and the order
 // server works them out again at checkout.
@@ -55,7 +55,7 @@ export const cartBackend = {
     const batch = fs.writeBatch(fs.db);
     changes.forEach(([key, item]) => {
       const ref = fs.doc(items(fs, uid), key);
-      if (item) batch.set(ref, { handle: item.handle, mode: item.mode, quantity: item.quantity, addedAt: item.addedAt });
+      if (item) batch.set(ref, { handle: item.handle, mode: item.mode, ...(item.variant ? { variant: item.variant } : {}), quantity: item.quantity, addedAt: item.addedAt });
       else batch.delete(ref);
     });
     await batch.commit();

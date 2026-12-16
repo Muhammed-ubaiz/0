@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { contact, whatsappLink } from '../../data/site';
+import PageSkeleton from '../ui/PageSkeleton';
 import WhatsAppIcon from '../ui/WhatsAppIcon';
 import AnnouncementBar from './AnnouncementBar';
 import CartDrawer from './CartDrawer';
@@ -37,7 +38,7 @@ export default function StoreLayout() {
       <Header />
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <ErrorBoundary resetKey={pathname}>
-          <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+          <Suspense fallback={<PageSkeleton />}>
             <Outlet />
           </Suspense>
         </ErrorBoundary>
@@ -53,12 +54,11 @@ export default function StoreLayout() {
           target="_blank"
           rel="noreferrer"
           aria-label="Chat with us on WhatsApp"
-          className={`fixed right-4 z-30 h-12 items-center gap-2 rounded-full bg-whatsapp px-3 text-[15px] font-bold text-white shadow-[0_10px_28px_-8px_rgb(37_211_102/0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-whatsapp-dark lg:bottom-6 lg:right-6 lg:h-14 lg:px-4 lg:pr-5 ${
+          className={`fixed right-4 z-30 size-12 items-center justify-center rounded-full bg-whatsapp text-white shadow-[0_10px_28px_-8px_rgb(37_211_102/0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-whatsapp-dark lg:bottom-6 lg:right-6 ${
             ownBottomBar ? 'hidden lg:flex' : comparing ? 'bottom-36 flex' : 'bottom-20 flex'
           }`}
         >
           <WhatsAppIcon size={26} />
-          <span className="hidden lg:inline">WhatsApp</span>
         </a>
       )}
     </div>

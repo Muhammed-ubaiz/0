@@ -9,7 +9,7 @@ import { api } from '../lib/api';
 import bundledProducts from '../data/products.json';
 import bundledCategories from '../data/categories.json';
 import { InvalidRequest } from './shared/errors';
-import { normalizeCategory, normalizeProduct, repricePatch, sellsRetail } from './shared/product';
+import { moveStock, normalizeCategory, normalizeProduct, repricePatch, sellsRetail } from './shared/product';
 import { ROLES, can, isRole, permissionsFor } from './shared/roles';
 import { bannerInput, bulkPriceInput, categoryInput, couponInput, homepageInput, productInput, settingsInput, str } from './shared/validate';
 import { paymentProblem, statusProblem } from './shared/orderRules';
@@ -480,13 +480,13 @@ export function createAdminApi(user, staff) {
           patch.paymentReference = reference || order.paymentReference || '';
           history.push({ payment: body.paymentStatus, at: now(), by: user.email, note: reference });
         }
-        const products = await Promise.all(restock.map((line) => tx.get(ref(fs, 'products', line.handle))));
-        restock.forEach((line, i) => {
-          const product = products[i].exists() ? products[i].data() : null;
-          if (!product || product.stock == null) return;
-          const after = product.stock + line.quantity;
-          tx.update(ref(fs, 'products', line.handle), { stock: after, in_stock: after > 0, updatedAt: now() });
-          movement(fs, tx, { handle: line.handle, sku: line.sku, before: product.stock, after, reason: `Order ${patch.orderStatus}`, ref: id });
+        const handles = [...new Set(restock.map((line) => line.handle))];
+        const products = await Promise.all(handles.map((handle) => tx.get(ref(fs, 'products', handle))));
+        handles.forEach((handle, i) => {
+          const back = products[i].exists() ? moveStock(products[i].data(), restock.filter((line) => line.handle === handle), 1) : null;
+          if (!back?.patch) return;
+          tx.update(ref(fs, 'products', handle), { ...back.patch, updatedAt: now() });
+          back.moves.forEach(({ sku, before, after }) => movement(fs, tx, { handle, sku, before, after, reason: `Order ${patch.orderStatus}`, ref: id }));
         });
         patch.statusHistory = history;
         tx.update(ref(fs, 'orders', id), plain(patch));

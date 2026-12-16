@@ -1,7 +1,7 @@
 // Order pricing rules shared by the cart, the drawer and checkout.
 // backend/lib/orders.js applies the same rules on the server; keep the two in step.
 
-import { defaultMode, sellsRetail, sellsWholesale, unitPrice } from './wholesale.js';
+import { defaultMode, findVariant, hasVariants, sellsRetail, sellsWholesale, unitPrice } from './wholesale.js';
 
 // Defaults; the admin dashboard's delivery settings replace them when the store loads (configureDelivery).
 export let FREE_DELIVERY_FROM = 200; // AED
@@ -66,15 +66,26 @@ const canSell = (product, mode) => (mode === 'wholesale' ? sellsWholesale(produc
 
 /**
  * A cart line. The same product can be in the cart twice, once retail and once wholesale,
- * so lines are keyed by handle and mode; the price follows the mode and quantity tiers.
+ * and once per size or colour, so lines are keyed by handle, mode and variant; the price
+ * follows the mode, the variant and the quantity tiers.
  */
-export const cartLine = (product, quantity, mode = defaultMode(product)) => ({
+export const lineKey = (handle, mode, variant) => `${handle}:${mode}${variant ? `:${variant}` : ''}`;
+
+export const cartLine = (product, quantity, mode = defaultMode(product), variant = null) => ({
   ...savedProduct(product),
-  key: `${product.handle}:${mode}`,
+  key: lineKey(product.handle, mode, variant?.id),
   mode,
+  ...(variant ? { variant: variant.id, variantName: variant.name } : {}),
   quantity,
-  price: unitPrice(product, mode, quantity),
+  price: unitPrice(product, mode, quantity, variant),
+  in_stock: (variant ?? product).in_stock !== false,
 });
+
+/** What the order server needs for each line: it works out every price itself. */
+export const orderLines = (cart) => cart.map(({ handle, quantity, mode, variant }) => ({ handle, quantity, mode, ...(variant ? { variant } : {}) }));
+
+/** Identifies the exact contents of a cart, so a coupon checked for one cart isn't used on another. */
+export const cartKeyOf = (cart) => cart.map((item) => `${item.key}:${item.quantity}`).join('|');
 
 /**
  * Rebuilds a saved cart from the catalogue: unknown products are dropped,
@@ -90,23 +101,14 @@ export function cleanCart(saved, lookup) {
     if (!product || !quantity) continue;
     const mode = item.mode === 'wholesale' || item.mode === 'retail' ? item.mode : defaultMode(product);
     if (!canSell(product, mode)) continue;
-    const key = `${product.handle}:${mode}`;
+    const variant = findVariant(product, item.variant);
+    // The option was removed, or options were added since: it has to be chosen again.
+    if (!variant && (item.variant || hasVariants(product))) continue;
+    const key = lineKey(product.handle, mode, variant?.id);
     const already = lines.get(key)?.quantity ?? 0;
-    lines.set(key, cartLine(product, Math.min(MAX_QUANTITY, already + quantity), mode));
+    lines.set(key, cartLine(product, Math.min(MAX_QUANTITY, already + quantity), mode, variant));
   }
   return [...lines.values()];
-}
-
-/** Keeps saved wishlist entries that still exist, refreshed from the catalogue. */
-export function cleanWishlist(saved, lookup) {
-  if (!Array.isArray(saved)) return [];
-  const seen = new Set();
-  return saved.flatMap((item) => {
-    const product = item && typeof item.handle === 'string' ? lookup(item.handle) : null;
-    if (!product || seen.has(product.handle)) return [];
-    seen.add(product.handle);
-    return [savedProduct(product)];
-  });
 }
 
 /** Totals for the cart; a coupon discount (checked by the server) comes off before delivery is added. */

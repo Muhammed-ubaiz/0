@@ -6,7 +6,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idealpack-security0-'));
-Object.assign(process.env, { STORE_DRIVER: 'file', LOCAL_DATA_DIR: dir, TRUST_PROXY_HOPS: '0' });
+Object.assign(process.env, { STORE_DRIVER: 'file', ALLOW_GUEST_ORDERS: '1', LOCAL_DATA_DIR: dir, TRUST_PROXY_HOPS: '0' });
 delete process.env.EMAIL_PROVIDER;
 let server;
 let base;

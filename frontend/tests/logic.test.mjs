@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { MAX_QUANTITY, cleanCart, cleanQuantity, cleanWishlist, deliveryFor, totalsFor } from '../src/lib/pricing.js';
+import { MAX_QUANTITY, cleanCart, cleanQuantity, deliveryFor, orderLines, totalsFor } from '../src/lib/pricing.js';
 import { decodeEntities } from '../src/lib/text.js';
-import { isEmail, isUaePhone, rules, validate } from '../src/lib/validation.js';
+import { passwordStrength, isEmail, isUaePhone, rules, validate } from '../src/lib/validation.js';
 
 const catalogue = new Map([
   ['cup', { handle: 'cup', title: 'Paper Cup', price: 8, image: 'a.png', category: 'paper' }],
@@ -77,9 +77,16 @@ test('retail and wholesale lines are kept apart and priced by their own rules', 
   assert.deepEqual(cart.map((line) => [line.key, line.price]), [['tray:retail', 12], ['tray:wholesale', 8]]);
 });
 
-test('the wishlist keeps known products once', () => {
-  const list = cleanWishlist([{ handle: 'cup' }, { handle: 'cup' }, { handle: 'gone' }], lookup);
-  assert.deepEqual(list.map((item) => item.handle), ['cup']);
+test('each size or colour is its own cart line at its own price; a removed option is dropped', () => {
+  const mug = { handle: 'mug', title: 'Mug', price: 10, channel: 'retail', variants: [{ name: 'Small' }, { name: 'Large', price: 15, in_stock: false }] };
+  const saved = [{ handle: 'mug', mode: 'retail', variant: 'small', quantity: 1 }, { handle: 'mug', mode: 'retail', variant: 'large', quantity: 2 }, { handle: 'mug', mode: 'retail', variant: 'gone', quantity: 1 }, { handle: 'mug', mode: 'retail', quantity: 1 }];
+  const cart = cleanCart(saved, (handle) => (handle === 'mug' ? mug : null));
+  assert.deepEqual(cart.map((line) => [line.key, line.price, line.in_stock]), [['mug:retail:small', 10, true], ['mug:retail:large', 15, false]]);
+  assert.deepEqual(orderLines(cart)[1], { handle: 'mug', quantity: 2, mode: 'retail', variant: 'large' });
+});
+
+test('password strength: length, then variety', () => {
+  assert.deepEqual(['short1', 'onlyletters', '12345678', 'letters1', 'Letters1!', 'Longer-letters-1'].map(passwordStrength), [0, 0, 0, 1, 2, 3]);
 });
 
 test('HTML entities from the Shopify export are decoded', () => {

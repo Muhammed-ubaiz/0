@@ -4,9 +4,10 @@ import { useAuth } from '../../context/auth';
 import { showError, toast } from '../../lib/alert';
 import { api } from '../../lib/api';
 import { formatAED } from '../../lib/catalog';
+import { orderLines } from '../../lib/pricing';
 
 /**
- * Coupon code box for checkout. The server works out the discount (and checks it again
+ * Coupon code box for the cart and checkout. The server works out the discount (and checks it again
  * when the order is placed), so the browser never decides what a code is worth.
  * `cartKey` ties the discount to this exact cart; `email` lets the server check a
  * per-customer limit before the order is placed.
@@ -24,7 +25,7 @@ export default function CouponField({ cart, cartKey, email, applied, onApply }) 
       const data = await api('/api/coupons/validate', {
         method: 'POST',
         token: user ? await user.getIdToken() : undefined,
-        body: { code: value, email: email?.trim() || undefined, items: cart.map(({ handle, quantity, mode }) => ({ handle, quantity, mode })) },
+        body: { code: value, email: email?.trim() || undefined, items: orderLines(cart) },
       });
       onApply({ code: data.code, discount: data.discount, title: data.title, cartKey });
       toast(`${data.code} applied: you save ${formatAED(data.discount)}`);

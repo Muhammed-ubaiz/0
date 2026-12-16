@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List, PackageSearch, Search, SlidersHorizontal, X } from 'lucide-react';
-import { CAPACITIES, MATERIALS, capacityOf, categories, categoryName, formatAED, getCategory, materialsOf, products as allProducts, retailProducts, searchProducts } from '../../lib/catalog';
+import { CAPACITIES, MATERIALS, capacityOf, categories, categoryName, formatAED, getCategory, materialsOf, newArrivals, products as allProducts, retailProducts, searchProducts, subcategoriesOf } from '../../lib/catalog';
 import { useDialog } from '../../lib/useDialog';
 import ProductCard from '../product/ProductCard';
 import Button from '../ui/Button';
@@ -13,12 +13,22 @@ const VIEW_KEY = 'idealpack_view';
 
 const SORTS = [
   ['featured', 'Featured'],
+  ['newest', 'Newest first'],
   ['price-asc', 'Price: low to high'],
   ['price-desc', 'Price: high to low'],
   ['title-asc', 'Name: A to Z'],
 ];
 
+// "Most popular" needs products marked as best sellers or featured in the admin; without any it
+// would only repeat the default order, so it isn't offered.
+const popularity = (product) => Number(Boolean(product.flags?.bestSeller)) * 2 + Number(Boolean(product.flags?.featured));
+if (allProducts.some(popularity)) SORTS.splice(1, 0, ['popular', 'Most popular']);
+
+const newestRank = new Map(newArrivals(allProducts.length, allProducts).map((product, index) => [product.handle, index]));
+
 const SORTERS = {
+  popular: (a, b) => popularity(b) - popularity(a),
+  newest: (a, b) => newestRank.get(a.handle) - newestRank.get(b.handle),
   'price-asc': (a, b) => a.price - b.price,
   'price-desc': (a, b) => b.price - a.price,
   'title-asc': (a, b) => a.title.localeCompare(b.title),
@@ -113,7 +123,7 @@ function Filters({ params, update, lockedCategory, counts, onNavigateCategory })
   const max = params.get('max') ?? '';
   const materials = listParam(params, 'material');
   const sizes = listParam(params, 'size');
-  const inStockOnly = params.get('stock') === 'in';
+  const stock = params.get('stock');
   const toggleIn = (key, list, id) => update({ [key]: (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]).join(',') });
   const priceInput = 'h-10 w-full rounded-md border border-line bg-white pl-11 pr-2 text-[13.5px] text-ink placeholder:text-ink/40 hover:border-navy/30 focus:border-blue';
 
@@ -121,18 +131,24 @@ function Filters({ params, update, lockedCategory, counts, onNavigateCategory })
     <>
       <FilterSection title="Category">
         <div className="space-y-0.5">
-          {categories.map((category) => {
-            const active = activeCategory === category.handle;
+          {categories.filter((category) => !category.parent).map((category) => {
+            const active = activeCategory === category.handle || getCategory(activeCategory)?.parent === category.handle;
             const count = counts.category.get(category.handle) ?? 0;
             if (!count && !active) return null;
+            const choose = (handle) => (lockedCategory ? onNavigateCategory(handle) : update({ category: handle ?? '' }));
+            const subs = active ? subcategoriesOf(category.handle) : [];
             return (
-              <CheckRow
-                key={category.handle}
-                checked={active}
-                label={category.name}
-                count={count}
-                onChange={() => (lockedCategory ? onNavigateCategory(active ? null : category.handle) : update({ category: active ? '' : category.handle }))}
-              />
+              <div key={category.handle}>
+                <CheckRow checked={active} label={category.name} count={count} onChange={() => choose(active ? null : category.handle)} />
+                {subs.length > 0 && (
+                  <div role="group" aria-label={`${category.name}: subcategories`} className="ml-2 border-l border-line pl-4">
+                    {subs.map((sub) => {
+                      const chosen = activeCategory === sub.handle;
+                      return <CheckRow key={sub.handle} checked={chosen} label={sub.name} count={counts.category.get(sub.handle) ?? 0} onChange={() => choose(chosen ? category.handle : sub.handle)} />;
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>
@@ -180,7 +196,8 @@ function Filters({ params, update, lockedCategory, counts, onNavigateCategory })
       </FilterSection>
 
       <FilterSection title="Availability">
-        <CheckRow checked={inStockOnly} label="In stock" count={counts.inStock} onChange={() => update({ stock: inStockOnly ? '' : 'in' })} />
+        <CheckRow checked={stock === 'in'} label="In stock" count={counts.inStock} onChange={() => update({ stock: stock === 'in' ? '' : 'in' })} />
+        <CheckRow checked={stock === 'out'} label="Out of stock" count={counts.outOfStock} onChange={() => update({ stock: stock === 'out' ? '' : 'out' })} />
       </FilterSection>
     </>
   );
@@ -200,7 +217,7 @@ function CatalogSearch({ initial, onSearch, placeholder }) {
         event.preventDefault();
         submit(value);
       }}
-      className="flex h-10 min-w-0 flex-1 items-center rounded-md border border-line bg-white pl-3 transition-colors focus-within:border-blue/60 sm:max-w-xs"
+      className="order-1 flex h-10 w-full min-w-0 items-center rounded-md border border-line bg-white pl-3 transition-colors focus-within:border-blue/60 sm:order-none sm:w-auto sm:max-w-xs sm:flex-1"
     >
       <Search size={16} className="shrink-0 text-ink/60" aria-hidden="true" />
       <input
@@ -301,7 +318,7 @@ export default function CatalogView({ lockedCategory, base = retailProducts, kee
   const sizeKey = params.get('size') ?? '';
   const materials = useMemo(() => materialKey.split(',').filter(Boolean), [materialKey]);
   const sizes = useMemo(() => sizeKey.split(',').filter(Boolean), [sizeKey]);
-  const inStockOnly = params.get('stock') === 'in';
+  const stock = ['in', 'out'].includes(params.get('stock')) ? params.get('stock') : null;
 
   const scope = useMemo(() => {
     const list = base;
@@ -313,11 +330,11 @@ export default function CatalogView({ lockedCategory, base = retailProducts, kee
   // Each filter's counts are taken with every other filter applied, so a count says what you'd get.
   const { results, counts } = useMemo(() => {
     const tests = {
-      category: (product) => !category || product.category === category,
+      category: (product) => !category || product.category === category || product.subcategory === category,
       price: (product) => (Number.isNaN(min) || product.price >= min) && (Number.isNaN(max) || product.price <= max),
       material: (product) => !materials.length || materialsOf(product).some((id) => materials.includes(id)),
       size: (product) => !sizes.length || sizes.includes(capacityOf(product)),
-      stock: (product) => !inStockOnly || product.in_stock !== false,
+      stock: (product) => !stock || (product.in_stock !== false) === (stock === 'in'),
     };
     const except = (skip) => scope.filter((product) => Object.entries(tests).every(([key, test]) => key === skip || test(product)));
     const tally = (list, keysOf) => {
@@ -329,13 +346,14 @@ export default function CatalogView({ lockedCategory, base = retailProducts, kee
     return {
       results: SORTERS[sort] ? [...filtered].sort(SORTERS[sort]) : filtered,
       counts: {
-        category: tally(lockedCategory ? scope : except('category'), (product) => [product.category]),
+        category: tally(lockedCategory ? scope : except('category'), (product) => [product.category, product.subcategory]),
         material: tally(except('material'), materialsOf),
         size: tally(except('size'), (product) => [capacityOf(product)]),
         inStock: except('stock').filter((product) => product.in_stock !== false).length,
+        outOfStock: except('stock').filter((product) => product.in_stock === false).length,
       },
     };
-  }, [scope, category, min, max, sort, materials, sizes, inStockOnly, lockedCategory]);
+  }, [scope, category, min, max, sort, materials, sizes, stock, lockedCategory]);
 
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const page = Math.min(totalPages, parseInt(params.get('page'), 10) || 1);
@@ -357,7 +375,7 @@ export default function CatalogView({ lockedCategory, base = retailProducts, kee
     },
     ...materials.map((id) => ({ key: `m-${id}`, label: MATERIALS.find((item) => item.id === id)?.label ?? id, clear: { material: materials.filter((item) => item !== id).join(',') } })),
     ...sizes.map((id) => ({ key: `s-${id}`, label: CAPACITIES.find((item) => item.id === id)?.label ?? id, clear: { size: sizes.filter((item) => item !== id).join(',') } })),
-    inStockOnly && { key: 'stock', label: 'In stock', clear: { stock: '' } },
+    stock && { key: 'stock', label: stock === 'in' ? 'In stock' : 'Out of stock', clear: { stock: '' } },
   ].filter(Boolean);
 
   const clearAll = () => update({ q: '', category: '', min: '', max: '', material: '', size: '', stock: '' });

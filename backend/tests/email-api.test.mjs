@@ -7,6 +7,7 @@ import { after, before, test } from 'node:test';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idealpack-email-api-'));
 process.env.STORE_DRIVER = 'file';
+process.env.ALLOW_GUEST_ORDERS = '1'; // these tests have no sign-in
 process.env.LOCAL_DATA_DIR = dir;
 delete process.env.EMAIL_PROVIDER;
 fs.writeFileSync(path.join(dir, 'products.json'), JSON.stringify({ 'test-cup': { handle: 'test-cup', title: 'Test Cup', sku: 'TEST-CUP', price: 10, channel: 'retail', status: 'active', in_stock: true, stock: 20, category: 'test' } }));

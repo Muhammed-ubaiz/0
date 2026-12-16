@@ -52,6 +52,27 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
 
+    function changed(field) {
+      return field in request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // Rules have no loops, so the 30 variants a product can have are checked one by one.
+    // Up to 8 variants of one product can change at a time (Firestore stops at 1000 expressions);
+    // a larger return has to be done by an admin.
+    function variantBack(before, after, i) {
+      return i >= before.size() || after[i] == before[i]
+        || (after[i].diff(before[i]).affectedKeys().hasOnly(['stock']) && after[i].stock > before[i].stock);
+    }
+    function variantsBack(before, after) {
+      return after.size() == before.size()
+        && variantBack(before, after, 0) && variantBack(before, after, 1) && variantBack(before, after, 2) && variantBack(before, after, 3) && variantBack(before, after, 4)
+        && variantBack(before, after, 5) && variantBack(before, after, 6) && variantBack(before, after, 7) && variantBack(before, after, 8) && variantBack(before, after, 9)
+        && variantBack(before, after, 10) && variantBack(before, after, 11) && variantBack(before, after, 12) && variantBack(before, after, 13) && variantBack(before, after, 14)
+        && variantBack(before, after, 15) && variantBack(before, after, 16) && variantBack(before, after, 17) && variantBack(before, after, 18) && variantBack(before, after, 19)
+        && variantBack(before, after, 20) && variantBack(before, after, 21) && variantBack(before, after, 22) && variantBack(before, after, 23) && variantBack(before, after, 24)
+        && variantBack(before, after, 25) && variantBack(before, after, 26) && variantBack(before, after, 27) && variantBack(before, after, 28) && variantBack(before, after, 29);
+    }
+
     // ---- Admin team --------------------------------------------------------------------
 
     // Each person can read their own record (so the dashboard knows their role).
@@ -75,9 +96,10 @@ service cloud.firestore {
       allow read: if resource.data.status == 'active' || canReadProducts();
       allow create, update: if canManageProducts();
       // Order managers may only put stock back (cancelled or returned orders): stock can go up, never down.
-      allow update: if canManageOrders() && onlyChanges(['stock', 'in_stock', 'updatedAt'])
-        && request.resource.data.stock is int
-        && request.resource.data.stock >= resource.data.get('stock', 0);
+      // The same for the stock of each variant; its name, SKU and price must stay as they are.
+      allow update: if canManageOrders() && onlyChanges(['stock', 'variants', 'in_stock', 'updatedAt'])
+        && (!changed('stock') || (request.resource.data.stock is int && request.resource.data.stock >= resource.data.get('stock', 0)))
+        && (!changed('variants') || variantsBack(resource.data.variants, request.resource.data.variants));
       allow delete: if canDeleteProducts();
     }
 
@@ -209,16 +231,18 @@ service cloud.firestore {
         && request.resource.data.get('blocked', false) is bool;
       allow delete: if false;
 
-      // The customer's cart, one document per product and mode. Only that customer can see or
+      // The customer's cart, one document per product, mode and variant. Only that customer can see or
       // change it (not staff either). It holds what and how many, never a price: the order server
       // works out prices and stock itself. The fixed document ID rules out duplicate lines.
       match /cart/{itemId} {
         allow read, delete: if signedIn() && request.auth.uid == uid;
         allow create, update: if signedIn() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['handle', 'mode', 'quantity', 'addedAt'])
+          && request.resource.data.keys().hasOnly(['handle', 'mode', 'variant', 'quantity', 'addedAt'])
           && isText(request.resource.data.handle, 1, 250)
           && request.resource.data.mode in ['retail', 'wholesale']
+          && (!('variant' in request.resource.data) || isText(request.resource.data.variant, 1, 60))
           && itemId == request.resource.data.handle + ':' + request.resource.data.mode
+            + ('variant' in request.resource.data ? ':' + request.resource.data.variant : '')
           && request.resource.data.quantity is int
           && request.resource.data.quantity >= 1 && request.resource.data.quantity <= 999
           && request.resource.data.addedAt is int;

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRightLeft, Check, FileText, Heart, MessageCircle, PackageSearch, RotateCcw, ShoppingCart, Store, Truck, Wallet } from 'lucide-react';
 import ProductShelf from '../components/home/ProductShelf';
 import ProductGallery from '../components/product/ProductGallery';
+import VariantPicker from '../components/product/VariantPicker';
 import WholesaleLock from '../components/product/WholesaleLock';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
@@ -17,7 +18,7 @@ import { DELIVERY_FEE, FREE_DELIVERY_FROM } from '../lib/pricing';
 import { breadcrumbLd, productLd } from '../lib/seo';
 import { COMPARE_MAX, compareList, recentlyViewed } from '../lib/storedList';
 import { toast } from '../lib/alert';
-import { sellsRetail, sellsWholesale, unitPrice, wholesaleMoq } from '../lib/wholesale';
+import { findVariant, sellsRetail, sellsWholesale, unitPrice, variantsOf, wholesaleMoq } from '../lib/wholesale';
 
 const PROMISES = [
   { icon: Truck, text: `Delivery across all 7 emirates. Free over AED ${FREE_DELIVERY_FROM}.` },
@@ -74,6 +75,11 @@ function ProductView({ handle }) {
   const moq = mode === 'wholesale' && product ? wholesaleMoq(product) : 1;
   const [quantity, setQuantity] = useState(moq);
   const [added, setAdded] = useState(false);
+  // Starts on the first option that can be bought.
+  const [variantId, setVariantId] = useState(() => {
+    const options = variantsOf(product);
+    return (options.find((option) => option.in_stock !== false) ?? options[0])?.id;
+  });
   // The list as it was when this page opened, so this product doesn't appear in its own "recently viewed".
   const [earlier] = useState(() => recent.filter((item) => item !== handle));
 
@@ -94,8 +100,11 @@ function ProductView({ handle }) {
 
   const images = product.images?.length ? product.images : [product.image];
   const specs = productSpecs(product);
-  const off = mode === 'retail' ? discountPercent(product) : 0;
-  const price = unitPrice(product, mode, quantity);
+  const variant = findVariant(product, variantId);
+  const price = unitPrice(product, mode, quantity, variant);
+  // The regular price belongs to the product's own price, not to an option priced on its own.
+  const off = mode === 'retail' && price === product.price ? discountPercent(product) : 0;
+  const sku = variant?.sku || product.sku;
   const tiers = mode === 'wholesale' ? (product.wholesale?.tiers ?? []) : [];
   const switchMode = (next) => {
     setMode(next);
@@ -107,7 +116,7 @@ function ProductView({ handle }) {
   const locked = wholesale && !canBuyWholesale;
   const piecesPerPack = wholesale ? (product.wholesale?.unitsPerCarton ?? specs.pieces) : specs.pieces;
   const perPiece = piecesPerPack > 1 ? price / piecesPerPack : null;
-  const inStock = product.in_stock !== false;
+  const inStock = (variant ?? product).in_stock !== false;
   const materials = materialsOf(product).map((id) => MATERIALS.find((item) => item.id === id).label);
   const name = shortTitle(product);
   // Wholesale packs and retail products are listed separately, so related items stay on the same side.
@@ -128,30 +137,34 @@ function ProductView({ handle }) {
     ['Carton quantity', wholesale && product.wholesale?.cartonQty ? `${product.wholesale.cartonQty} packs per carton` : null],
     ['Units per pack', wholesale && product.wholesale?.unitsPerCarton ? product.wholesale.unitsPerCarton.toLocaleString('en-AE') : null],
     ['Capacity', specs.capacity],
-    ['Dimensions', specs.size],
-    ['Pack quantity', specs.pieces > 1 ? `${specs.pieces.toLocaleString('en-AE')} pieces` : null],
+    // Details entered in the admin come first; otherwise they are read from the product name.
+    ['Size', product.size || null],
+    ['Colour', product.color || null],
+    ['Dimensions', product.size ? null : specs.size],
+    ['Pack quantity', Number(product.packQuantity || specs.pieces) > 1 ? `${Number(product.packQuantity || specs.pieces).toLocaleString('en-AE')} pieces` : null],
     ['Price per piece', perPiece ? formatAED(perPiece) : null],
   ].filter(([, value]) => value);
 
   const rows = [
-    ['SKU', product.sku],
+    ['SKU', sku],
+    ['Option', variant?.name],
     ['Category', categoryName(product.category)],
-    ['Material', materials.join(', ') || null],
+    ['Material', product.material || materials.join(', ') || null],
     ...facts,
     ['Brand', product.vendor],
     ['Availability', inStock ? 'In stock' : 'Out of stock'],
   ].filter(([, value]) => value);
 
-  const enquiry = whatsappLink(`Hello Ideal Pack, I'd like to ask about ${product.title} (SKU ${product.sku}), quantity ${quantity}.`);
+  const enquiry = whatsappLink(`Hello Ideal Pack, I'd like to ask about ${product.title} (SKU ${sku}${variant ? `, ${variant.name}` : ''}), quantity ${quantity}.`);
 
   const add = () => {
-    if (!addToCart(product, quantity, mode)) return;
+    if (!addToCart(product, quantity, mode, variantId)) return;
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
   };
 
   const buyNow = () => {
-    if (addToCart(product, quantity, mode)) navigate('/checkout');
+    if (addToCart(product, quantity, mode, variantId)) navigate('/checkout');
   };
 
   const toggleCompare = () => {
@@ -257,7 +270,7 @@ function ProductView({ handle }) {
             </Link>
             <h1 className="mt-2 text-[22px] font-extrabold leading-[1.25] tracking-[-0.02em] sm:text-[28px]">{product.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px]">
-              <span className="text-ink/60">SKU: <span className="font-mono font-semibold text-navy">{product.sku}</span></span>
+              <span className="text-ink/60">SKU: <span className="font-mono font-semibold text-navy">{sku}</span></span>
               {inStock ? (
                 <span className="inline-flex items-center gap-1.5 font-semibold text-success"><span className="size-2 rounded-full bg-success" aria-hidden="true" /> In stock</span>
               ) : (
@@ -290,6 +303,7 @@ function ProductView({ handle }) {
                 ))}
               </div>
             )}
+            <VariantPicker product={product} value={variantId} onChange={setVariantId} className="mt-4" />
             {tiers.length > 0 && (
               <table className="mt-4 w-full overflow-hidden rounded-md border border-line text-[13.5px]">
                 <caption className="sr-only">Quantity pricing</caption>
@@ -340,7 +354,7 @@ function ProductView({ handle }) {
               </p>
             )}
             {!locked && (
-              <Button variant="red" className="mt-2.5 w-full" onClick={buyNow} disabled={!inStock}>
+              <Button variant="navy" className="mt-2.5 w-full" onClick={buyNow} disabled={!inStock}>
                 Buy Now
               </Button>
             )}

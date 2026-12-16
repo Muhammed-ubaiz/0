@@ -17,7 +17,7 @@ Work through the steps in order. A step marked **BLOCKER** must be done and chec
   - **the TRN, only if the business is VAT-registered**
 
   If it isn't registered, set VAT to 0 in Settings → Store. Charging 5% VAT without registration is not allowed. Have the accountant confirm the invoice and credit note format (sample PDF in Settings).
-- [ ] Decide whether online orders should require a signed-in account. That's the strongest protection against blocked customers ordering again under another identity (SECURITY_REPORT.md, S5).
+- [x] Online orders now require a signed-in account (16 December 2026). The order server refuses guest orders with 401. `ALLOW_GUEST_ORDERS` is for the automated tests only, and is ignored when `NODE_ENV=production`.
 
 ## 1. Billing safety, then Blaze
 
@@ -61,7 +61,8 @@ The server works out the client address from `TRUST_PROXY_HOPS` (SECURITY_REPORT
 ## 5. **BLOCKER:** production security rules
 
 - [ ] In the Firebase console → Firestore → `admins`, confirm the owner's account has a record with `role: admin` and `active: true`. The new rules remove the old first-admin rule. Without that record, the owner would set it up again with `node backend/scripts/set-role.js <email> admin`.
-- [ ] `firebase deploy --only firestore:rules`.
+- [ ] `firebase deploy --only firestore:rules`. Deploy these **before** adding sizes or colours to a product: the cart can't save a chosen option under the older rules.
+- [ ] Known limit: an order manager can cancel or return an order with up to 8 different options of the same product. Above that, an admin has to do it.
 - [ ] Sign in to `/admin` as the owner, and as one order manager if there is one, and check that the dashboard loads.
 - [ ] Firestore → **TTL policies**: add a policy on collection `rateLimits`, field `expiresAt`, so old rate-limit counters are deleted automatically, free of charge.
 

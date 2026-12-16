@@ -2,7 +2,7 @@
 // from the browser: every line is looked up in the catalogue and priced here.
 // Keep the pricing rules in step with frontend/src/lib/pricing.js.
 import { createHash, randomBytes } from 'node:crypto';
-import { unitPrice } from './product.js';
+import { findVariant, unitPrice, variantsOf } from './product.js';
 
 export const FREE_DELIVERY_FROM = 200;
 export const DELIVERY_FEE = 15;
@@ -121,6 +121,16 @@ export function newOrderId(idempotencyKey, now = new Date()) {
   return `IP-${date}-${suffix.toUpperCase()}`;
 }
 
+function cleanAddress(value, kind) {
+  if (!value || typeof value !== 'object' || !EMIRATES.includes(value.emirate)) fail(kind === 'billing' ? 'Please choose an emirate for your billing address.' : 'Please choose an emirate.');
+  const address = text(value.address, { min: 5, max: 300 });
+  if (!address) fail(kind === 'billing' ? 'Please enter the street of your billing address.' : 'Please enter your street address.');
+  const city = text(value.city, { max: 100 });
+  const building = text(value.buildingVilla, { max: 200 });
+  if (city === null || building === null) fail(`Please check your ${kind} address.`);
+  return { emirate: value.emirate, city: city || value.emirate, address, buildingVilla: building };
+}
+
 /**
  * Validates an order request and prices it from the catalogue.
  * Returns the order to save, or throws InvalidRequest with a message for the customer.
@@ -128,7 +138,7 @@ export function newOrderId(idempotencyKey, now = new Date()) {
 // `paymentMethods`: the methods switched on in the admin settings (all by default).
 export function buildOrder(body, findProduct, { idempotencyKey, now = new Date(), delivery = DEFAULT_DELIVERY, coupon = null, couponUses = 0, paymentMethods = PAYMENT_METHODS, tax = DEFAULT_TAX, minOrder = 0 } = {}) {
   if (!body || typeof body !== 'object') fail('Missing order details.');
-  const { items, customer = {}, shippingAddress = {}, paymentMethod, notes, expectedTotal } = body;
+  const { items, customer = {}, shippingAddress = {}, billingAddress, paymentMethod, notes, expectedTotal } = body;
 
   if (!Array.isArray(items) || items.length === 0) fail('Your cart is empty.');
   if (items.length > MAX_LINES) fail(`Please split orders with more than ${MAX_LINES} different products.`);
@@ -142,17 +152,21 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
     // Older carts send no mode: a wholesale-only product is a wholesale line, everything else retail.
     const mode = item.mode === 'wholesale' || (item.mode == null && product.channel === 'wholesale') ? 'wholesale' : 'retail';
     if (!canSell(product, mode)) fail(`${product.title} is not sold ${mode === 'wholesale' ? 'wholesale' : 'in the retail store'}. Please review your cart.`, 409);
-    const key = `${product.handle}:${mode}`;
+    const variant = findVariant(product, item.variant);
+    if (!variant && (item.variant || variantsOf(product).length)) fail(`Please choose an option for ${product.title}.`, 409);
+    const key = `${product.handle}:${mode}${variant ? `:${variant.id}` : ''}`;
     const total = (lines.get(key)?.quantity ?? 0) + quantity;
     if (total > MAX_QUANTITY) fail(`Quantities must be whole numbers from 1 to ${MAX_QUANTITY}.`);
-    lines.set(key, { product, mode, quantity: total });
+    lines.set(key, { product, mode, variant, quantity: total });
   }
 
-  const priced = [...lines.values()].map(({ product, mode, quantity }) => {
+  const priced = [...lines.values()].map(({ product, mode, variant, quantity }) => {
     const moq = mode === 'wholesale' ? (product.wholesale?.moq ?? 1) : 1;
     if (quantity < moq) fail(`${product.title} has a minimum order of ${moq} packs.`);
-    const price = unitPrice(product, mode, quantity);
-    return { handle: product.handle, sku: product.sku ?? null, title: product.title, mode, price, quantity, lineTotal: roundAED(price * quantity) };
+    const price = unitPrice(product, mode, quantity, variant);
+    // The option is part of the title, so emails, invoices and the admin all show it.
+    const chosen = variant ? { title: `${product.title} (${variant.name})`, variantId: variant.id, variant: variant.name } : { title: product.title };
+    return { handle: product.handle, sku: variant?.sku || product.sku || null, ...chosen, mode, price, quantity, lineTotal: roundAED(price * quantity) };
   });
 
   const name = text(customer.name, { min: 2, max: 100 });
@@ -160,12 +174,9 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
   if (!isEmail(customer.email)) fail('Please enter a valid email address.');
   if (!isUaePhone(customer.phone)) fail('Please enter a UAE phone number.');
 
-  if (!EMIRATES.includes(shippingAddress.emirate)) fail('Please choose an emirate.');
-  const address = text(shippingAddress.address, { min: 5, max: 300 });
-  if (!address) fail('Please enter your street address.');
-  const city = text(shippingAddress.city, { max: 100 });
-  const building = text(shippingAddress.buildingVilla, { max: 200 });
-  if (city === null || building === null) fail('Please check your delivery address.');
+  const deliverTo = cleanAddress(shippingAddress, 'delivery');
+  // Only when it differs from the delivery address.
+  const billTo = billingAddress == null ? null : { name: text(billingAddress.name, { max: 120 }) || name, ...cleanAddress(billingAddress, 'billing') };
 
   const method = paymentMethod ?? 'cash_on_delivery';
   if (!PAYMENT_METHODS.includes(method)) fail('Please choose a payment method.');
@@ -193,7 +204,8 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
     orderId: newOrderId(idempotencyKey, now),
     items: orderItems,
     customer: { name, email: customer.email.trim().toLowerCase(), phone: String(customer.phone).trim() },
-    shippingAddress: { emirate: shippingAddress.emirate, city: city || shippingAddress.emirate, address, buildingVilla: building },
+    shippingAddress: deliverTo,
+    ...(billTo ? { billingAddress: billTo } : {}),
     paymentMethod: method,
     paymentStatus: 'pending',
     orderStatus: 'pending',

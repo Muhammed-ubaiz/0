@@ -1,13 +1,13 @@
 import { BadgeCheck, Boxes, Headset, ShieldCheck, Truck, Wallet } from 'lucide-react';
 import { contact } from '../../data/site';
-import { FREE_DELIVERY_FROM } from '../../lib/pricing';
+import { FREE_DELIVERY_FROM, MIN_ORDER, TAX } from '../../lib/pricing';
 import { categoriesBySize, retailProducts } from '../../lib/catalog';
 
 // Only what the store already states: food-grade range, prices, delivery terms, payment
 // methods and contact channels. No certifications, customer counts or guarantees.
 const BENEFITS = [
   { icon: BadgeCheck, title: 'Quality Packaging', text: 'Food-grade containers, trays and cups for kitchens and catering.' },
-  { icon: Wallet, title: 'Competitive Pricing', text: 'Clear prices with VAT included, and no minimum order.' },
+  { icon: Wallet, title: 'Competitive Pricing', text: `Clear prices${TAX.pricesInclude ? ' with VAT included' : ''}${MIN_ORDER ? '.' : ', and no minimum order.'}` },
   { icon: Boxes, title: 'Wide Range', text: `${retailProducts.length} products across ${categoriesBySize.length} categories.` },
   { icon: Headset, title: 'Customer Support', text: `Call ${contact.phone} or WhatsApp ${contact.whatsapp}.` },
   { icon: Truck, title: 'Reliable Delivery', text: `To all 7 emirates from Sharjah. Free over AED ${FREE_DELIVERY_FROM}.` },

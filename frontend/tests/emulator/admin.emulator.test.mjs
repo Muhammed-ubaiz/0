@@ -355,6 +355,11 @@ test('carts: each customer reaches only their own, with valid items only', async
     await refused(fs.setDoc(at(a), { ...line, ...bad }), /permission/i);
   }
   await refused(fs.setDoc(at(a, 'second-copy'), line), /permission/i);
+  // A size or colour is part of the document's ID.
+  await fs.setDoc(at(a, 'paper-cup:retail:12-oz'), { ...line, variant: '12-oz' });
+  await refused(fs.setDoc(at(a, 'paper-cup:retail:8-oz'), { ...line, variant: '12-oz' }), /permission/i);
+  await refused(fs.setDoc(at(a), { ...line, variant: '12-oz' }), /permission/i);
+  await fs.deleteDoc(at(a, 'paper-cup:retail:12-oz'));
   await refused(fs.setDoc(at(b), line), /permission/i);
 
   const strangersAreRefused = async () => {
@@ -377,6 +382,39 @@ test('carts: each customer reaches only their own, with valid items only', async
   await as('customer');
   assert.equal((await fs.getDoc(at(a))).data().quantity, 3, 'nobody else changed it');
   await fs.deleteDoc(at(a));
+  admin = (await as('admin')).call;
+});
+
+test('order managers can put variant stock back, and change nothing else about variants', async () => {
+  const fs = await loadFirestore();
+  const at = fs.doc(fs.db, 'products', 'rules-variants');
+  const variants = Array.from({ length: 30 }, (_, i) => ({ name: `Size ${i}`, sku: `S${i}`, price: 5, stock: i ? 3 : null }));
+  await as('admin');
+  await fs.setDoc(at, { handle: 'rules-variants', title: 'Rules variants', status: 'active', category: 'x', price: 5, stock: 4, variants });
+  await as('orders');
+  const changed = (index, patch) => variants.map((variant, i) => (i === index ? { ...variant, ...patch } : variant));
+  await refused(fs.updateDoc(at, { variants: changed(29, { stock: 2 }) }), /permission/i);
+  await refused(fs.updateDoc(at, { variants: changed(29, { price: 0.01 }) }), /permission/i);
+  await refused(fs.updateDoc(at, { variants: variants.slice(1) }), /permission/i);
+  await refused(fs.updateDoc(at, { stock: 3 }), /permission/i);
+  await fs.updateDoc(at, { variants: changed(29, { stock: 5 }), stock: 6, in_stock: true });
+  // Rules stop at 1000 expressions per request: one order may put back many sizes of a product at once.
+  let most = 0;
+  for (let count = 2; count < 30; count += 1) {
+    await as('admin');
+    await fs.updateDoc(at, { variants });
+    await as('orders');
+    try {
+      await fs.updateDoc(at, { variants: variants.map((variant, i) => (i && i <= count ? { ...variant, stock: 9 } : variant)) });
+      most = count;
+    } catch { break; }
+  }
+  console.log(`variants restocked at once: ${most}`);
+  assert.ok(most >= 8, `only ${most}`);
+  await as('customer');
+  await refused(fs.updateDoc(at, { variants: changed(1, { stock: 9 }) }), /permission/i);
+  await as('admin');
+  await fs.deleteDoc(at);
   admin = (await as('admin')).call;
 });
 

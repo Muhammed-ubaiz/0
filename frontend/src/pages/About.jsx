@@ -44,7 +44,7 @@ function Hero() {
             Ideal Pack supplies food packaging and hygiene products to restaurants, caterers, cafés, businesses and homes across the United Arab Emirates.
           </p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
-            <Button to="/shop" variant="red" size="lg" className="rounded-full px-7">
+            <Button to="/shop" variant="brand" size="lg" className="rounded-full px-7">
               Shop the range <ArrowRight size={18} />
             </Button>
             <Button to="/contact" variant="outline" size="lg" className="rounded-full px-7">
@@ -169,7 +169,7 @@ function Closing() {
             <Button href={whatsappLink('Hello Ideal Pack, I have a question.')} target="_blank" rel="noreferrer" variant="navy" size="lg" className="rounded-full px-7">
               <MessageCircle size={18} /> WhatsApp us
             </Button>
-            <Button to="/contact?type=wholesale" variant="red" size="lg" className="rounded-full px-7">
+            <Button to="/contact?type=wholesale" variant="outline" size="lg" className="rounded-full px-7">
               Wholesale enquiry <ArrowRight size={18} />
             </Button>
           </div>

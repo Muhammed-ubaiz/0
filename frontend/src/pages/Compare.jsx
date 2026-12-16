@@ -60,8 +60,8 @@ export default function Compare() {
                         {isWholesale(product) && !canBuyWholesale ? (
                           <WholesaleLock size="sm" short className="mt-3 w-full" />
                         ) : (
-                          <Button size="sm" className="mt-3 w-full" onClick={() => addToCart(product)}>
-                            <ShoppingCart size={15} /> Add to cart
+                          <Button size="sm" className="mt-3 w-full" onClick={() => addToCart(product)} disabled={product.in_stock === false}>
+                            <ShoppingCart size={15} /> {product.in_stock === false ? 'Out of stock' : 'Add to cart'}
                           </Button>
                         )}
                       </div>

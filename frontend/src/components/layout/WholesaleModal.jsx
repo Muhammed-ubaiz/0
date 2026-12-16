@@ -7,7 +7,7 @@ import { useAuth } from '../../context/auth';
 import { showError } from '../../lib/alert';
 import { products } from '../../lib/catalog';
 import { useDialog } from '../../lib/useDialog';
-import { businessRules, emptyBusiness, rules, validate } from '../../lib/validation';
+import { newPassword, businessRules, emptyBusiness, rules, validate } from '../../lib/validation';
 import { isWholesale } from '../../lib/wholesale';
 import BusinessFields from '../account/BusinessFields';
 import Field from '../ui/Field';
@@ -93,7 +93,7 @@ function RegisterForm({ onDone }) {
       ...validate(account, {
         name: rules.name,
         email: rules.email,
-        password: (value) => (value.length >= 6 ? '' : 'Use at least 6 characters.'),
+        password: newPassword,
       }),
       ...validate(business, businessRules),
     };
@@ -101,7 +101,7 @@ function RegisterForm({ onDone }) {
     if (focusFirst(event.currentTarget, found)) return;
     setBusy(true);
     try {
-      await register(account.name.trim(), account.email.trim(), account.password, trimmedBusiness(business, account.name.trim()));
+      await register({ name: account.name.trim(), email: account.email.trim(), password: account.password, phone: business.phone.trim(), business: trimmedBusiness(business, account.name.trim()) });
       onDone();
     } catch (err) {
       if (err.accountCreated) onDone();

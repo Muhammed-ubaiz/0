@@ -2,7 +2,7 @@
 // but only what passes here is stored. Each builder returns a clean record or throws
 // InvalidRequest with a message the admin can act on.
 import { InvalidRequest, isEmail } from './orders.js';
-import { CHANNELS, STATUSES } from './product.js';
+import { CHANNELS, STATUSES, variantId } from './product.js';
 
 const fail = (message) => {
   throw new InvalidRequest(message, 400);
@@ -107,12 +107,16 @@ function tiers(value) {
 function variants(value) {
   if (value == null) return [];
   if (!Array.isArray(value) || value.length > 30) fail('Up to 30 variants.');
-  return value.map((variant, index) => ({
+  const list = value.map((variant, index) => ({
     name: str(variant?.name, `Variant ${index + 1} name`, { min: 1, max: 80 }),
     sku: str(variant?.sku, `Variant ${index + 1} SKU`, { max: 60 }),
     price: money(variant?.price, `Variant ${index + 1} price`),
     stock: int(variant?.stock, `Variant ${index + 1} stock`),
   }));
+  const ids = list.map((variant) => variantId(variant.name));
+  if (ids.some((id) => !id)) fail('Variant names need at least one letter or number.');
+  if (new Set(ids).size !== ids.length) fail('Each variant needs a different name.');
+  return list;
 }
 
 /**

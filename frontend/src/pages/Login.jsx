@@ -216,7 +216,7 @@ export default function Login() {
 
               <motion.p {...enter(0.26)} className="mt-5 text-center text-[14.5px] text-ink/75 short:mt-4">
                 Don’t have an account?{' '}
-                <Link to="/register" className="font-semibold text-blue hover:text-navy hover:underline">Sign Up</Link>
+                <Link to="/register" state={state} className="font-semibold text-blue hover:text-navy hover:underline">Sign Up</Link>
               </motion.p>
               <motion.p {...enter(0.3)} className="mt-1 text-center text-[13.5px] text-ink/70">
                 Just browsing? <Link to="/shop" className="font-medium text-blue hover:underline">Continue to the store</Link>

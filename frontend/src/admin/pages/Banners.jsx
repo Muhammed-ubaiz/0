@@ -151,7 +151,7 @@ function BannerList({ banners, placement, reload }) {
 }
 
 const SECTION_NAMES = {
-  categories: 'Shop by Category', trending: 'Trending Products', offers: 'Special Offers', best: 'Best Sellers', promo: 'Promotional banners',
+  categories: 'Shop by Category', trending: 'Featured Products', offers: 'Special Offers', best: 'Best Sellers', promo: 'Promotional banners',
   new: 'New Arrivals', food: 'Food Packaging Essentials', eco: 'Eco-Friendly Packaging', recommended: 'Recommended Products', why: 'Why Choose Ideal Pack',
 };
 const PICKS = ['trending', 'offers', 'best', 'new', 'food', 'eco', 'recommended'];

@@ -69,6 +69,7 @@ test('coupon form: per-customer limit is a whole number of at least 1', () => {
 // ---- Through the API ------------------------------------------------------------------------
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idealpack-coupons-'));
 process.env.STORE_DRIVER = 'file';
+process.env.ALLOW_GUEST_ORDERS = '1'; // these tests have no sign-in
 process.env.LOCAL_DATA_DIR = dir;
 const write = (col, docs) => fs.writeFileSync(path.join(dir, `${col}.json`), JSON.stringify(docs));
 write('products', {
