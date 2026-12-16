@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Ban, Check, Repeat, Store, UserCheck, UserPlus, Users, Wallet, X } from 'lucide-react';
-import { toast } from '../../lib/toast';
+import { toast } from '../../lib/alert';
 import ExportMenu from '../ExportMenu';
 import { aed, date, dateTime, number, statusLabel } from '../lib';
 import { useAdminData, useSession } from '../useSession';

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Download, Inbox, Mail, MessageCircle, Phone } from 'lucide-react';
-import { toast } from '../../lib/toast';
+import { toast } from '../../lib/alert';
 import { dateTime, downloadCsv, statusLabel } from '../lib';
 import { useAdminData, useSession } from '../useSession';
 import { AButton, Badge, Card, Drawer, Empty, ErrorNote, FilterSelect, PageHeader, Pagination, SearchInput, Select, StatusBadge, Table, TableSkeleton, Tabs, Textarea, td } from '../ui';

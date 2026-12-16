@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Eye, FileText, Monitor, RefreshCw, Smartphone } from 'lucide-react';
 import { saveBlob } from '../../lib/api';
-import { toast } from '../../lib/toast';
+import { toast } from '../../lib/alert';
 import { EMAIL_TYPES } from '../lib';
 import { EmailRow } from '../OrderDocuments';
 import { useSession } from '../useSession';

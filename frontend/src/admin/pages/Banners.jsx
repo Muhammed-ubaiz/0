@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Eye, EyeOff, ImageOff, Pencil, Plus, Trash2 } from 'lucide-react';
 import { imageUrl } from '../../lib/catalog';
-import { toast } from '../../lib/toast';
+import { showError, toast } from '../../lib/alert';
 import ImageManager from '../ImageManager';
 import Picker from '../Picker';
 import { date } from '../lib';
@@ -39,20 +39,18 @@ function BannerDialog({ banner, onClose, onSaved }) {
   const editing = Boolean(banner.id);
   const [form, setForm] = useState({ eyebrow: '', heading: '', subheading: '', buttonText: '', buttonLink: '', desktopImage: '', mobileImage: '', theme: 'dark', order: 0, active: true, ...banner, startsAt: toLocal(banner.startsAt), endsAt: toLocal(banner.endsAt) });
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
   const set = (patch) => setForm((current) => ({ ...current, ...patch }));
   const bind = (key) => ({ value: form[key] ?? '', onChange: (event) => set({ [key]: event.target.value }) });
 
   const save = async () => {
     setSaving(true);
-    setError('');
     try {
       const body = { ...form, startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : null, endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null };
       await call(editing ? `/banners/${banner.id}` : '/banners', { method: editing ? 'PUT' : 'POST', body });
       toast('Banner saved');
       onSaved();
     } catch (err) {
-      setError(err.message);
+      showError(err.message, 'Banner not saved');
     } finally {
       setSaving(false);
     }
@@ -63,7 +61,7 @@ function BannerDialog({ banner, onClose, onSaved }) {
       size="lg"
       title={`${editing ? 'Edit' : 'Add'} ${form.placement === 'wholesale' ? 'wholesale banner' : 'homepage slide'}`}
       onClose={onClose}
-      footer={<>{error && <p role="alert" className="mr-auto self-center text-[13px] font-medium text-red">{error}</p>}<AButton variant="secondary" onClick={onClose}>Cancel</AButton><AButton onClick={save} loading={saving}>Save banner</AButton></>}
+      footer={<><AButton variant="secondary" onClick={onClose}>Cancel</AButton><AButton onClick={save} loading={saving}>Save banner</AButton></>}
     >
       <div className="space-y-4">
         <div>

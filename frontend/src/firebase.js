@@ -84,6 +84,30 @@ export function loadFirestore() {
   return firestorePromise;
 }
 
+/**
+ * The full Firestore SDK, for the cart's live updates (the "lite" build above can't listen).
+ * Downloaded only once a customer is signed in. Nothing is cached on disk, so no cart stays
+ * behind on a shared computer.
+ */
+let liveFirestorePromise;
+export function loadLiveFirestore() {
+  if (!isFirebaseConfigured) return Promise.resolve(null);
+  // Auth first, so every request carries the signed-in user's token.
+  liveFirestorePromise ??= Promise.all([loadApp(), import('firebase/firestore'), loadAuthSdk()]).then(([app, fs]) => {
+    const db = fs.initializeFirestore(app, { localCache: fs.memoryLocalCache() });
+    const emulator = import.meta.env.DEV && import.meta.env.VITE_FIRESTORE_EMULATOR;
+    if (emulator) {
+      const [host, port] = emulator.split(':');
+      fs.connectFirestoreEmulator(db, host, Number(port));
+    }
+    return { ...fs, db };
+  });
+  liveFirestorePromise.catch(() => {
+    liveFirestorePromise = undefined; // try again next time (for example after a lost connection)
+  });
+  return liveFirestorePromise;
+}
+
 export function loadStorage() {
   if (!isFirebaseConfigured) return Promise.resolve(null);
   storagePromise ??= Promise.all([loadApp(), import('firebase/storage')]).then(([app, st]) => ({ ...st, storage: st.getStorage(app) }));

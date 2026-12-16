@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Copy, Database, Download, MoreHorizontal, Package, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { imageUrl } from '../../lib/catalog';
-import { toast } from '../../lib/toast';
+import { toast } from '../../lib/alert';
 import { aed, countsAsRevenue, dateTime, downloadCsv, number, parseCsv, stockState } from '../lib';
 import { useSalesOrders } from '../useSalesOrders';
 import ProductForm from '../ProductForm';

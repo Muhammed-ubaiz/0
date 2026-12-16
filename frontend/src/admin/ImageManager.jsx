@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ImagePlus, Link2, Loader2, Star, Trash2 } from 'lucide-react';
 import { imageUrl } from '../lib/catalog';
-import { toast } from '../lib/toast';
+import { toast } from '../lib/alert';
 import { uploadImage } from './lib';
 import { useSession } from './useSession';
 import { AButton } from './ui';

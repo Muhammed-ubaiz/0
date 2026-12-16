@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, BadgeCheck, Loader2, Lock, Mail, User, X } from 'lucide-react';
 import { useAuth } from '../../context/auth';
+import { showError } from '../../lib/alert';
 import { products } from '../../lib/catalog';
 import { useDialog } from '../../lib/useDialog';
 import { businessRules, emptyBusiness, rules, validate } from '../../lib/validation';
@@ -29,10 +30,6 @@ const focusFirst = (form, errors) => {
   return Boolean(first);
 };
 
-function ErrorText({ children }) {
-  return children ? <p role="alert" className="rounded-md border border-red/30 px-3.5 py-2.5 text-[13.5px] font-medium text-red">{children}</p> : null;
-}
-
 function SubmitButton({ busy, children }) {
   return (
     <button type="submit" disabled={busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-brand text-[15px] font-bold text-white transition-colors hover:bg-navy disabled:opacity-60">
@@ -46,7 +43,6 @@ function SignInForm({ onDone }) {
   const { signIn } = useAuth();
   const [values, setValues] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
-  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const submit = async (event) => {
@@ -54,13 +50,12 @@ function SignInForm({ onDone }) {
     const found = validate(values, { email: rules.email, password: (value) => (value ? '' : 'Please enter your password.') });
     setErrors(found);
     if (focusFirst(event.currentTarget, found)) return;
-    setError('');
     setBusy(true);
     try {
       await signIn(values.email.trim(), values.password);
       onDone();
     } catch (err) {
-      setError(err.message);
+      showError(err.message, 'Sign-in failed');
     } finally {
       setBusy(false);
     }
@@ -80,7 +75,6 @@ function SignInForm({ onDone }) {
     <form onSubmit={submit} noValidate className="space-y-4">
       <Field label="Email" icon={Mail} type="email" inputMode="email" required autoComplete="email" {...bind('email')} />
       <Field label="Password" icon={Lock} type="password" required autoComplete="current-password" {...bind('password')} />
-      <ErrorText>{error}</ErrorText>
       <SubmitButton busy={busy}>{busy ? 'Signing in…' : 'Sign in'}</SubmitButton>
     </form>
   );
@@ -91,7 +85,6 @@ function RegisterForm({ onDone }) {
   const [account, setAccount] = useState({ name: '', email: '', password: '' });
   const [business, setBusiness] = useState(emptyBusiness);
   const [errors, setErrors] = useState({});
-  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const submit = async (event) => {
@@ -106,14 +99,13 @@ function RegisterForm({ onDone }) {
     };
     setErrors(found);
     if (focusFirst(event.currentTarget, found)) return;
-    setError('');
     setBusy(true);
     try {
       await register(account.name.trim(), account.email.trim(), account.password, trimmedBusiness(business, account.name.trim()));
       onDone();
     } catch (err) {
       if (err.accountCreated) onDone();
-      else setError(err.message);
+      else showError(err.message, 'Account not created');
     } finally {
       setBusy(false);
     }
@@ -146,7 +138,6 @@ function RegisterForm({ onDone }) {
           setErrors((current) => ({ ...current, [name]: undefined }));
         }}
       />
-      <ErrorText>{error}</ErrorText>
       <SubmitButton busy={busy}>{busy ? 'Creating account…' : 'Create business account'}</SubmitButton>
     </form>
   );
@@ -156,7 +147,6 @@ function ShopDetailsForm({ onDone }) {
   const { saveBusiness, user } = useAuth();
   const [business, setBusiness] = useState(emptyBusiness);
   const [errors, setErrors] = useState({});
-  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const submit = async (event) => {
@@ -164,13 +154,12 @@ function ShopDetailsForm({ onDone }) {
     const found = validate(business, businessRules);
     setErrors(found);
     if (focusFirst(event.currentTarget, found)) return;
-    setError('');
     setBusy(true);
     try {
       await saveBusiness(trimmedBusiness(business, user?.displayName ?? ''));
       onDone();
     } catch (err) {
-      setError(err.message || 'We couldn’t save your details. Please try again.');
+      showError(err.message || 'Please try again.', 'Request not sent');
     } finally {
       setBusy(false);
     }
@@ -187,7 +176,6 @@ function ShopDetailsForm({ onDone }) {
           setErrors((current) => ({ ...current, [name]: undefined }));
         }}
       />
-      <ErrorText>{error}</ErrorText>
       <SubmitButton busy={busy}>{busy ? 'Sending…' : 'Send wholesale request'}</SubmitButton>
     </form>
   );

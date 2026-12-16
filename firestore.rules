@@ -208,6 +208,21 @@ service cloud.firestore {
         && request.resource.data.wholesale.status in ['none', 'pending', 'approved', 'rejected']
         && request.resource.data.get('blocked', false) is bool;
       allow delete: if false;
+
+      // The customer's cart, one document per product and mode. Only that customer can see or
+      // change it (not staff either). It holds what and how many, never a price: the order server
+      // works out prices and stock itself. The fixed document ID rules out duplicate lines.
+      match /cart/{itemId} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['handle', 'mode', 'quantity', 'addedAt'])
+          && isText(request.resource.data.handle, 1, 250)
+          && request.resource.data.mode in ['retail', 'wholesale']
+          && itemId == request.resource.data.handle + ':' + request.resource.data.mode
+          && request.resource.data.quantity is int
+          && request.resource.data.quantity >= 1 && request.resource.data.quantity <= 999
+          && request.resource.data.addedAt is int;
+      }
     }
 
     // Coupons are checked at checkout by the backend; customers never read them directly.

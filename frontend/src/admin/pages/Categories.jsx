@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, FolderTree, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import { imageUrl } from '../../lib/catalog';
-import { toast } from '../../lib/toast';
+import { showError, toast } from '../../lib/alert';
 import ImageManager from '../ImageManager';
 import { useAdminData, useSession } from '../useSession';
 import { AButton, Badge, Card, Empty, ErrorNote, Input, Modal, PageHeader, Select, Table, TableSkeleton, Textarea, Toggle, td } from '../ui';
@@ -19,19 +19,17 @@ function CategoryDialog({ category, categories, onClose, onSaved }) {
     parent: category?.parent ?? '',
   });
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
   const set = (patch) => setForm((current) => ({ ...current, ...patch }));
   const parents = categories.filter((item) => !item.parent && item.handle !== category?.handle);
 
   const save = async () => {
     setSaving(true);
-    setError('');
     try {
       await call(editing ? `/categories/${category.handle}` : '/categories', { method: editing ? 'PUT' : 'POST', body: { ...form, handle: form.handle || slugify(form.name), parent: form.parent || null } });
       toast(editing ? 'Category saved' : 'Category created');
       onSaved();
     } catch (err) {
-      setError(err.message);
+      showError(err.message, 'Category not saved');
     } finally {
       setSaving(false);
     }
@@ -41,7 +39,7 @@ function CategoryDialog({ category, categories, onClose, onSaved }) {
     <Modal
       title={editing ? `Edit ${category.name}` : 'Add category'}
       onClose={onClose}
-      footer={<>{error && <p role="alert" className="mr-auto self-center text-[13px] font-medium text-red">{error}</p>}<AButton variant="secondary" onClick={onClose}>Cancel</AButton><AButton onClick={save} loading={saving}>Save</AButton></>}
+      footer={<><AButton variant="secondary" onClick={onClose}>Cancel</AButton><AButton onClick={save} loading={saving}>Save</AButton></>}
     >
       <div className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">

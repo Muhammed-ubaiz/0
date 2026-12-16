@@ -7,6 +7,7 @@ import Button from '../components/ui/Button';
 import Field from '../components/ui/Field';
 import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
+import { showAlert, showError } from '../lib/alert';
 import { businessRules, emptyBusiness, validate } from '../lib/validation';
 
 export default function Register() {
@@ -18,7 +19,6 @@ export default function Register() {
   const [isBusiness, setIsBusiness] = useState(true);
   const [business, setBusiness] = useState(emptyBusiness);
   const [errors, setErrors] = useState({});
-  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   if (user && !busy) return <Navigate to="/account" replace state={state} />;
@@ -30,7 +30,6 @@ export default function Register() {
 
   const submit = async (event) => {
     event.preventDefault();
-    setError('');
     if (isBusiness) {
       const found = validate(business, businessRules);
       setErrors(found);
@@ -52,10 +51,15 @@ export default function Register() {
           }
         : null;
       await register(form.name.trim(), form.email.trim(), form.password, details);
+      showAlert({ tone: 'success', title: 'Account created', text: isBusiness ? 'Our team will check your shop details, usually within one working day.' : 'Welcome to Ideal Pack.' });
       navigate(isBusiness ? '/account?tab=wholesale' : state?.from ?? '/account', { replace: true });
     } catch (err) {
-      if (err.accountCreated) navigate('/account', { replace: true, state });
-      else setError(err.message);
+      if (err.accountCreated) {
+        showAlert({ tone: 'warning', title: 'Account created', text: err.message });
+        navigate('/account', { replace: true, state });
+      } else {
+        showError(err.message, 'Account not created');
+      }
     } finally {
       setBusy(false);
     }
@@ -64,7 +68,7 @@ export default function Register() {
   return (
     <AuthShell title="Create your account" intro="Save your details for faster reordering, and buy wholesale packs with a business account." wide={isBusiness}>
       <Seo title="Create an account" noindex />
-      {!isAuthConfigured && <AuthNotice>Accounts are coming soon. You can still order as a guest in the meantime.</AuthNotice>}
+      {!isAuthConfigured && <AuthNotice>Accounts are coming soon. Please order on WhatsApp in the meantime.</AuthNotice>}
       <form onSubmit={submit} noValidate={isBusiness} className="space-y-4 short:space-y-3">
         {/* With a business account on desktop: your account on the left, shop details on the right,
             so the whole form fits on a laptop screen. Phones and tablets keep one column. */}
@@ -99,7 +103,6 @@ export default function Register() {
           )}
         </div>
 
-        {error && <p role="alert" className="text-[14px] font-medium text-red">{error}</p>}
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy ? 'Creating account…' : 'Create account'}
         </Button>

@@ -9,7 +9,6 @@ import Footer from './Footer';
 import Header from './Header';
 import MobileNav from './MobileNav';
 import CompareBar from '../product/CompareBar';
-import Toaster from '../ui/Toaster';
 import { compareList } from '../../lib/storedList';
 
 export default function StoreLayout() {
@@ -47,7 +46,6 @@ export default function StoreLayout() {
       <CartDrawer />
       {!ownBottomBar && <MobileNav />}
       {!onCompare && pathname !== '/checkout' && <CompareBar />}
-      <Toaster />
       {/* Shown only while a WhatsApp business number is configured in data/site.js. */}
       {contact.whatsappNumber && pathname !== '/checkout' && (
         <a

@@ -8,7 +8,7 @@ import { useQuote } from '../../context/quote';
 import QuantityStepper from '../ui/QuantityStepper';
 import { defaultMode, isWholesale, unitPrice, wholesaleMoq } from '../../lib/wholesale';
 import { COMPARE_MAX, compareList } from '../../lib/storedList';
-import { toast } from '../../lib/toast';
+import { toast } from '../../lib/alert';
 import WholesaleLock from './WholesaleLock';
 import QuickView from './QuickView';
 import { categoryName, discountPercent, formatAED, imageUrl, productSpecs, specLine } from '../../lib/catalog';

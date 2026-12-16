@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronRight, CircleAlert, Download, ExternalLink, FileText, Loader2, MessageCircle, Package, RefreshCw, Truck } from 'lucide-react';
 import { useAuth } from '../../context/auth';
 import { whatsappLink } from '../../data/site';
+import { showError } from '../../lib/alert';
 import { saveBlob } from '../../lib/api';
 import { formatAED } from '../../lib/catalog';
 import Button from '../ui/Button';
@@ -86,15 +87,13 @@ function Timeline({ order }) {
 function Documents({ order }) {
   const { downloadInvoice } = useAuth();
   const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
   const docs = [order.invoice && { key: 'invoice', label: 'Invoice', ...order.invoice }, order.creditNote && { key: 'credit-note', label: 'Credit note', ...order.creditNote }].filter(Boolean);
   const download = async (doc) => {
     setBusy(doc.key);
-    setError('');
     try {
       saveBlob(await downloadInvoice(order.orderId, doc.key), `${doc.number}.pdf`);
     } catch (err) {
-      setError(err.message);
+      showError(err.message, 'Download failed');
     } finally {
       setBusy('');
     }
@@ -116,7 +115,6 @@ function Documents({ order }) {
       ) : (
         <p className="mt-1 text-ink/65">{['cancelled', 'returned'].includes(order.orderStatus) ? 'This order wasn’t invoiced.' : 'Your invoice will be ready here, and emailed to you, once the order is delivered or paid.'}</p>
       )}
-      {error && <p role="alert" className="mt-2 text-[13px] text-red">{error}</p>}
     </div>
   );
 }

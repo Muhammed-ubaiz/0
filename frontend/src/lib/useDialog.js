@@ -33,6 +33,8 @@ export function useDialog(onClose, open = true) {
 
     const onKey = (event) => {
       if (stack[stack.length - 1] !== node) return;
+      // A question or alert on top of this dialog handles its own keys (lib/alert.js).
+      if (document.querySelector('.swal2-popup.swal2-modal')) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         closeRef.current();

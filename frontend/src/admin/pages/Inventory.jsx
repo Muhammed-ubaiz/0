@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Boxes, Download, History, SlidersHorizontal } from 'lucide-react';
-import { toast } from '../../lib/toast';
+import { showError, toast } from '../../lib/alert';
 import { dateTime, downloadCsv, number, stockState } from '../lib';
 import { useAdminData, useSession } from '../useSession';
 import { AButton, Card, Drawer, Empty, ErrorNote, FilterSelect, Input, Modal, PageHeader, Pagination, SearchInput, Select, StatCard, StatusBadge, Table, TableSkeleton, Tabs, td } from '../ui';
@@ -13,20 +13,18 @@ function AdjustDialog({ product, onClose, onDone }) {
   const { call } = useSession();
   const [form, setForm] = useState({ mode: 'add', quantity: '', reason: '', lowStockThreshold: String(product.lowStockThreshold ?? 10) });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const current = product.stock ?? 0;
   const qty = Number(form.quantity) || 0;
   const after = form.mode === 'set' ? qty : form.mode === 'add' ? current + qty : current - qty;
 
   const save = async () => {
     setBusy(true);
-    setError('');
     try {
       await call('/inventory/adjust', { method: 'POST', body: { handle: product.handle, ...form, quantity: Number(form.quantity) } });
       toast(`Stock updated: ${number(after)}`);
       onDone();
     } catch (err) {
-      setError(err.message);
+      showError(err.message, 'Stock not changed');
     } finally {
       setBusy(false);
     }
@@ -37,7 +35,7 @@ function AdjustDialog({ product, onClose, onDone }) {
       title="Adjust stock"
       size="sm"
       onClose={onClose}
-      footer={<>{error && <p role="alert" className="mr-auto self-center text-[13px] font-medium text-red">{error}</p>}<AButton variant="secondary" onClick={onClose}>Cancel</AButton><AButton onClick={save} loading={busy} disabled={form.quantity === '' || form.reason.trim().length < 2 || after < 0}>Save</AButton></>}
+      footer={<><AButton variant="secondary" onClick={onClose}>Cancel</AButton><AButton onClick={save} loading={busy} disabled={form.quantity === '' || form.reason.trim().length < 2 || after < 0}>Save</AButton></>}
     >
       <p className="text-[14px] font-semibold">{product.title}</p>
       <p className="text-[13px] text-ink/60">Now: {product.stock == null ? 'not tracked' : `${number(current)} in stock`}</p>

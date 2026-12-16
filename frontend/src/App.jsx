@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from '
 import { MotionConfig } from 'framer-motion';
 import ErrorBoundary from './components/layout/ErrorBoundary';
 import StoreLayout from './components/layout/StoreLayout';
+import AlertHost from './components/ui/AlertHost';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import CategoryPage from './pages/Category';
@@ -97,6 +98,7 @@ export default function App() {
       <AuthProvider>
         <CartProvider>
           <BrowserRouter>
+            <AlertHost />
             <Pages />
           </BrowserRouter>
         </CartProvider>

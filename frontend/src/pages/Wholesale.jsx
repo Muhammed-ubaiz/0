@@ -15,7 +15,7 @@ import { contact, whatsappLink } from '../data/site';
 import { getProduct, imageUrl, productSpecs, wholesaleCategories, wholesaleProducts } from '../lib/catalog';
 import { FREE_DELIVERY_FROM } from '../lib/pricing';
 import { breadcrumbLd, itemListLd } from '../lib/seo';
-import { toast } from '../lib/toast';
+import { toast } from '../lib/alert';
 
 // The largest carton, from the admin's units-per-carton or the product name; 0 when none says.
 const BULK_PIECES = wholesaleProducts.reduce((most, product) => Math.max(most, Number(product.wholesale?.unitsPerCarton) || 0, Number(productSpecs(product).pieces) || 0), 0);

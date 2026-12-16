@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ShoppingBag, Trash2 } from 'lucide-react';
+import CartPending from '../components/catalog/CartPending';
 import OrderSummary from '../components/catalog/OrderSummary';
 import FreeDeliveryMeter from '../components/layout/FreeDeliveryMeter';
 import Button from '../components/ui/Button';
@@ -9,22 +10,40 @@ import Field from '../components/ui/Field';
 import PageIntro from '../components/ui/PageIntro';
 import QuantityStepper from '../components/ui/QuantityStepper';
 import Seo from '../components/ui/Seo';
+import { useAuth } from '../context/auth';
 import { useCart } from '../context/cart';
 import { formatAED, imageUrl } from '../lib/catalog';
 import { totalsFor } from '../lib/pricing';
 
+/** Starts fresh for each account, so one customer's order notes never carry over to the next. */
 export default function Cart() {
-  const { cart, updateQuantity, removeFromCart, totalItems } = useCart();
+  const { user } = useAuth();
+  return <CartContents key={user?.uid ?? 'guest'} user={user} />;
+}
+
+function CartContents({ user }) {
+  const { cart, cartStatus, updateQuantity, removeFromCart, totalItems } = useCart();
   const { toMinimum, minOrder } = totalsFor(cart);
   const [note, setNote] = useState('');
+
+  if (cartStatus !== 'ready') {
+    return (
+      <>
+        <Seo title="Your cart" noindex />
+        <PageIntro title="Your cart" crumbs={[{ label: 'Cart' }]} />
+        <CartPending />
+      </>
+    );
+  }
 
   if (!cart.length) {
     return (
       <>
         <Seo title="Your cart" noindex />
         <PageIntro title="Your cart" crumbs={[{ label: 'Cart' }]} />
-        <EmptyState icon={ShoppingBag} title="Your cart is empty" text="Browse the range and add what your kitchen needs.">
-          <Button to="/shop">Start shopping</Button>
+        <EmptyState icon={ShoppingBag} title="Your cart is empty" text={user ? 'Browse the range and add what your kitchen needs.' : 'Sign in to add products and see your saved cart.'}>
+          {!user && <Button to="/login" state={{ from: '/cart' }}>Sign in</Button>}
+          <Button to="/shop" variant={user ? 'brand' : 'outline'}>Start shopping</Button>
         </EmptyState>
       </>
     );
@@ -69,7 +88,7 @@ export default function Cart() {
                 The minimum order is <strong>{formatAED(minOrder)}</strong>. Add <strong>{formatAED(toMinimum)}</strong> more to check out.
               </p>
             )}
-            <Button to="/checkout" state={{ note }} variant="red" size="lg" className="mt-5 w-full">
+            <Button to="/checkout" state={{ note, uid: user?.uid }} variant="red" size="lg" className="mt-5 w-full">
               Proceed to checkout <ArrowRight size={18} />
             </Button>
             <Link to="/shop" className="mt-3 block text-center text-[14px] font-semibold text-blue hover:text-navy">Continue shopping</Link>

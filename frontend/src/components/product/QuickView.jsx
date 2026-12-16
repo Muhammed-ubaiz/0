@@ -30,7 +30,7 @@ export default function QuickView({ product, onClose }) {
   const panel = useDialog(onClose);
 
   const handleAdd = () => {
-    addToCart(product, quantity);
+    if (!addToCart(product, quantity)) return;
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
   };

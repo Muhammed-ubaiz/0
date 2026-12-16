@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle2, Loader2, Mail, Phone, User } from 'lucide-react';
 import { useAuth } from '../../context/auth';
+import { showAlert, showError, toast } from '../../lib/alert';
 import { rules } from '../../lib/validation';
 import Button from '../ui/Button';
 import Field from '../ui/Field';
@@ -10,13 +11,12 @@ export default function AccountProfile() {
   const { user, account, saveDetails, resetPassword } = useAuth();
   const [values, setValues] = useState({ name: account.profile?.name || user.displayName || '', phone: account.profile?.phone ?? '' });
   const [errors, setErrors] = useState({});
-  const [state, setState] = useState({ status: 'idle', message: '' });
+  const [saving, setSaving] = useState(false);
   const [reset, setReset] = useState('');
 
   const change = (name) => (event) => {
     setValues((current) => ({ ...current, [name]: event.target.value }));
     setErrors((current) => ({ ...current, [name]: undefined }));
-    if (state.status !== 'saving') setState({ status: 'idle', message: '' });
   };
 
   const submit = async (event) => {
@@ -26,12 +26,14 @@ export default function AccountProfile() {
     if (values.phone.trim() && rules.phone(values.phone)) found.phone = rules.phone(values.phone);
     setErrors(found);
     if (Object.keys(found).length) return;
-    setState({ status: 'saving', message: '' });
+    setSaving(true);
     try {
       await saveDetails(values);
-      setState({ status: 'saved', message: '' });
+      toast('Your details are saved');
     } catch (error) {
-      setState({ status: 'error', message: error.message });
+      showError(error.message, 'Details not saved');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -43,6 +45,7 @@ export default function AccountProfile() {
       // The same answer either way.
     }
     setReset('sent');
+    showAlert({ tone: 'success', title: 'Check your email', text: `We’ve sent a password reset link to ${user.email}.` });
   };
 
   return (
@@ -53,11 +56,9 @@ export default function AccountProfile() {
           <Field label="Phone" icon={Phone} type="tel" inputMode="tel" autoComplete="tel" placeholder="050 123 4567" value={values.phone} onChange={change('phone')} error={errors.phone} hint="Used for delivery calls." />
           <Field label="Email" icon={Mail} type="email" value={user.email ?? ''} readOnly disabled className="sm:col-span-2" hint="Your sign-in address." />
         </div>
-        {state.status === 'error' && <p role="alert" className="rounded-md border border-red/30 px-4 py-3 text-[14px] font-medium text-red">{state.message}</p>}
-        {state.status === 'saved' && <p role="status" className="flex items-center gap-2 text-[14.5px] font-semibold text-navy"><CheckCircle2 size={18} className="text-blue" aria-hidden="true" /> Your details are saved.</p>}
-        <Button type="submit" disabled={state.status === 'saving'}>
-          {state.status === 'saving' && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
-          {state.status === 'saving' ? 'Saving…' : 'Save details'}
+        <Button type="submit" disabled={saving}>
+          {saving && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+          {saving ? 'Saving…' : 'Save details'}
         </Button>
       </form>
 

@@ -1,12 +1,12 @@
 // The admin dashboard's building blocks. Kept in one file so every page looks the same.
 // Design: white cards on a light grey canvas, thin borders, soft shadows, compact spacing,
 // navy primary actions and dot-style status pills.
-import { useCallback, useId, useRef, useState } from 'react';
+import { useId } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Inbox, Loader2, Minus, Search, X } from 'lucide-react';
 import { useDialog } from '../lib/useDialog';
-import { ConfirmContext, cx } from './hooks';
+import { cx } from './hooks';
 
 // ---- Buttons and badges ----------------------------------------------------------------
 
@@ -328,40 +328,3 @@ export function Drawer({ title, subtitle, onClose, children, footer, width = 'ma
     document.body,
   );
 }
-
-export function ConfirmProvider({ children }) {
-  const [request, setRequest] = useState(null);
-  const resolver = useRef(null);
-  const confirm = useCallback((options) => new Promise((resolve) => {
-    resolver.current = resolve;
-    setRequest(options);
-  }), []);
-  const close = useCallback((answer) => {
-    resolver.current?.(answer);
-    resolver.current = null;
-    setRequest(null);
-  }, []);
-  const cancel = useCallback(() => close(false), [close]);
-
-  return (
-    <ConfirmContext.Provider value={confirm}>
-      {children}
-      {request && (
-        <Modal
-          title={request.title}
-          onClose={cancel}
-          size="sm"
-          footer={
-            <>
-              <AButton variant="secondary" onClick={cancel}>Cancel</AButton>
-              <AButton variant={request.danger ? 'danger' : 'primary'} onClick={() => close(true)}>{request.confirmLabel ?? 'Confirm'}</AButton>
-            </>
-          }
-        >
-          <p className="text-[14px] leading-relaxed text-ink/75">{request.message}</p>
-        </Modal>
-      )}
-    </ConfirmContext.Provider>
-  );
-}
-

@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Banknote, Building2, CheckCircle2, Lock, MessageCircle, Store } from 'lucide-react';
+import CartPending from '../components/catalog/CartPending';
 import CouponField from '../components/catalog/CouponField';
 import OrderSummary from '../components/catalog/OrderSummary';
 import Button from '../components/ui/Button';
@@ -11,6 +12,7 @@ import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import { useAuth } from '../context/auth';
 import { useCart } from '../context/cart';
 import { siteInfo, whatsappLink } from '../data/site';
+import { showAlert } from '../lib/alert';
 import { api, isApiConfigured } from '../lib/api';
 import { formatAED, imageUrl } from '../lib/catalog';
 import { totalsFor } from '../lib/pricing';
@@ -96,8 +98,14 @@ function Confirmation({ order }) {
   );
 }
 
+/** Starts fresh for each account: no name, address, coupon or order carries over to the next customer. */
 export default function Checkout() {
-  const { cart, clearCart, hasWholesale } = useCart();
+  const { user } = useAuth();
+  return <CheckoutForm key={user?.uid ?? 'guest'} />;
+}
+
+function CheckoutForm() {
+  const { cart, cartStatus, clearCart, hasWholesale } = useCart();
   const { user, account, canBuyWholesale } = useAuth();
   // Addresses saved on the customer's account fill in the delivery step.
   const savedAddresses = account.profile?.addresses ?? [];
@@ -127,7 +135,7 @@ export default function Checkout() {
   const blocked = (hasWholesale && !canBuyWholesale) || toMinimum > 0;
   // Contact fields start empty (undefined) and show the signed-in customer's details until edited.
   const [form, setForm] = useState({
-    firstName: undefined, lastName: undefined, email: undefined, phone: undefined, emirate: 'Dubai', city: '', address: '', building: '', paymentMethod: offeredPayments()[0]?.value ?? 'cash_on_delivery', notes: state?.note ?? '',
+    firstName: undefined, lastName: undefined, email: undefined, phone: undefined, emirate: 'Dubai', city: '', address: '', building: '', paymentMethod: offeredPayments()[0]?.value ?? 'cash_on_delivery', notes: (state?.uid === user?.uid && state?.note) || '',
   });
   const [accountFirst = '', ...accountRest] = (profile?.name || user?.displayName || '').trim().split(/\s+/);
   const accountDetails = user ? { firstName: accountFirst, lastName: accountRest.join(' '), email: user.email ?? '', phone: profile?.phone ?? '' } : {};
@@ -145,11 +153,21 @@ export default function Checkout() {
   // What the server will charge: coupon, delivery and VAT worked out the same way it does.
   const payable = totalsFor(cart, coupon?.discount ?? 0).total;
   const sending = useRef(false);
+  // False once this customer has left the page or signed out: a late answer then shows nothing.
+  const shown = useRef(false);
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
   // One id per checkout, so a retried or repeated submit can't create a second order.
   const requestId = useRef(null);
 
   if (order) return <Confirmation order={order} />;
-  if (!cart.length) return <Navigate to="/cart" replace />;
+  if (cartStatus !== 'ready') return <><Seo title="Checkout" noindex /><CartPending /></>;
+  // While an order is being sent the cart may empty just before the thank-you page shows.
+  if (!cart.length && !submitting) return <Navigate to="/cart" replace />;
 
   const bind = (name) => ({
     name,
@@ -196,13 +214,26 @@ export default function Checkout() {
         },
       });
       if (!data.order?.orderId) throw new Error('No order number returned');
-      setOrder(data.order);
       clearCart();
+      if (!shown.current) return;
+      setOrder(data.order);
+      showAlert({ tone: 'success', title: 'Order placed', text: `Your order number is ${data.order.orderId}.` });
     } catch (error) {
+      if (!shown.current) return;
       // 422: the coupon can't be used any more (expired, used up, switched off). Show why and
       // drop it, so the customer can place the order without it.
       if (error.status === 422 && coupon) setCoupon(null);
-      setFailure({ unavailable: error.unavailable !== false, message: [400, 401, 403, 409, 422].includes(error.status) ? (error.status === 422 && coupon ? `${error.message} We’ve removed the coupon: check the new total and place your order again.` : error.message) : '' });
+      const unavailable = error.unavailable !== false;
+      let message = [400, 401, 403, 409, 422].includes(error.status) ? error.message : '';
+      if (error.status === 422 && coupon) message += ' We’ve removed the coupon: check the new total and place your order again.';
+      // Also kept on the page, so the WhatsApp option stays after the pop-up is closed.
+      setFailure({ unavailable, message });
+      showAlert({
+        tone: 'error',
+        title: 'Order not placed',
+        text: message || 'We couldn’t place your order online, and you have not been charged.',
+        action: unavailable ? { label: 'Send order on WhatsApp', href: whatsappLink(orderMessage(cart, values, payable)) } : undefined,
+      });
     } finally {
       sending.current = false;
       setSubmitting(false);

@@ -5,6 +5,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Info, Loader2, Lock
 import Button from '../components/ui/Button';
 import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
+import { showAlert, showError, toast } from '../lib/alert';
 
 const input =
   'h-13 w-full rounded-md short:h-12 border border-navy/15 bg-white pl-11 text-[15px] text-ink shadow-card transition-all placeholder:text-ink/40 hover:border-navy/30 focus:border-blue focus:shadow-[0_0_0_4px_rgb(0_84_184/0.12)] focus:outline-none';
@@ -46,15 +47,13 @@ export default function Login() {
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(null);
-  const [message, setMessage] = useState(null);
 
-  const run = async (kind, action) => {
-    setMessage(null);
+  const run = async (kind, action, failed = 'Sign-in failed') => {
     setBusy(kind);
     try {
       await action();
     } catch (err) {
-      setMessage({ tone: 'error', text: err.message });
+      showError(err.message, failed);
     } finally {
       setBusy(null);
     }
@@ -64,19 +63,20 @@ export default function Login() {
     event.preventDefault();
     run('password', async () => {
       await signIn(email.trim(), password, remember);
+      toast('You’re signed in');
       navigate(state?.from ?? '/', { replace: true });
     });
   };
 
   const forgot = () => {
     if (!email.trim()) {
-      setMessage({ tone: 'info', text: 'Enter your email address above, then choose “Forgot password?” again.' });
+      showAlert({ tone: 'warning', title: 'Enter your email address first', text: 'Then choose “Forgot password?” again.' });
       return;
     }
     run('reset', async () => {
       await resetPassword(email.trim());
-      setMessage({ tone: 'success', text: `If an account exists for ${email.trim()}, we’ve sent a link to reset your password.` });
-    });
+      showAlert({ tone: 'success', title: 'Check your email', text: `If an account exists for ${email.trim()}, we’ve sent a link to reset your password.` });
+    }, 'Reset link not sent');
   };
 
   const close = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'));
@@ -84,6 +84,7 @@ export default function Login() {
   const google = () =>
     run('google', async () => {
       await signInWithGoogle(remember);
+      toast('You’re signed in');
       navigate(state?.from ?? '/', { replace: true });
     });
 
@@ -131,7 +132,7 @@ export default function Login() {
               </motion.div>
 
               <motion.form {...enter(0.18)} onSubmit={submit} noValidate={false} className="mt-5 space-y-4 short:mt-4 short:space-y-3">
-                {!isAuthConfigured && <Message tone="info">Accounts are coming soon. You can still order as a guest in the meantime.</Message>}
+                {!isAuthConfigured && <Message tone="info">Accounts are coming soon. Please order on WhatsApp in the meantime.</Message>}
 
                 <div>
                   <label htmlFor="login-email" className="mb-1.5 block text-[13.5px] font-semibold text-navy">Email address</label>
@@ -177,8 +178,6 @@ export default function Login() {
                   Remember me
                 </label>
 
-                {message && <Message tone={message.tone}>{message.text}</Message>}
-
                 <button
                   type="submit"
                   disabled={busy !== null}
@@ -220,7 +219,7 @@ export default function Login() {
                 <Link to="/register" className="font-semibold text-blue hover:text-navy hover:underline">Sign Up</Link>
               </motion.p>
               <motion.p {...enter(0.3)} className="mt-1 text-center text-[13.5px] text-ink/70">
-                Just browsing? <Link to="/shop" className="font-medium text-blue hover:underline">Continue as guest</Link>
+                Just browsing? <Link to="/shop" className="font-medium text-blue hover:underline">Continue to the store</Link>
               </motion.p>
             </>
           )}

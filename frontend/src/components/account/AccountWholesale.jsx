@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BadgeCheck, CircleAlert, Clock, Loader2, Send, Store } from 'lucide-react';
 import { useAuth } from '../../context/auth';
+import { askConfirm, showAlert, showError, toast } from '../../lib/alert';
 import { businessRules, emptyBusiness, validate } from '../../lib/validation';
 import Button from '../ui/Button';
 import BusinessFields from './BusinessFields';
@@ -23,7 +24,7 @@ function RequestForm({ initial, onSent }) {
   const { user, saveBusiness } = useAuth();
   const [values, setValues] = useState(() => ({ ...emptyBusiness, contactName: user.displayName ?? '', ...(initial ?? {}) }));
   const [errors, setErrors] = useState({});
-  const [state, setState] = useState({ status: 'idle', message: '' });
+  const [saving, setSaving] = useState(false);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -34,12 +35,15 @@ function RequestForm({ initial, onSent }) {
       event.currentTarget.elements.namedItem(first)?.focus();
       return;
     }
-    setState({ status: 'saving', message: '' });
+    setSaving(true);
     try {
       await saveBusiness(values);
+      showAlert({ tone: 'success', title: 'Request sent', text: 'Our team checks wholesale requests within one working day.' });
       onSent?.();
     } catch (error) {
-      setState({ status: 'error', message: error.message || 'We couldn’t send your request. Please try again.' });
+      showError(error.message || 'Please try again.', 'Request not sent');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -51,13 +55,11 @@ function RequestForm({ initial, onSent }) {
         onChange={(name, value) => {
           setValues((current) => ({ ...current, [name]: value }));
           if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }));
-          if (state.status !== 'saving') setState({ status: 'idle', message: '' });
         }}
       />
-      {state.status === 'error' && <p role="alert" className="mt-4 rounded-md border border-red/30 px-4 py-3 text-[14px] font-medium text-red">{state.message}</p>}
-      <Button type="submit" size="lg" className="mt-5" disabled={state.status === 'saving'}>
-        {state.status === 'saving' ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
-        {state.status === 'saving' ? 'Sending…' : 'Request a wholesale account'}
+      <Button type="submit" size="lg" className="mt-5" disabled={saving}>
+        {saving ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
+        {saving ? 'Sending…' : 'Request a wholesale account'}
       </Button>
     </form>
   );
@@ -68,7 +70,6 @@ export default function AccountWholesale({ onApproved }) {
   const { account, withdrawWholesale } = useAuth();
   const wholesale = account.profile?.wholesale ?? { status: 'none' };
   const [withdrawing, setWithdrawing] = useState(false);
-  const [error, setError] = useState('');
 
   if (wholesale.status === 'approved') {
     return (
@@ -91,18 +92,18 @@ export default function AccountWholesale({ onApproved }) {
           <span><span className="font-bold">Request received {when(wholesale.requestedAt)}.</span> Our team checks wholesale requests within one working day. You can keep shopping retail meanwhile.</span>
         </p>
         <Details wholesale={wholesale} />
-        {error && <p role="alert" className="mt-3 text-[14px] font-medium text-red">{error}</p>}
         <Button
           variant="outline"
           className="mt-4"
           disabled={withdrawing}
           onClick={async () => {
+            if (!(await askConfirm({ title: 'Withdraw your wholesale request?', message: 'You can send a new request any time.', confirmLabel: 'Withdraw', cancelLabel: 'Keep it' }))) return;
             setWithdrawing(true);
-            setError('');
             try {
               await withdrawWholesale();
+              toast('Wholesale request withdrawn');
             } catch (err) {
-              setError(err.message);
+              showError(err.message, 'Request not withdrawn');
             } finally {
               setWithdrawing(false);
             }

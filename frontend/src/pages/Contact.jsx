@@ -8,6 +8,7 @@ import Reveal from '../components/ui/Reveal';
 import { Eyebrow } from '../components/ui/SectionHeading';
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import { contact, whatsappLink } from '../data/site';
+import { showAlert } from '../lib/alert';
 import { api } from '../lib/api';
 import { breadcrumbLd } from '../lib/seo';
 import { rules, validate } from '../lib/validation';
@@ -118,8 +119,11 @@ function EnquiryForm({ initialType }) {
         },
       });
       setState('done');
+      showAlert({ tone: 'success', title: 'Message sent', text: 'Our team will get back to you shortly.' });
     } catch {
+      // The WhatsApp button also stays on the page after the pop-up is closed.
       setState('error');
+      showAlert({ tone: 'error', title: 'Message not sent', text: 'Send the same message on WhatsApp and our team will reply there.', action: { label: 'Send on WhatsApp', href: whatsappLink(enquiryMessage(form)) } });
     }
   };
 

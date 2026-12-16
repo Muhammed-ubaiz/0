@@ -8,6 +8,7 @@ import Button from '../components/ui/Button';
 import { Breadcrumbs } from '../components/ui/PageIntro';
 import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
+import { toast } from '../lib/alert';
 
 const TABS = [
   { key: 'orders', label: 'My orders', icon: Package, title: 'My orders', intro: 'Orders placed while signed in, with their delivery status.' },
@@ -55,6 +56,7 @@ export default function Account() {
   const leave = async () => {
     navigate('/', { replace: true });
     await signOut();
+    toast('You’re signed out');
   };
 
   const wholesaleBadge = canBuyWholesale ? (

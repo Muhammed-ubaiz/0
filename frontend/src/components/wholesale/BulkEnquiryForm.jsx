@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, CheckCircle2, Loader2, Mail, Phone, Send, Trash2, User } from 'lucide-react';
 import { useAuth } from '../../context/auth';
+import { whatsappLink } from '../../data/site';
+import { showAlert } from '../../lib/alert';
 import { api } from '../../lib/api';
 import { formatAED, getProduct, imageUrl, shortTitle } from '../../lib/catalog';
 import { rules, validate } from '../../lib/validation';
@@ -73,8 +75,10 @@ export default function BulkEnquiryForm({ items, setItems }) {
       });
       setState('done');
       setItems([]);
+      showAlert({ tone: 'success', title: 'Enquiry sent', text: 'We’ll reply with pricing and availability.' });
     } catch {
       setState('error');
+      showAlert({ tone: 'error', title: 'Enquiry not sent', text: 'Please try again, or send it to our team on WhatsApp.', action: { label: 'Send on WhatsApp', href: whatsappLink(`Hello Ideal Pack, I have a wholesale enquiry.\n\n${composeMessage(items, form.notes)}`) } });
     }
   };
 
@@ -137,12 +141,6 @@ export default function BulkEnquiryForm({ items, setItems }) {
           {...bind('notes')}
         />
       </div>
-
-      {state === 'error' && (
-        <p role="alert" className="mt-4 rounded-md border border-red/30 px-4 py-3 text-[14px] font-medium text-red">
-          We couldn’t send your enquiry right now. Please try again, or call or WhatsApp our team.
-        </p>
-      )}
 
       <button type="submit" disabled={state === 'sending'} className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-brand text-[15px] font-bold text-white transition-colors hover:bg-navy disabled:opacity-60 sm:w-auto sm:px-8">
         {state === 'sending' ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}

@@ -338,6 +338,48 @@ test('storage rules: staff images only, right roles, right types and sizes, publ
   admin = (await as('admin')).call;
 });
 
+test('carts: each customer reaches only their own, with valid items only', async () => {
+  await account('cartb', null);
+  const a = accounts.customer.uid;
+  const b = accounts.cartb.uid;
+  const fs = await loadFirestore();
+  const line = { handle: 'paper-cup', mode: 'retail', quantity: 2, addedAt: 1 };
+  const at = (uid, id = 'paper-cup:retail') => fs.doc(fs.db, 'customers', uid, 'cart', id);
+  const list = (uid) => fs.getDocs(fs.collection(fs.db, 'customers', uid, 'cart'));
+
+  await as('customer');
+  await fs.setDoc(at(a), line);
+  await fs.setDoc(at(a), { ...line, quantity: 3 });
+  assert.equal((await list(a)).size, 1, 'the same product stays one line');
+  for (const bad of [{ quantity: 0 }, { quantity: 1000 }, { quantity: 1.5 }, { quantity: '2' }, { mode: 'free' }, { handle: 'other' }, { price: 0.01 }, { uid: b }]) {
+    await refused(fs.setDoc(at(a), { ...line, ...bad }), /permission/i);
+  }
+  await refused(fs.setDoc(at(a, 'second-copy'), line), /permission/i);
+  await refused(fs.setDoc(at(b), line), /permission/i);
+
+  const strangersAreRefused = async () => {
+    await refused(fs.getDoc(at(a)), /permission/i);
+    await refused(list(a), /permission/i);
+    await refused(fs.setDoc(at(a), line), /permission/i);
+    await refused(fs.deleteDoc(at(a)), /permission/i);
+    await refused(fs.getDocs(fs.collectionGroup(fs.db, 'cart')), /permission/i);
+  };
+  await as('cartb');
+  await strangersAreRefused();
+  assert.equal((await list(b)).size, 0);
+  for (const staff of ['admin', 'orders', 'products']) {
+    await as(staff);
+    await strangersAreRefused();
+  }
+  await signOutAll();
+  await strangersAreRefused();
+
+  await as('customer');
+  assert.equal((await fs.getDoc(at(a))).data().quantity, 3, 'nobody else changed it');
+  await fs.deleteDoc(at(a));
+  admin = (await as('admin')).call;
+});
+
 test('team and audit log', async () => {
   await admin('/team', { method: 'POST', body: { uid: accounts.customer.uid, email: accounts.customer.email, role: 'order_manager' } });
   assert.equal((await admin('/team')).find((member) => member.uid === accounts.customer.uid).role, 'order_manager');

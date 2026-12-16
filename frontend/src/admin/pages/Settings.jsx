@@ -3,7 +3,7 @@ import { KeyRound, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { useAuth } from '../../context/auth';
 import AccountId from '../AccountId';
 import EmailSettings from './EmailSettings';
-import { toast } from '../../lib/toast';
+import { toast } from '../../lib/alert';
 import ImageManager from '../ImageManager';
 import { dateTime } from '../lib';
 import { useAdminData, useSession } from '../useSession';

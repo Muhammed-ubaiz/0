@@ -4,7 +4,7 @@ import { FileDown, ShoppingCart } from 'lucide-react';
 import ExportMenu from '../ExportMenu';
 import OrderDocuments from '../OrderDocuments';
 import { siteInfo, contact } from '../../data/site';
-import { toast } from '../../lib/toast';
+import { toast } from '../../lib/alert';
 import { NEXT_STATUS, ORDER_STATUSES, aed, dateTime, inRange, orderChannel, statusLabel } from '../lib';
 import { useAdminData, useSession } from '../useSession';
 import { AButton, Badge, Card, Drawer, Empty, ErrorNote, FilterSelect, Input, PageHeader, Pagination, SearchInput, Select, StatusBadge, Table, TableSkeleton, td } from '../ui';
@@ -68,7 +68,7 @@ function OrderDrawer({ order, onClose, onChanged }) {
   };
 
   const updateStatus = async () => {
-    if (['cancelled', 'returned'].includes(status) && !(await confirm({ title: `Mark this order ${status}?`, message: 'Tracked stock goes back to inventory. This cannot be undone.', danger: true, confirmLabel: `Mark ${status}` }))) return;
+    if (['cancelled', 'returned'].includes(status) && !(await confirm({ title: `Mark this order ${status}?`, message: 'Tracked stock goes back to inventory. This cannot be undone.', danger: true, confirmLabel: `Mark ${status}`, cancelLabel: 'Go back' }))) return;
     await patch('status', { status, note }, `Order marked ${status}`);
     setStatus('');
     setNote('');

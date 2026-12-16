@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { CheckCircle2, Loader2, MapPin, Pencil, Phone, Plus, Star, Trash2, User } from 'lucide-react';
+import { Loader2, MapPin, Pencil, Phone, Plus, Star, Trash2, User } from 'lucide-react';
 import { useAuth } from '../../context/auth';
+import { askConfirm, showError, toast } from '../../lib/alert';
 import { MAX_ADDRESSES } from '../../lib/customerProfile';
 import { EMIRATES, rules } from '../../lib/validation';
 import Button from '../ui/Button';
@@ -62,28 +63,29 @@ export default function AccountAddresses() {
   const { account, saveAddresses } = useAuth();
   const addresses = account.profile?.addresses ?? [];
   const [editing, setEditing] = useState(null); // an address id, 'new' or null
-  const [confirming, setConfirming] = useState(null);
-  const [state, setState] = useState({ status: 'idle', message: '' });
+  const [busy, setBusy] = useState(false);
 
   const save = async (next, message) => {
-    setState({ status: 'saving', message: '' });
+    setBusy(true);
     try {
       // Exactly one default: the first one, unless another is marked.
       const list = next.some((item) => item.isDefault) ? next : next.map((item, index) => ({ ...item, isDefault: index === 0 }));
       await saveAddresses(list);
       setEditing(null);
-      setConfirming(null);
-      setState({ status: 'saved', message });
+      toast(message);
     } catch (error) {
-      setState({ status: 'error', message: error.message });
+      showError(error.message, 'Address not saved');
+    } finally {
+      setBusy(false);
     }
   };
+  const remove = async (item) => {
+    const ok = await askConfirm({ title: 'Delete this address?', message: [item.label, item.address, item.emirate].filter(Boolean).join(', '), danger: true, confirmLabel: 'Delete', cancelLabel: 'Keep it' });
+    if (ok) save(addresses.filter((a) => a.id !== item.id), 'Address deleted');
+  };
 
-  const busy = state.status === 'saving';
   return (
     <div className="space-y-4">
-      {state.status === 'error' && <p role="alert" className="rounded-md border border-red/30 px-4 py-3 text-[14px] font-medium text-red">{state.message}</p>}
-      {state.status === 'saved' && <p role="status" className="flex items-center gap-2 text-[14.5px] font-semibold text-navy"><CheckCircle2 size={18} className="text-blue" aria-hidden="true" /> {state.message}</p>}
 
       {!addresses.length && editing !== 'new' && (
         <div className="flex flex-col items-center rounded-md border border-dashed border-line px-6 py-10 text-center">
@@ -97,7 +99,7 @@ export default function AccountAddresses() {
         {addresses.map((item) =>
           editing === item.id ? (
             <li key={item.id} className="md:col-span-2">
-              <AddressForm initial={item} busy={busy} onCancel={() => setEditing(null)} onSave={(values) => save(addresses.map((a) => (a.id === item.id ? { ...a, ...values } : a)), 'Address updated.')} />
+              <AddressForm initial={item} busy={busy} onCancel={() => setEditing(null)} onSave={(values) => save(addresses.map((a) => (a.id === item.id ? { ...a, ...values } : a)), 'Address updated')} />
             </li>
           ) : (
             <li key={item.id} className={`flex flex-col rounded-md border p-4 ${item.isDefault ? 'border-blue/40 bg-sky/30' : 'border-line'}`}>
@@ -107,26 +109,18 @@ export default function AccountAddresses() {
               </div>
               <p className="mt-1 text-[14px] text-ink/80">{item.name} · {item.phone}</p>
               <p className="text-[14px] text-ink/70">{[item.buildingVilla, item.address, item.city, item.emirate].filter(Boolean).join(', ')}</p>
-              {confirming === item.id ? (
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-[13.5px]">
-                  <span className="font-semibold text-red">Delete this address?</span>
-                  <Button size="sm" variant="red" disabled={busy} onClick={() => save(addresses.filter((a) => a.id !== item.id), 'Address deleted.')}>Delete</Button>
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirming(null)}>Keep it</Button>
-                </div>
-              ) : (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditing(item.id)}><Pencil size={14} aria-hidden="true" /> Edit</Button>
-                  {!item.isDefault && <Button size="sm" variant="outline" disabled={busy} onClick={() => save(addresses.map((a) => ({ ...a, isDefault: a.id === item.id })), 'Default address changed.')}><Star size={14} aria-hidden="true" /> Make default</Button>}
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirming(item.id)} aria-label={`Delete ${item.label || 'address'}`}><Trash2 size={14} aria-hidden="true" /> Delete</Button>
-                </div>
-              )}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditing(item.id)}><Pencil size={14} aria-hidden="true" /> Edit</Button>
+                {!item.isDefault && <Button size="sm" variant="outline" disabled={busy} onClick={() => save(addresses.map((a) => ({ ...a, isDefault: a.id === item.id })), 'Default address changed')}><Star size={14} aria-hidden="true" /> Make default</Button>}
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => remove(item)} aria-label={`Delete ${item.label || 'address'}`}><Trash2 size={14} aria-hidden="true" /> Delete</Button>
+              </div>
             </li>
           ),
         )}
       </ul>
 
       {editing === 'new' ? (
-        <AddressForm busy={busy} initial={{ name: account.profile?.name ?? '', phone: account.profile?.phone ?? '' }} onCancel={() => setEditing(null)} onSave={(values) => save([...addresses, { ...values, id: newId(), isDefault: !addresses.length }], 'Address saved.')} />
+        <AddressForm busy={busy} initial={{ name: account.profile?.name ?? '', phone: account.profile?.phone ?? '' }} onCancel={() => setEditing(null)} onSave={(values) => save([...addresses, { ...values, id: newId(), isDefault: !addresses.length }], 'Address saved')} />
       ) : addresses.length < MAX_ADDRESSES ? (
         <Button variant="outline" onClick={() => setEditing('new')} disabled={busy}><Plus size={16} aria-hidden="true" /> Add an address</Button>
       ) : (

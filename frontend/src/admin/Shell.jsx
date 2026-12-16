@@ -9,7 +9,6 @@ import {
   Package, Percent, Settings, ShoppingCart, Store, Truck, Users, Warehouse, X,
 } from 'lucide-react';
 import { useAuth } from '../context/auth';
-import Toaster from '../components/ui/Toaster';
 import { cx, useDismiss } from './hooks';
 import { AButton, Skeleton } from './ui';
 import { useAdminData, useSession } from './useSession';
@@ -307,7 +306,6 @@ export default function Shell({ children }) {
           </motion.div>
         </Suspense>
       </main>
-      <Toaster />
     </div>
   );
 }

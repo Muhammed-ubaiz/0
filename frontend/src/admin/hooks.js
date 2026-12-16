@@ -1,5 +1,6 @@
 // Small hooks and helpers shared by the admin components.
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { askConfirm } from '../lib/alert';
 
 export const cx = (...parts) => parts.filter(Boolean).join(' ');
 
@@ -10,9 +11,8 @@ export function usePaged(rows, size = 25) {
   return { rows: rows.slice((current - 1) * size, current * size), page: current, pages, total: rows.length, setPage };
 }
 
-// Promise-based confirmation: `if (await confirm({...})) doIt()`. ConfirmProvider is in ui.jsx.
-export const ConfirmContext = createContext(null);
-export const useConfirm = () => useContext(ConfirmContext);
+// Promise-based confirmation: `if (await confirm({...})) doIt()` (a SweetAlert, lib/alert.js).
+export const useConfirm = () => askConfirm;
 
 /** Closes a popover when clicking outside it or pressing Escape. */
 export function useDismiss(open, onClose) {

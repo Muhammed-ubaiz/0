@@ -7,6 +7,7 @@ import { useCart } from '../../context/cart';
 import { isWholesale } from '../../lib/wholesale';
 import { formatAED, getProduct, inCategory } from '../../lib/catalog';
 import { useDialog } from '../../lib/useDialog';
+import CartPending from '../catalog/CartPending';
 import ProductThumb from '../product/ProductThumb';
 import Button from '../ui/Button';
 
@@ -114,7 +115,8 @@ function Suggestions() {
 }
 
 export default function CartDrawer() {
-  const { cart, isCartOpen, setIsCartOpen, subtotal, totalItems, shipping, total } = useCart();
+  const { user } = useAuth();
+  const { cart, cartStatus, isCartOpen, setIsCartOpen, subtotal, totalItems, shipping, total } = useCart();
   const { pathname } = useLocation();
   const close = () => setIsCartOpen(false);
 
@@ -150,15 +152,17 @@ export default function CartDrawer() {
               </button>
             </header>
 
-            {cart.length === 0 ? (
+            {cartStatus !== 'ready' ? (
+              <CartPending />
+            ) : cart.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
                 <span className="grid size-20 place-items-center rounded-full bg-mist text-blue">
                   <ShoppingBag size={30} />
                 </span>
                 <h3 className="mt-5 text-xl font-bold">Your cart is empty</h3>
-                <p className="mt-1.5 text-[14.5px] text-ink/70">Add containers, foil, cups and more for your kitchen.</p>
-                <Button to="/shop" className="mt-6 rounded-md px-6">
-                  Start shopping <ArrowRight size={16} />
+                <p className="mt-1.5 text-[14.5px] text-ink/70">{user ? 'Add containers, foil, cups and more for your kitchen.' : 'Sign in to add products and see your saved cart.'}</p>
+                <Button to={user ? '/shop' : '/login'} state={user ? undefined : { from: pathname }} className="mt-6 rounded-md px-6">
+                  {user ? 'Start shopping' : 'Sign in'} <ArrowRight size={16} />
                 </Button>
               </div>
             ) : (

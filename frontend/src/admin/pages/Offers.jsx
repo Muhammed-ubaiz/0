@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { History, Pencil, Percent, Plus, Trash2 } from 'lucide-react';
-import { toast } from '../../lib/toast';
+import { showError, toast } from '../../lib/alert';
 import { aed, date, dateTime } from '../lib';
 import Picker from '../Picker';
 import { useAdminData, useSession } from '../useSession';
@@ -28,20 +28,18 @@ function CouponDialog({ coupon, products, categories, onClose, onSaved }) {
     endsAt: toLocal(coupon.endsAt),
   });
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
   const set = (patch) => setForm((current) => ({ ...current, ...patch }));
   const bind = (key) => ({ value: form[key] ?? '', onChange: (event) => set({ [key]: event.target.value }) });
 
   const save = async () => {
     setSaving(true);
-    setError('');
     try {
       const body = { ...form, startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : null, endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null };
       await call(editing ? `/coupons/${coupon.code}` : '/coupons', { method: editing ? 'PUT' : 'POST', body });
       toast('Offer saved');
       onSaved();
     } catch (err) {
-      setError(err.message);
+      showError(err.message, 'Coupon not saved');
     } finally {
       setSaving(false);
     }
@@ -53,7 +51,7 @@ function CouponDialog({ coupon, products, categories, onClose, onSaved }) {
       size="lg"
       title={editing ? `Edit ${coupon.code}` : 'New coupon'}
       onClose={onClose}
-      footer={<>{error && <p role="alert" className="mr-auto self-center text-[13px] font-medium text-red">{error}</p>}<AButton variant="secondary" onClick={onClose}>Cancel</AButton><AButton onClick={save} loading={saving}>Save offer</AButton></>}
+      footer={<><AButton variant="secondary" onClick={onClose}>Cancel</AButton><AButton onClick={save} loading={saving}>Save offer</AButton></>}
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <Input label="Coupon code" required disabled={editing} value={form.code} onChange={(event) => set({ code: event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '') })} hint="Letters, numbers, - and _." />

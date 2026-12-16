@@ -16,7 +16,7 @@ import { MATERIALS, categoryName, discountPercent, formatAED, getProduct, imageU
 import { DELIVERY_FEE, FREE_DELIVERY_FROM } from '../lib/pricing';
 import { breadcrumbLd, productLd } from '../lib/seo';
 import { COMPARE_MAX, compareList, recentlyViewed } from '../lib/storedList';
-import { toast } from '../lib/toast';
+import { toast } from '../lib/alert';
 import { sellsRetail, sellsWholesale, unitPrice, wholesaleMoq } from '../lib/wholesale';
 
 const PROMISES = [

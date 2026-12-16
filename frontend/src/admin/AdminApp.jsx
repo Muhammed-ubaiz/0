@@ -7,7 +7,7 @@ import AdminLogin from './pages/Login';
 import { AdminSessionProvider } from './session';
 import Shell from './Shell';
 import { useSession } from './useSession';
-import { AButton, ConfirmProvider, Skeleton } from './ui';
+import { AButton, Skeleton } from './ui';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Products = lazy(() => import('./pages/Products'));
@@ -107,12 +107,10 @@ export default function AdminApp() {
 
   return (
     <AdminSessionProvider>
-      <ConfirmProvider>
-        <Routes>
-          <Route path="login" element={<AdminLogin />} />
-          <Route path="*" element={<Protected />} />
-        </Routes>
-      </ConfirmProvider>
+      <Routes>
+        <Route path="login" element={<AdminLogin />} />
+        <Route path="*" element={<Protected />} />
+      </Routes>
     </AdminSessionProvider>
   );
 }

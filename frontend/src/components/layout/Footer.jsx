@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Banknote, Building2, Check, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { contact, siteInfo, social, whatsappLink } from '../../data/site';
+import { showAlert } from '../../lib/alert';
 import { api } from '../../lib/api';
 import { categoriesBySize } from '../../lib/catalog';
 import { isEmail } from '../../lib/validation';
@@ -62,8 +63,10 @@ function NewsletterSignup() {
     try {
       await api('/api/inquiries', { method: 'POST', body: { type: 'newsletter', email: email.trim() } });
       setState('done');
+      showAlert({ tone: 'success', title: 'Thanks, you’re on the list' });
     } catch {
       setState('error');
+      showAlert({ tone: 'error', title: 'Sign-up failed', text: `We couldn’t sign you up online. Email ${contact.email} and we’ll add you.` });
     }
   };
 

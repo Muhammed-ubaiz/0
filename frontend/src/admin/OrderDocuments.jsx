@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Download, FileText, Mail, Printer, RefreshCw, Send } from 'lucide-react';
 import { saveBlob } from '../lib/api';
-import { toast } from '../lib/toast';
+import { toast } from '../lib/alert';
 import { EMAIL_TYPES, dateTime } from './lib';
 import { useSession } from './useSession';
 import { AButton, Badge, Card } from './ui';

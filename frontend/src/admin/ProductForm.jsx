@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { toast } from '../lib/toast';
+import { showError, toast } from '../lib/alert';
 import ImageManager from './ImageManager';
 import { useSession } from './useSession';
 import { AButton, Card, Drawer, Input, Select, Textarea, Toggle } from './ui';
@@ -56,7 +56,6 @@ export default function ProductForm({ product, channel, categories, onClose, onS
   const [form, setForm] = useState(() => (product ? toForm(product) : blank(channel, categories.find((item) => !item.parent)?.handle)));
   const [slugTouched, setSlugTouched] = useState(editing);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
 
   const set = (patch) => setForm((current) => ({ ...current, ...patch }));
   const setW = (patch) => setForm((current) => ({ ...current, wholesale: { ...current.wholesale, ...patch } }));
@@ -71,7 +70,6 @@ export default function ProductForm({ product, channel, categories, onClose, onS
 
   const save = async () => {
     setSaving(true);
-    setError('');
     try {
       const body = {
         ...form,
@@ -83,7 +81,7 @@ export default function ProductForm({ product, channel, categories, onClose, onS
       toast(editing ? 'Product saved' : 'Product created');
       onSaved(saved);
     } catch (err) {
-      setError(err.message);
+      showError(err.message, 'Product not saved');
     } finally {
       setSaving(false);
     }
@@ -97,7 +95,6 @@ export default function ProductForm({ product, channel, categories, onClose, onS
       width="max-w-3xl"
       footer={
         <>
-          {error && <p role="alert" className="mr-auto self-center text-[13px] font-medium text-red">{error}</p>}
           <AButton variant="secondary" onClick={onClose}>Cancel</AButton>
           {!readOnly && <AButton onClick={save} loading={saving}>{editing ? 'Save changes' : 'Create product'}</AButton>}
         </>
