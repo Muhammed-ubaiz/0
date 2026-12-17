@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isAuthConfigured, loadAuthSdk } from '../firebase';
 import { api, apiFile } from '../lib/api';
 import * as profiles from '../lib/customerProfile';
+import { toast } from '../lib/alert';
+import { customerCart } from '../lib/customerCart';
+import { forgetOrder, withToken } from '../lib/session';
 import { setListOwner } from '../lib/storedList';
 import { AuthContext } from './auth';
 
@@ -10,7 +13,11 @@ const MESSAGES = {
   'auth/wrong-password': 'That email and password do not match.',
   'auth/user-not-found': 'That email and password do not match.',
   'auth/email-already-in-use': 'An account with this email already exists. Try signing in.',
-  'auth/weak-password': 'Please use a password of at least 6 characters.',
+  'auth/weak-password': 'Please use a stronger password: at least 8 characters, with a letter and a number.',
+  'auth/password-does-not-meet-requirements': 'Please use a stronger password: at least 8 characters, with a letter and a number.',
+  'auth/cancelled-popup-request': 'Google sign-in was closed before it finished.',
+  'auth/account-exists-with-different-credential': 'You already have an account with this email. Please sign in with your email and password.',
+  'auth/user-token-expired': 'Your session has ended. Please sign in again.',
   'auth/invalid-email': 'Please enter a valid email address.',
   'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
   'auth/network-request-failed': 'We could not reach the server. Check your connection and try again.',
@@ -28,7 +35,8 @@ const MESSAGES = {
 
 // Unknown errors keep Firebase's code, so the message is still something to act on.
 const friendly = (error) => {
-  const message = MESSAGES[error.code] || `Sign-in failed${error.code ? ` (${error.code.replace('auth/', '')})` : ''}. Please try again.`;
+  if (!error.code) return error; // already a message for the customer
+  const message = MESSAGES[error.code] || `Something went wrong (${error.code.replace('auth/', '')}). Please try again.`;
   return Object.assign(new Error(message), { code: error.code });
 };
 
@@ -42,6 +50,9 @@ async function requireSdk() {
   if (!sdk) throw new Error('Sign-in is not available yet. Please contact us to place your order.');
   return sdk;
 }
+
+// How long signing out waits for cart changes still being saved.
+const SAVE_WAIT = 3000;
 
 // No profile loaded (signed out, or not fetched yet).
 const NO_ACCOUNT = { status: 'none', profile: null, wholesale: false, wholesaleStatus: 'none' };
@@ -57,6 +68,8 @@ export function AuthProvider({ children }) {
   // Who is signed in right now. A reply that arrives for someone else is dropped, and details are
   // only shown to the customer they belong to.
   const currentUid = useRef(null);
+  // A sign-out on its way: signing in waits for it, so it can never sign out the next customer.
+  const leaving = useRef(null);
   const setAccount = useCallback((uid, account) => {
     if (currentUid.current === uid) setLoaded({ uid, account });
   }, []);
@@ -65,23 +78,40 @@ export function AuthProvider({ children }) {
     [user, loaded],
   );
 
+  /** Switches to another customer, or to nobody: everything kept for the last one goes first. */
+  const show = useCallback((next) => {
+    const uid = next?.uid ?? null;
+    if (currentUid.current !== uid) {
+      forgetOrder();
+      setLoaded({ uid: null, account: NO_ACCOUNT });
+      customerCart.setUser(uid);
+    }
+    currentUid.current = uid;
+    setListOwner(uid);
+    setUser(next);
+  }, []);
+
   useEffect(() => {
     let unsubscribe = () => {};
     let cancelled = false;
     loadAuthSdk().then((sdk) => {
       if (!sdk || cancelled) return;
       unsubscribe = sdk.onAuthStateChanged(sdk.auth, (next) => {
-        currentUid.current = next?.uid ?? null;
-        setListOwner(next?.uid);
-        setUser(next);
+        if (leaving.current && next) return; // signing out: nobody is shown until it's done
+        // Not asked for here: the session ended, or they signed out in another tab.
+        if (!next && currentUid.current && !leaving.current && !onAdminPages()) toast('You’ve been signed out. Please sign in again to continue.', { tone: 'info' });
+        show(next);
         setLoading(false);
       });
+    }).catch(() => {
+      // Sign-in couldn't be downloaded: carry on as a guest instead of waiting forever.
+      if (!cancelled) setLoading(false);
     });
     return () => {
       cancelled = true;
       unsubscribe();
     };
-  }, []);
+  }, [show]);
 
   const loadAccount = useCallback(async (current) => {
     if (!current) return;
@@ -115,6 +145,7 @@ export function AuthProvider({ children }) {
       // 'memory' (the admin dashboard) keeps it only until the page is refreshed or closed.
       async signIn(email, password, remember = true) {
         const sdk = await requireSdk();
+        await leaving.current;
         const persistence = remember === 'memory' ? sdk.inMemoryPersistence : remember ? sdk.browserLocalPersistence : sdk.browserSessionPersistence;
         try {
           await sdk.setPersistence(sdk.auth, persistence);
@@ -125,6 +156,7 @@ export function AuthProvider({ children }) {
       },
       async signInWithGoogle(remember = true) {
         const sdk = await requireSdk();
+        if (leaving.current) await leaving.current;
         try {
           await sdk.setPersistence(sdk.auth, remember ? sdk.browserLocalPersistence : sdk.browserSessionPersistence);
           const result = await sdk.signInWithPopup(sdk.auth, new sdk.GoogleAuthProvider());
@@ -138,20 +170,38 @@ export function AuthProvider({ children }) {
         try {
           await sdk.sendPasswordResetEmail(sdk.auth, email);
         } catch (error) {
+          // Never tell a visitor whether an email address has an account.
+          if (error.code === 'auth/user-not-found') return;
           throw friendly(error);
         }
       },
-      /** Creates the account, then saves the business details when they were given. */
-      async register({ name, email, password, phone = '', business }) {
+      /** Emails the link that confirms the customer's address. */
+      async sendVerification() {
         const sdk = await requireSdk();
-        let created;
         try {
-          created = await sdk.createUserWithEmailAndPassword(sdk.auth, email, password);
-          await sdk.updateProfile(created.user, { displayName: name });
-          await sdk.sendEmailVerification(created.user);
+          await sdk.sendEmailVerification(sdk.auth.currentUser);
         } catch (error) {
           throw friendly(error);
         }
+      },
+      /**
+       * Creates the account, then saves the business details when they were given.
+       * Resolves with { verificationSent }: a failed email never undoes the new account.
+       */
+      async register({ name, email, password, phone = '', business }) {
+        const sdk = await requireSdk();
+        await leaving.current;
+        let created;
+        try {
+          // Stay signed in, whatever an earlier sign-in in this tab chose.
+          await sdk.setPersistence(sdk.auth, sdk.browserLocalPersistence);
+          created = await sdk.createUserWithEmailAndPassword(sdk.auth, email, password);
+        } catch (error) {
+          throw friendly(error);
+        }
+        // The account exists from here on: neither of these may report it as "not created".
+        await sdk.updateProfile(created.user, { displayName: name }).catch(() => {});
+        const verificationSent = await sdk.sendEmailVerification(created.user).then(() => true, () => false);
         try {
           // The profile, with the shop details as a wholesale request when they were given.
           let profile = await profiles.ensureProfile(created.user, { name, phone });
@@ -160,6 +210,7 @@ export function AuthProvider({ children }) {
           if (business) profile = await profiles.requestWholesale(created.user, profile, business);
           setAccount(created.user.uid, accountFrom(profile));
           sendWelcome(created.user);
+          return { verificationSent };
         } catch (error) {
           const failure = new Error(`Your account was created, but we couldn’t save your details${error.message ? `: ${error.message}` : ''}. You can add them from your account page.`);
           failure.accountCreated = true;
@@ -192,24 +243,41 @@ export function AuthProvider({ children }) {
       /** The customer's own orders (from the order server, which leaves out staff-only details). */
       async loadOrders() {
         if (!user) throw new Error('Please sign in first.');
-        return (await api('/api/account/orders', { token: await user.getIdToken() })).orders;
+        return (await withToken(user, (token) => api('/api/account/orders', { token }))).orders;
       },
       async loadOrder(orderId) {
         if (!user) throw new Error('Please sign in first.');
-        return (await api(`/api/account/orders/${encodeURIComponent(orderId)}`, { token: await user.getIdToken() })).order;
+        return (await withToken(user, (token) => api(`/api/account/orders/${encodeURIComponent(orderId)}`, { token }))).order;
       },
       /** The customer's own invoice or credit note as a PDF (the server checks the order is theirs). */
       async downloadInvoice(orderId, doc = 'invoice') {
         if (!user) throw new Error('Please sign in first.');
-        return apiFile(`/api/account/orders/${encodeURIComponent(orderId)}/invoice.pdf${doc === 'credit-note' ? '?doc=credit-note' : ''}`, { token: await user.getIdToken() });
+        return withToken(user, (token) => apiFile(`/api/account/orders/${encodeURIComponent(orderId)}/invoice.pdf${doc === 'credit-note' ? '?doc=credit-note' : ''}`, { token }));
       },
-      async signOut() {
-        const sdk = await requireSdk();
-        await sdk.signOut(sdk.auth);
+      /**
+       * Signs out. The page forgets the customer at once (cart, account, lists, last order); the
+       * saved cart stays in the database. A cart change still being saved gets a moment to finish.
+       */
+      signOut() {
+        leaving.current ??= (async () => {
+          try {
+            show(null);
+            const sdk = await requireSdk();
+            // The stored session goes first, so closing the page now still leaves nobody signed in.
+            await sdk.setPersistence(sdk.auth, sdk.inMemoryPersistence).catch(() => {});
+            await Promise.race([customerCart.settled(), new Promise((done) => setTimeout(done, SAVE_WAIT))]);
+            await sdk.signOut(sdk.auth);
+            // Follow the other tabs again: this one signs in too when the customer does there.
+            await sdk.setPersistence(sdk.auth, sdk.browserLocalPersistence).catch(() => {});
+          } finally {
+            leaving.current = null;
+          }
+        })();
+        return leaving.current;
       },
       getToken: () => user?.getIdToken() ?? Promise.resolve(null),
     }),
-    [user, loading, account, loadAccount, setAccount],
+    [user, loading, account, loadAccount, setAccount, show],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

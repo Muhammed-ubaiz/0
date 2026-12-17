@@ -8,11 +8,12 @@ import Field from '../ui/Field';
 
 /** Name and phone. The email is the sign-in address and can't be changed here. */
 export default function AccountProfile() {
-  const { user, account, saveDetails, resetPassword } = useAuth();
+  const { user, account, saveDetails, resetPassword, sendVerification } = useAuth();
   const [values, setValues] = useState({ name: account.profile?.name || user.displayName || '', phone: account.profile?.phone ?? '' });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [reset, setReset] = useState('');
+  const [verify, setVerify] = useState('');
 
   const change = (name) => (event) => {
     setValues((current) => ({ ...current, [name]: event.target.value }));
@@ -41,11 +42,24 @@ export default function AccountProfile() {
     setReset('sending');
     try {
       await resetPassword(user.email);
-    } catch {
-      // The same answer either way.
+    } catch (error) {
+      setReset('');
+      showError(error.message, 'Reset link not sent');
+      return;
     }
     setReset('sent');
     showAlert({ tone: 'success', title: 'Check your email', text: `We’ve sent a password reset link to ${user.email}.` });
+  };
+
+  const confirmEmail = async () => {
+    setVerify('sending');
+    try {
+      await sendVerification();
+      setVerify('sent');
+    } catch (error) {
+      setVerify('');
+      showError(error.message, 'Confirmation link not sent');
+    }
   };
 
   return (
@@ -61,6 +75,20 @@ export default function AccountProfile() {
           {saving ? 'Saving…' : 'Save details'}
         </Button>
       </form>
+
+      {!user.emailVerified && (
+        <div className="rounded-md border border-line p-4">
+          <p className="text-[14.5px] font-semibold text-navy">Confirm your email</p>
+          <p className="mt-1 text-[14px] text-ink/70">Open the link we emailed you to confirm {user.email}, then refresh this page.</p>
+          {verify === 'sent' ? (
+            <p role="status" className="mt-3 flex items-center gap-2 text-[14px] font-semibold text-navy"><CheckCircle2 size={17} className="text-blue" aria-hidden="true" /> We’ve sent a new link.</p>
+          ) : (
+            <Button size="sm" variant="outline" className="mt-3" onClick={confirmEmail} disabled={verify === 'sending'}>
+              {verify === 'sending' ? 'Sending…' : 'Send the link again'}
+            </Button>
+          )}
+        </div>
+      )}
 
       <div className="rounded-md border border-line p-4">
         <p className="text-[14.5px] font-semibold text-navy">Password</p>

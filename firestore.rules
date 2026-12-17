@@ -234,6 +234,10 @@ service cloud.firestore {
       // The customer's cart, one document per product, mode and variant. Only that customer can see or
       // change it (not staff either). It holds what and how many, never a price: the order server
       // works out prices and stock itself. The fixed document ID rules out duplicate lines.
+      // Wholesale packs can be added only while an admin has the account approved.
+      function approvedWholesale() {
+        return get(/databases/$(database)/documents/customers/$(uid)).data.get('wholesale', {'status': 'none'}).status == 'approved';
+      }
       match /cart/{itemId} {
         allow read, delete: if signedIn() && request.auth.uid == uid;
         allow create, update: if signedIn() && request.auth.uid == uid
@@ -245,7 +249,8 @@ service cloud.firestore {
             + ('variant' in request.resource.data ? ':' + request.resource.data.variant : '')
           && request.resource.data.quantity is int
           && request.resource.data.quantity >= 1 && request.resource.data.quantity <= 999
-          && request.resource.data.addedAt is int;
+          && request.resource.data.addedAt is int
+          && (request.resource.data.mode == 'retail' || approvedWholesale());
       }
     }
 

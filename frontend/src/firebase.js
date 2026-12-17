@@ -56,12 +56,21 @@ export async function appCheckToken() {
 export function loadAuthSdk() {
   if (!isAuthConfigured) return Promise.resolve(null);
   authPromise ??= Promise.all([loadApp(), import('firebase/auth')]).then(([app, auth]) => {
-    const instance = auth.getAuth(app);
+    // Local storage first: it's where signing in saves the session, and a tab only notices a sign-in
+    // or sign-out made in another tab in the storage it starts with. The others find older sessions
+    // and those kept for one tab only.
+    const instance = auth.initializeAuth(app, {
+      persistence: [auth.browserLocalPersistence, auth.indexedDBLocalPersistence, auth.browserSessionPersistence],
+      popupRedirectResolver: auth.browserPopupRedirectResolver,
+    });
     // Development only: VITE_AUTH_EMULATOR=http://127.0.0.1:9099 uses the local Firebase Auth emulator
     // instead of real accounts. Production builds ignore it.
     const emulator = import.meta.env.DEV && import.meta.env.VITE_AUTH_EMULATOR;
     if (emulator) auth.connectAuthEmulator(instance, emulator, { disableWarnings: true });
     return { ...auth, auth: instance };
+  });
+  authPromise.catch(() => {
+    authPromise = undefined; // try again next time
   });
   return authPromise;
 }

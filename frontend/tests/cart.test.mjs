@@ -149,3 +149,24 @@ test('a cart that can’t load says so, refuses changes, and can be retried', as
   listens[1].onItems([item('cup', 1)]);
   assert.deepEqual(shown(), ['cupx1']);
 });
+
+test('signing out can wait for a save on its way, and only for that', async () => {
+  const { store, listens, saves, shown } = setup();
+  await store.settled(); // nothing to save: resolves at once
+  store.setUser('A');
+  listens[0].onItems([]);
+  store.update('A', add('cup'));
+  store.update('A', add('tray')); // waits for the first save
+  let done = false;
+  store.setUser(null);
+  store.settled().then(() => (done = true));
+  assert.deepEqual(shown(), []);
+  saves[0].resolve();
+  await tick();
+  assert.equal(done, false, 'the second product is still being saved');
+  assert.deepEqual([saves[1].uid, saves[1].changes[0][0]], ['A', 'tray:retail']);
+  saves[1].reject(new Error('offline'));
+  await tick();
+  assert.equal(done, true, 'a failed save doesn’t hold up signing out');
+  assert.deepEqual(shown(), []);
+});

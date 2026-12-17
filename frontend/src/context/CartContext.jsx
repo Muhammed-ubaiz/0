@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { getProduct } from '../lib/catalog';
-import { cartBackend } from '../lib/cartBackend';
-import { createCartStore } from '../lib/cartStore';
+import { customerCart as store } from '../lib/customerCart';
 import { defaultMode, findVariant, hasVariants, sellsRetail, sellsWholesale, wholesaleMoq } from '../lib/wholesale';
 import { isValidPrice, unitPrice } from '../lib/productData';
 import { useAuth } from './auth';
@@ -12,9 +11,6 @@ import { wishlistList } from '../lib/storedList';
 
 // Where the cart used to be kept: one copy per browser, shared by everyone who signed in on it.
 const OLD_CART_KEY = 'idealpack_cart';
-
-// The cart of the signed-in customer, kept in Firestore under their own user ID.
-const store = createCartStore(cartBackend);
 
 /** The old shared cart could hold anyone's items, so it is deleted and never loaded. */
 function forgetOldCart() {
@@ -103,7 +99,17 @@ export function CartProvider({ children }) {
   }, [uid]);
 
   // Wholesale lines can't go below their minimum order; tier prices follow the new quantity.
+  // Only less of a line can be taken when it's sold out, or wholesale without an approved account.
   const updateQuantity = useCallback((key, delta) => {
+    const line = cart.find((item) => item.key === key);
+    if (line && delta > 0 && !line.in_stock) {
+      toast('That product is out of stock.', { tone: 'error' });
+      return;
+    }
+    if (line?.mode === 'wholesale' && !canBuyWholesale && line.quantity + delta >= 1) {
+      toast('Wholesale packs need an approved wholesale account. You can remove them from your cart.', { tone: 'info' });
+      return;
+    }
     store.update(uid, (items) => {
       const item = items.get(key);
       const product = item && getProduct(item.handle);
@@ -113,7 +119,7 @@ export function CartProvider({ children }) {
       const floor = item.mode === 'wholesale' ? wholesaleMoq(product) : 1;
       return [[key, { ...item, quantity: Math.min(MAX_QUANTITY, Math.max(floor, next)) }]];
     });
-  }, [uid]);
+  }, [uid, cart, canBuyWholesale]);
 
   // Tied to the user it was created for: after switching account it can't empty the next one's cart.
   const clearCart = useCallback(() => {

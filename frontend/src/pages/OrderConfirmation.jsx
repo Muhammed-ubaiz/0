@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { CheckCircle2, MessageCircle, PackageSearch } from 'lucide-react';
 import RequireAuth from '../components/layout/RequireAuth';
 import Button from '../components/ui/Button';
@@ -9,6 +9,7 @@ import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
 import { whatsappLink } from '../data/site';
 import { formatAED } from '../lib/catalog';
+import { rememberedOrder } from '../lib/session';
 
 const PAYMENT = {
   cash_on_delivery: { name: 'Cash on delivery', next: 'Please have the amount ready when your order arrives.' },
@@ -25,9 +26,8 @@ export default function OrderConfirmation() {
 
 function Confirmation({ orderId }) {
   const { user, loadOrder } = useAuth();
-  const { state } = useLocation();
   // The order just placed, if it belongs to whoever is signed in now.
-  const handed = state?.order?.orderId === orderId && state.order.customerUid === user.uid ? state.order : null;
+  const handed = rememberedOrder(user.uid, orderId);
   const [result, setResult] = useState({ order: handed, error: null });
   const waiting = !result.order && !result.error;
 

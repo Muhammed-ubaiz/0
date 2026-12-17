@@ -80,8 +80,11 @@ async function signedInUser(req) {
   const token = (req.headers.authorization || '').replace(/^Bearer /, '');
   if (!token) return null;
   try {
-    return await admin.auth().verifyIdToken(token);
-  } catch {
+    // With server credentials, a disabled account or a session ended early (changed password,
+    // revoked sign-in) is refused too, not only an expired or forged token.
+    return await admin.auth().verifyIdToken(token, hasCredentials);
+  } catch (err) {
+    if (!/^auth\/(id-token-(expired|revoked)|argument-error|user-(disabled|not-found))$/.test(err.code ?? '')) console.warn(`[Auth] Sign-in token not checked: ${err.code ?? err.message}`);
     return null;
   }
 }
@@ -274,7 +277,7 @@ app.post('/api/orders', needStore, rateLimit({ name: 'order-ip', windowMs: 10 * 
       return res.status(403).json({ error: pending ? 'Your wholesale account is waiting for approval. We’ll let you know as soon as it’s approved.' : 'Please request a wholesale account from your account page to buy wholesale products.' });
     }
     const w = profile.wholesale;
-    order.business = { name: w.businessName, emirate: w.emirate, area: w.area, address: w.address };
+    order.business = { name: w.businessName ?? '', emirate: w.emirate ?? '', area: w.area ?? '', address: w.address ?? '' };
   }
   if (user) order.customerUid = user.uid;
   order.statusHistory = [{ status: 'pending', at: order.createdAt, by: 'customer' }];

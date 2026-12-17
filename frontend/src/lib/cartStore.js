@@ -22,6 +22,9 @@ export function createCartStore(backend, { loadTimeout = LOAD_TIMEOUT, echoTimeo
   let session = null;
   const listeners = new Set();
   const failureListeners = new Set();
+  // Sessions (also ones already left) with a change still on its way to the server.
+  const saving = new Set();
+  let whenSaved = [];
 
   const set = (next) => {
     state = next;
@@ -81,8 +84,13 @@ export function createCartStore(backend, { loadTimeout = LOAD_TIMEOUT, echoTimeo
   function send(mine) {
     if (mine.saving) return;
     const batch = [...mine.unsaved].filter(([, entry]) => !entry.sent);
-    if (!batch.length) return;
+    if (!batch.length) {
+      saving.delete(mine);
+      if (!saving.size) whenSaved.splice(0).forEach((done) => done());
+      return;
+    }
     mine.saving = true;
+    saving.add(mine);
     batch.forEach(([, entry]) => (entry.sent = true));
     // Entries replaced by a newer change meanwhile are left alone.
     const each = (act) => batch.forEach(([key, entry]) => mine.unsaved.get(key) === entry && act(key, entry));
@@ -134,6 +142,8 @@ export function createCartStore(backend, { loadTimeout = LOAD_TIMEOUT, echoTimeo
       set(SIGNED_OUT);
       if (uid) start(uid);
     },
+    /** Resolves once every change made so far has been saved or has failed. */
+    settled: () => (saving.size ? new Promise((done) => whenSaved.push(done)) : Promise.resolve()),
     /** Loads the same user's cart again after an error. */
     retry() {
       const uid = session?.uid;

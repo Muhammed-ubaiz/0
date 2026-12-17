@@ -9,6 +9,7 @@ import PasswordStrength from '../components/ui/PasswordStrength';
 import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
 import { showAlert, showError } from '../lib/alert';
+import { safeReturn } from '../lib/session';
 import { businessRules, emptyBusiness, newPassword, rules, validate } from '../lib/validation';
 
 const CHECKS = {
@@ -33,7 +34,7 @@ export default function Register() {
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
 
-  if (user && !busy) return <Navigate to={state?.from ?? '/account'} replace />;
+  if (user && !busy) return <Navigate to={safeReturn(state?.from, '/account')} replace />;
 
   const change = (name, value) => {
     setForm((current) => ({ ...current, [name]: value }));
@@ -66,13 +67,13 @@ export default function Register() {
             address: shop.address.trim(),
           }
         : null;
-      await register({ name: form.name.trim(), email: form.email.trim(), password: form.password, phone: form.phone.trim(), business: details });
+      const { verificationSent } = await register({ name: form.name.trim(), email: form.email.trim(), password: form.password, phone: form.phone.trim(), business: details });
       showAlert({
         tone: 'success',
         title: 'Account created',
-        text: `We’ve sent a link to ${form.email.trim()} to confirm your email address.${isBusiness ? ' Our team will check your shop details, usually within one working day.' : ''}`,
+        text: `${verificationSent ? `We’ve sent a link to ${form.email.trim()} to confirm your email address.` : 'We couldn’t send the link to confirm your email address. You can send it again from Profile in your account.'}${isBusiness ? ' Our team will check your shop details, usually within one working day.' : ''}`,
       });
-      navigate(isBusiness ? '/account?tab=wholesale' : state?.from ?? '/account', { replace: true });
+      navigate(isBusiness ? '/account?tab=wholesale' : safeReturn(state?.from, '/account'), { replace: true });
     } catch (err) {
       if (err.accountCreated) {
         showAlert({ tone: 'warning', title: 'Account created', text: err.message });

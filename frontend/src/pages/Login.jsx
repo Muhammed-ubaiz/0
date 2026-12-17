@@ -6,6 +6,8 @@ import Button from '../components/ui/Button';
 import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
 import { showAlert, showError, toast } from '../lib/alert';
+import { safeReturn } from '../lib/session';
+import { isEmail } from '../lib/validation';
 
 const input =
   'h-13 w-full rounded-md short:h-12 border border-navy/15 bg-white pl-11 text-[15px] text-ink shadow-card transition-all placeholder:text-ink/40 hover:border-navy/30 focus:border-blue focus:shadow-[0_0_0_4px_rgb(0_84_184/0.12)] focus:outline-none';
@@ -64,12 +66,12 @@ export default function Login() {
     run('password', async () => {
       await signIn(email.trim(), password, remember);
       toast('You’re signed in');
-      navigate(state?.from ?? '/', { replace: true });
+      navigate(safeReturn(state?.from), { replace: true });
     });
   };
 
   const forgot = () => {
-    if (!email.trim()) {
+    if (!isEmail(email)) {
       showAlert({ tone: 'warning', title: 'Enter your email address first', text: 'Then choose “Forgot password?” again.' });
       return;
     }
@@ -85,7 +87,7 @@ export default function Login() {
     run('google', async () => {
       await signInWithGoogle(remember);
       toast('You’re signed in');
-      navigate(state?.from ?? '/', { replace: true });
+      navigate(safeReturn(state?.from), { replace: true });
     });
 
   return (

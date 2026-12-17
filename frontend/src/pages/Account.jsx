@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { BadgeCheck, Clock, Heart, LifeBuoy, Loader2, LogOut, MapPin, Package, RefreshCw, ShoppingBag, Store, User } from 'lucide-react';
 import AccountAddresses from '../components/account/AccountAddresses';
@@ -9,6 +10,7 @@ import { Breadcrumbs } from '../components/ui/PageIntro';
 import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
 import { toast } from '../lib/alert';
+import { safeReturn } from '../lib/session';
 
 const TABS = [
   { key: 'orders', label: 'My orders', icon: Package, title: 'My orders', intro: 'Orders placed while signed in, with their delivery status.' },
@@ -20,18 +22,21 @@ const TABS = [
 /** The signed-in customer's account: orders and tracking, profile, addresses and wholesale access. */
 export default function Account() {
   const { user, loading, account, canBuyWholesale, signOut, reloadAccount } = useAuth();
-  const { state } = useLocation();
+  const { state, search } = useLocation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  // Signing out from here goes to the home page, not to the sign-in page.
+  const [left, setLeft] = useState(false);
 
   if (loading) return <div className="min-h-[60vh]" aria-busy="true" />;
-  if (!user) return <Navigate to="/login" replace state={{ from: state?.from ?? '/account' }} />;
+  if (!user && left) return null;
+  if (!user) return <Navigate to="/login" replace state={{ from: state?.from ?? `/account${search}` }} />;
 
   const requested = params.get('tab') ?? (state?.from ? 'wholesale' : 'orders');
   const tab = TABS.find((item) => item.key === requested) ?? TABS[0];
   const select = (key) => setParams(key === 'orders' ? {} : { tab: key });
   // After a wholesale request from a product or checkout, go back there.
-  const backTo = state?.from && state.from !== '/account' ? state.from : null;
+  const backTo = safeReturn(state?.from, null);
   const status = account.wholesaleStatus;
 
   let body;
@@ -45,15 +50,15 @@ export default function Account() {
         <Button size="sm" variant="outline" className="mt-3" onClick={reloadAccount}><RefreshCw size={15} aria-hidden="true" /> Try again</Button>
       </div>
     );
-  } else if (tab.key === 'orders') body = <AccountOrders />;
+  } else if (tab.key === 'orders') body = <AccountOrders key={user.uid} />;
   else if (tab.key === 'profile') body = <AccountProfile key={account.profile?.updatedAt ?? 'profile'} />;
   else if (tab.key === 'addresses') body = <AccountAddresses />;
   else body = <AccountWholesale onApproved={() => backTo && navigate(backTo)} />;
 
   const name = account.profile?.name || user.displayName || '';
   const initials = (name || user.email).split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('');
-  // Leave the page first: once signed out, this page itself would redirect to the sign-in page.
   const leave = async () => {
+    setLeft(true);
     navigate('/', { replace: true });
     await signOut();
     toast('You’re signed out');

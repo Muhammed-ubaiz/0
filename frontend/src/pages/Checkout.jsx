@@ -17,6 +17,7 @@ import { api, isApiConfigured } from '../lib/api';
 import { formatAED, imageUrl } from '../lib/catalog';
 import { cartKeyOf, orderLines, totalsFor } from '../lib/pricing';
 import { lineTotal } from '../lib/productData';
+import { rememberOrder, withToken } from '../lib/session';
 import { EMIRATES, rules, validate } from '../lib/validation';
 
 const PAYMENTS = [
@@ -191,10 +192,10 @@ function CheckoutForm() {
     setFailure(null);
     setSubmitting(true);
     try {
-      const data = await api('/api/orders', {
+      const data = await withToken(user, (token) => api('/api/orders', {
         method: 'POST',
         timeout: 30000,
-        token: user ? await user.getIdToken() : undefined,
+        token,
         headers: { 'Idempotency-Key': requestId.current },
         body: {
           // The server looks up prices itself; it only needs what and how many.
@@ -207,12 +208,13 @@ function CheckoutForm() {
           expectedTotal: payable,
           notes: form.notes.trim(),
         },
-      });
+      }));
       if (!data.order?.orderId) throw new Error('No order number returned');
       setPlaced(true);
       clearCart();
       if (!shown.current) return;
-      navigate(`/order-confirmation/${data.order.orderId}`, { replace: true, state: { order: data.order } });
+      rememberOrder(user.uid, data.order);
+      navigate(`/order-confirmation/${data.order.orderId}`, { replace: true });
       toast(`Order ${data.order.orderId} placed`);
     } catch (error) {
       if (!shown.current) return;

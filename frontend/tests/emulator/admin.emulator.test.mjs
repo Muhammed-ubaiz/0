@@ -381,6 +381,23 @@ test('carts: each customer reaches only their own, with valid items only', async
 
   await as('customer');
   assert.equal((await fs.getDoc(at(a))).data().quantity, 3, 'nobody else changed it');
+  // Wholesale packs: only while the account is approved, whatever the browser claims.
+  const pack = { ...line, mode: 'wholesale' };
+  const packAt = at(a, 'paper-cup:wholesale');
+  const profile = ownerDb.doc(`customers/${a}`);
+  const before = (await profile.get()).data() ?? null;
+  for (const status of [null, 'none', 'pending', 'rejected']) {
+    if (status) await profile.set({ uid: a, wholesale: { status } });
+    else await profile.delete();
+    await refused(fs.setDoc(packAt, pack), /permission/i);
+  }
+  await profile.set({ uid: a, wholesale: { status: 'approved' } });
+  await fs.setDoc(packAt, pack);
+  await profile.set({ uid: a, wholesale: { status: 'rejected' } });
+  await refused(fs.setDoc(packAt, { ...pack, quantity: 5 }), /permission/i);
+  await fs.deleteDoc(packAt); // can always be removed
+  if (before) await profile.set(before);
+  else await profile.delete();
   await fs.deleteDoc(at(a));
   admin = (await as('admin')).call;
 });
