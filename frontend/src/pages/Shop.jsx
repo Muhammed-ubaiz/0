@@ -1,6 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
 import CatalogView from '../components/catalog/CatalogView';
-import ListingHeader from '../components/catalog/ListingHeader';
 import Seo from '../components/ui/Seo';
 import { retailProducts } from '../lib/catalog';
 import { breadcrumbLd } from '../lib/seo';
@@ -18,7 +17,8 @@ export default function Shop() {
         description={`Shop all ${retailProducts.length} packaging products: aluminium containers, foil, black base boxes, kraft bowls, paper cups and more. Filter by price, material and size.`}
         jsonLd={breadcrumbLd([{ label: 'Home', to: '/' }, { label: 'Shop', to: '/shop' }])}
       />
-      <ListingHeader title={q ? `Results for “${q}”` : 'Shop all packaging'} count={q ? null : retailProducts.length} />
+      {/* No header band here: the products start at the top. The page title stays for screen readers and search engines. */}
+      <h1 className="sr-only">{q ? `Results for “${q}”` : 'Shop all packaging'}</h1>
       <div className="shell-wide py-6 lg:py-8">
         <CatalogView />
       </div>

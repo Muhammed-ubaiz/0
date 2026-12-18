@@ -70,13 +70,13 @@ const order = config.size ? [...config.values()].sort((a, b) => a.order - b.orde
 
 const RENDER = {
   categories: () => <CategoryRail key="categories" title={titled('categories', 'Shop by Category')} featured={config.get('categories')?.handles ?? []} />,
-  trending: () => <ProductShelf key="trending" id="home-trending" eyebrow="Across our range" title={titled('trending', 'Featured Products')} tabs={trending} tinted />,
+  trending: () => <ProductShelf key="trending" id="home-trending" eyebrow="Across our range" title={titled('trending', 'Featured Products')} tabs={trending} />,
   offers: () => <ProductShelf key="offers" id="home-offers" eyebrow={offers.eyebrow} title={titled('offers', offers.title === 'Special offers' ? 'Special Offers' : 'Special Offers: Everyday Low Prices')} tabs={sections.offers} />,
-  best: () => <ProductShelf key="best" id="home-best" eyebrow={hasBestSellerData ? 'Customer favourites' : 'Everyday essentials'} title={titled('best', hasBestSellerData ? 'Best Sellers' : 'Everyday Essentials')} tabs={sections.best} tinted />,
+  best: () => <ProductShelf key="best" id="home-best" eyebrow={hasBestSellerData ? 'Customer favourites' : 'Everyday essentials'} title={titled('best', hasBestSellerData ? 'Best Sellers' : 'Everyday Essentials')} tabs={sections.best} />,
   promo: () => <PromoBanners key="promo" />,
-  new: () => <ProductShelf key="new" id="home-new" eyebrow="Just added" title={titled('new', 'New Arrivals')} tabs={sections.fresh} tinted />,
+  new: () => <ProductShelf key="new" id="home-new" eyebrow="Just added" title={titled('new', 'New Arrivals')} tabs={sections.fresh} />,
   food: () => <ProductShelf key="food" id="home-food" eyebrow="Takeaway and catering" title={titled('food', 'Food Packaging Essentials')} tabs={sections.food} />,
-  eco: () => <ProductShelf key="eco" id="home-eco" eyebrow="Lower-impact range" title={titled('eco', 'Eco-Friendly Packaging')} tabs={sections.eco} tinted />,
+  eco: () => <ProductShelf key="eco" id="home-eco" eyebrow="Lower-impact range" title={titled('eco', 'Eco-Friendly Packaging')} tabs={sections.eco} />,
   recommended: () => <ProductShelf key="recommended" id="home-recommended" eyebrow="Picked for you" title={titled('recommended', 'Recommended Products')} tabs={sections.recommended} />,
   why: () => <WhyChoose key="why" />,
 };

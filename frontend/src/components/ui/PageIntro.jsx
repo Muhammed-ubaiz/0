@@ -20,19 +20,15 @@ export function Breadcrumbs({ items, light = false }) {
   );
 }
 
-export default function PageIntro({ title, intro, crumbs, wide = false, children }) {
+/**
+ * A page's title. No visible header band (only the home page has a hero): the title stays for
+ * screen readers and search engines, and page actions (`children`, like "Clear all") stay visible.
+ */
+export default function PageIntro({ title, wide = false, children }) {
   return (
-    <div className="border-b border-line bg-white">
-      <div className={`${wide ? 'shell-wide' : 'shell'} py-8 lg:py-10`}>
-        <Breadcrumbs items={[{ label: 'Home', to: '/' }, ...crumbs]} />
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <h1 className="text-3xl font-bold sm:text-[40px] sm:leading-[1.1]">{title}</h1>
-            {intro && <p className="mt-2 text-[15px] leading-relaxed text-ink/70">{intro}</p>}
-          </div>
-          {children}
-        </div>
-      </div>
-    </div>
+    <>
+      <h1 className="sr-only">{title}</h1>
+      {children && <div className={`${wide ? 'shell-wide' : 'shell'} flex justify-end pt-6`}>{children}</div>}
+    </>
   );
 }
