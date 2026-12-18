@@ -201,7 +201,9 @@ export function appCheckMiddleware({ mode = 'off', verify, log = console, exempt
   const setting = ['monitor', 'enforce'].includes(mode) ? mode : 'off';
   const counts = { valid: 0, missing: 0, invalid: 0 };
   const middleware = async (req, res, next) => {
-    if (setting === 'off' || exempt.some((path) => req.path.startsWith(path))) return next();
+    // Mounted at /api, req.path loses that prefix, so the exemptions are matched on the full URL.
+    const fullPath = String(req.originalUrl ?? req.path ?? '').split('?')[0];
+    if (setting === 'off' || exempt.some((path) => fullPath.startsWith(path))) return next();
     const token = req.get('X-Firebase-AppCheck');
     let outcome = 'missing';
     if (token) {

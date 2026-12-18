@@ -73,7 +73,8 @@ test('App Check: off passes everything; monitor logs but never refuses; enforce 
   const run = async (mw, token, path = '/api/orders') => {
     let status = 200;
     let passed = false;
-    await mw({ path, get: () => token, method: 'POST' }, { status: (s) => ({ json: () => (status = s) }) }, () => (passed = true));
+    // As Express gives it under app.use('/api', ...): path without the mount, originalUrl in full.
+    await mw({ path: path.replace(/^\/api/, ''), originalUrl: path, get: () => token, method: 'POST' }, { status: (s) => ({ json: () => (status = s) }) }, () => (passed = true));
     return passed ? 'next' : status;
   };
   const verify = async (token) => {
@@ -90,4 +91,6 @@ test('App Check: off passes everything; monitor logs but never refuses; enforce 
   assert.equal(await run(enforce, undefined), 401);
   assert.equal(await run(enforce, 'forged'), 401);
   assert.equal(await run(enforce, undefined, '/api/health'), 'next', 'health stays open');
+  assert.equal(await run(enforce, undefined, '/api/health?full=1'), 'next', 'with a query too');
+  assert.equal(await run(enforce, undefined, '/api/orders?x=/api/health'), 401, 'a query can’t fake the path');
 });
