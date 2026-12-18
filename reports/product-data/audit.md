@@ -1,6 +1,6 @@
 # Product catalogue audit
 
-Created 2026-12-16 from 377 live products (343 retail, 34 wholesale). Dry run: no database record has been changed.
+Created 2026-12-18 from 377 live products (343 retail, 34 wholesale). Dry run: no database record has been changed.
 
 - Findings: 1695 (970 low, 684 medium, 41 high)
 - Products with a high or medium finding: 377

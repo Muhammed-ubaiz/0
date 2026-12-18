@@ -1,0 +1,215 @@
+{
+  "project": "idealpack-store",
+  "createdAt": "2026-12-18T10:13:29.044Z",
+  "status": "dry-run: waiting for approval",
+  "groups": {
+    "category": 1,
+    "names": 16
+  },
+  "changes": [
+    {
+      "handle": "alumimium-pot-container-with-large-with-hood-5-pcs-set-25-cm",
+      "title": "Alumimium Pot Container with Large with Hood -5 PCS SET 25 CM",
+      "group": "category",
+      "before": {
+        "category": "plastic-products"
+      },
+      "after": {
+        "category": "aluminium-products"
+      },
+      "why": "An aluminium pot listed under Plastic Products."
+    },
+    {
+      "handle": "alumimium-pot-container-with-large-with-hood-5-pcs-set-25-cm",
+      "title": "Alumimium Pot Container with Large with Hood -5 PCS SET 25 CM",
+      "group": "names",
+      "before": {
+        "title": "Alumimium Pot Container with Large with Hood -5 PCS SET 25 CM"
+      },
+      "after": {
+        "title": "Large Aluminium Pot Container with Hood – 5 PCS Set, 25 CM"
+      },
+      "why": "Spelling (“Alumimium”) and word order."
+    },
+    {
+      "handle": "ideal-pack16-oz-kraft-paper-noodle-bowl-with-kraft-lid",
+      "title": "IDEAL PACK16 oz Kraft Paper Noodle Bowl with Kraft Lid",
+      "group": "names",
+      "before": {
+        "title": "IDEAL PACK16 oz Kraft Paper Noodle Bowl with Kraft Lid"
+      },
+      "after": {
+        "title": "IDEAL PACK 16 oz Kraft Paper Noodle Bowl with Kraft Lid"
+      },
+      "why": "Missing space."
+    },
+    {
+      "handle": "disposable-aluminium-foil-food-container-with-lid8389-50-pcs",
+      "title": "Disposable Aluminium foil food Container With Lid8389-50 PCS",
+      "group": "names",
+      "before": {
+        "title": "Disposable Aluminium foil food Container With Lid8389-50 PCS"
+      },
+      "after": {
+        "title": "Disposable Aluminium Foil Food Container with Lid 8389 – 50 PCS"
+      },
+      "why": "Missing space before the model number."
+    },
+    {
+      "handle": "disposable-aluminium-foil-food-container-with-lid8389-50-pcs-1",
+      "title": "Disposable Aluminium foil food Container With Lid8389-50 PCS",
+      "group": "names",
+      "before": {
+        "title": "Disposable Aluminium foil food Container With Lid8389-50 PCS"
+      },
+      "after": {
+        "title": "Disposable Aluminium Foil Food Container with Lid 8389 – 50 PCS"
+      },
+      "why": "Missing space before the model number."
+    },
+    {
+      "handle": "cleaning-fiber-dester-ultra-cleaning-duster",
+      "title": "cleaning fiber dester ultra cleaning duster",
+      "group": "names",
+      "before": {
+        "title": "cleaning fiber dester ultra cleaning duster"
+      },
+      "after": {
+        "title": "Cleaning Fiber Duster – Ultra Cleaning Duster"
+      },
+      "why": "Spelling (“dester”) and capitals."
+    },
+    {
+      "handle": "solid-wood-21-cm-manual-grinder-portable-grinder",
+      "title": "solid wood 21 cm manual grinder | portable grinder",
+      "group": "names",
+      "before": {
+        "title": "solid wood 21 cm manual grinder | portable grinder"
+      },
+      "after": {
+        "title": "Solid Wood 21 cm Manual Grinder | Portable Grinder"
+      },
+      "why": "Capitals."
+    },
+    {
+      "handle": "nakoda-coco-oval-shape-plastic-storage-basket-with-lid-coffee",
+      "title": "Nakoda Coco Oval Shape Plastic Storage Basket with Lid  (coffee)",
+      "group": "names",
+      "before": {
+        "title": "Nakoda Coco Oval Shape Plastic Storage Basket with Lid  (coffee)"
+      },
+      "after": {
+        "title": "Nakoda Coco Oval Shape Plastic Storage Basket with Lid (Coffee)"
+      },
+      "why": "Double space."
+    },
+    {
+      "handle": "paper-plates-available-in-packs-of-100-white-eco-friendly-option-9-inch",
+      "title": "Paper Plates  Available in Packs of 100 (White, Eco-Friendly Option) (9 Inch)",
+      "group": "names",
+      "before": {
+        "title": "Paper Plates  Available in Packs of 100 (White, Eco-Friendly Option) (9 Inch)"
+      },
+      "after": {
+        "title": "Paper Plates Available in Packs of 100 (White, Eco-Friendly Option) (9 Inch)"
+      },
+      "why": "Double space."
+    },
+    {
+      "handle": "premium-microfiber-cleaning-towels-soft-lint-free-absorbent",
+      "title": "Premium  Microfiber Cleaning Towels – Soft, Lint-Free & Absorbent",
+      "group": "names",
+      "before": {
+        "title": "Premium  Microfiber Cleaning Towels – Soft, Lint-Free & Absorbent"
+      },
+      "after": {
+        "title": "Premium Microfiber Cleaning Towels – Soft, Lint-Free & Absorbent"
+      },
+      "why": "Double space."
+    },
+    {
+      "handle": "printed-paper-ice-cream-cup-6-oz-10-pcs",
+      "title": "Printed Paper Ice Cream Cup  6 oz 50 PCS",
+      "group": "names",
+      "before": {
+        "title": "Printed Paper Ice Cream Cup  6 oz 50 PCS"
+      },
+      "after": {
+        "title": "Printed Paper Ice Cream Cup 6 oz 50 PCS"
+      },
+      "why": "Double space (the 10/50 pack count is a separate question)."
+    },
+    {
+      "handle": "premium-200ml-transparent-plastic-bottle-with-black-screw-cap-pack-of-10",
+      "title": "Premium 200ml Transparent Plastic Bottle with Black  Cap Pack of 10",
+      "group": "names",
+      "before": {
+        "title": "Premium 200ml Transparent Plastic Bottle with Black  Cap Pack of 10"
+      },
+      "after": {
+        "title": "Premium 200ml Transparent Plastic Bottle with Black Cap Pack of 10"
+      },
+      "why": "Double space (the 200 ml name vs larger options is a separate question)."
+    },
+    {
+      "handle": "aluminium-container-83185-50-pcs",
+      "title": "disposable Aluminium Foil food Container with lid 83120",
+      "group": "names",
+      "before": {
+        "title": "disposable Aluminium Foil food Container with lid 83120"
+      },
+      "after": {
+        "title": "Disposable Aluminium Foil Food Container with Lid 83120"
+      },
+      "why": "Capitals and spacing."
+    },
+    {
+      "handle": "disposable-aluminium-foil-food-container-with-lid-83120-50-pcs",
+      "title": "disposable Aluminium Foil food Container with lid 83120 , 50 pcs",
+      "group": "names",
+      "before": {
+        "title": "disposable Aluminium Foil food Container with lid 83120 , 50 pcs"
+      },
+      "after": {
+        "title": "Disposable Aluminium Foil Food Container with Lid 83120, 50 PCS"
+      },
+      "why": "Capitals and spacing."
+    },
+    {
+      "handle": "plastic-jar-with-aluminium-lid-250-ml",
+      "title": "glass Jar with Aluminium Lid  (250 ML)",
+      "group": "names",
+      "before": {
+        "title": "glass Jar with Aluminium Lid  (250 ML)"
+      },
+      "after": {
+        "title": "Glass Jar with Aluminium Lid (250 ML)"
+      },
+      "why": "Capitals and spacing."
+    },
+    {
+      "handle": "plastic-jar-with-aluminium-lid-330-ml",
+      "title": "glass Jar with Aluminium Lid (330 ML)",
+      "group": "names",
+      "before": {
+        "title": "glass Jar with Aluminium Lid (330 ML)"
+      },
+      "after": {
+        "title": "Glass Jar with Aluminium Lid (330 ML)"
+      },
+      "why": "Capitals and spacing."
+    },
+    {
+      "handle": "plastic-jar-with-aluminium-lid-450-ml",
+      "title": "glass Jar with Aluminium Lid 450 ML",
+      "group": "names",
+      "before": {
+        "title": "glass Jar with Aluminium Lid 450 ML"
+      },
+      "after": {
+        "title": "Glass Jar with Aluminium Lid 450 ML"
+      },
+      "why": "Capitals and spacing."
+    }
+  ]
+}

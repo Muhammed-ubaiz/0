@@ -278,3 +278,90 @@ Test-harness fixes (not site bugs):
 - **Firefox and Safari.** They aren't installed, and Safari isn't available on Windows. Edge and Chrome were used.
 - **Google sign-in, real emails, live checkout and the live order server.** These need the order server deployed, which needs Blaze (see `LAUNCH_CHECKLIST.md`).
 - **Payment gateway end to end.** It can't be tested without a chosen provider and its test credentials. The webhook is tested with a test secret.
+
+## 8. Catalogue, images, speed and accessibility pass, 18 December 2026 (afternoon)
+
+Nothing in this pass writes to the production database, moves an image or deploys. Everything that needs a production write is a dry-run plan waiting for approval.
+
+### 8.1 Product catalogue (377 live products, read-only export)
+
+- **Aluminium pot in Plastic Products.** The product is `alumimium-pot-container-with-large-with-hood-5-pcs-set-25-cm`; its title is misspelt "Alumimium", which is why it was missed before. Planned: move it to Aluminium Containers and correct the title.
+- **Names.** 16 titles get spelling, spacing or capital-letter fixes only. Examples: "IDEAL PACK16 oz" → "IDEAL PACK 16 oz", "Lid8389-50 PCS" → "Lid 8389 – 50 PCS", "dester" → "Duster", "glass Jar" → "Glass Jar".
+- **No URL changes.** No product URL changes, so no redirects are needed.
+- **The plan.** These 17 changes are in [reports/product-data/catalogue-fixes-plan.json](reports/product-data/catalogue-fixes-plan.json), in the format `migrate-products.mjs` applies (`--plan … --groups category,names`, after a backup). Its dry run passes.
+- **Descriptions.** Every live product has an empty description, so the site shows "<title>, from Ideal Pack. Delivered across the UAE."
+  - The original store's descriptions are plain text, 80–3,100 characters, with no prices. Restoring them is the `description` group of [reports/product-data/migration-plan.json](reports/product-data/migration-plan.json): 367 products. The other 10 have no original text, and none is invented.
+  - The audit report was refreshed today. The live data had not changed since the previous run.
+- **For the owner to decide** (not in any plan):
+  - **Duplicates (4 pairs, all also duplicated in the original store):**
+    - `kraft-paper-noodle-bowl-with-lid(-1)`: identical, with the same image and price.
+    - `disposable-aluminium-foil-food-container-with-lid8389-50-pcs(-1)` and `premium-silicone-long-cleaning-brush…(-1)`: same name and price, different photos.
+    - `single-wall-paper-cup-with-lid-8oz-pack-of-10pcs-multicolor(-1)`: same name, different prices (AED 7 and 12), probably different products.
+    
+    Archiving one of a pair should add a 301 redirect, from `/product/<archived>` to the kept one, in `firebase.json` `redirects`.
+  - **The 7 oz cup and the other 11 URL/title count mismatches (section 7.2).** The original store gives no more evidence: the description has no count, and the price of AED 16 matches the other 25-pack. The site shows 25.
+    - Recommendation: keep the URL, which is only an address, and confirm the count with the owner.
+    - Changing it means a handle change plus a 301 redirect.
+  - **Pack contradictions with the original description:** 1.6 oz sauce cups (title 252, description 1,200), 6.5 oz bowls (1,000 vs 500), 2 oz sauce cups (2,000 vs 1,000).
+  - **"Glass Jar with Aluminium Lid (250 ML)"** has the URL `plastic-jar-…`, so glass or plastic needs confirming. **"Premium 200ml … Bottle"** offers 330 ml to 1.5 l options.
+  - **Plastic Products is a catch-all.** About 25 steel, porcelain, glass, wood and textile items sit in it: whisks, kettles, ramekins, thermos flasks, a raincoat, a wardrobe and others. Iftar and gift boxes (material unknown) are there too. A "Kitchen & Serving" category would fit most of them. Baby wipes would fit Tissue Products, and the bagasse containers would fit Eco-Friendly.
+  - **SKUs.** They were made by cutting the title to 11 characters, so 261 products share an SKU with another product. "IP-ALUMINIU" alone is on 20 products. They need a real numbering scheme from the owner; none was invented.
+
+### 8.2 Product images
+
+- **Every image loads.** All 735 image references (727 unique URLs, 377 products, none without an image) were checked with HEAD requests. Every one returns 200, and no image was downloaded.
+- **All on the old store.** All of them are on `idealpackstore.com/cdn/shop/…`, the original Shopify store: 136 MB at full size, median 156 KB.
+- **Formats and sizes are already handled.** The site already asks Shopify's CDN for resized copies: 240–640 px with `srcset` on cards, 72–100 px in menus. The CDN serves WebP or AVIF to browsers that accept them, and cards lazy-load below the first screen.
+- **The real risk.** If the Shopify store or its domain goes, every product image breaks.
+- **Migration manifest.** It maps each product and image to its current URL and a proposed self-hosted path, `/img/products/<handle>/<n>-<width>.webp` at 240/360/480/640/1200 px: [reports/product-data/image-migration-manifest.json](reports/product-data/image-migration-manifest.json).
+- **Blocker: Firebase Storage needs Blaze.** The free-plan alternative is Firebase Hosting:
+  - 10 GB of storage is enough.
+  - The free transfer is **360 MB a day**: with about 30 KB per card image, roughly 500–700 product-listing page views a day. That is too tight for launch traffic.
+  - The real options:
+    - Storage on Blaze, which is within the free allowance at current traffic.
+    - An external image host with free bandwidth.
+    - Keep Shopify until one of these is chosen.
+  - Downloading the 727 originals and converting them needs your go-ahead.
+
+### 8.3 Speed (changes in the working copy, not deployed)
+
+- **Home hero image.** It is preloaded in the HTML, for phone, laptop and desktop sizes, on the home page only (`app.html` serves the other routes without it). Before, it waited for JavaScript.
+- **Brand font.** It no longer blocks the first paint: it is preloaded, and applied once the page starts.
+- **Firebase's sign-in frame (about 96 KB)** is no longer loaded on every page. It loads only when Google sign-in is used.
+- **The sign-in library (136 KB).** It now loads at startup only for someone signed in last time, or on account, cart and checkout pages. Guests get it when the browser is idle, or at their first tap or key press.
+- **Bundled catalogue (32 KB gzipped).** It is now a separate download, used only when the live catalogue can't be read. Tested: with Firestore blocked, product pages still render from it.
+- **Home page sections.** Sections below the first screen render when they come near the screen. This takes the home page from 4,150 to about 940 DOM elements.
+- **Caching.** Images are cached for 30 days. `index.html` and `app.html` are always revalidated.
+- **Lighthouse, home page, mobile, idle machine (benchmark about 2,000–2,300):**
+  - Live: 51–56 performance, LCP 4.4–5.0 s, TBT 735 ms.
+  - New build: 74 performance, LCP 4.0–4.2 s, TBT about 210 ms.
+  - Desktop: 82 → 87, LCP 2.0 → 1.9 s.
+  - Later runs on a loaded machine (benchmark 500–900) are not comparable, but still put the new build ahead.
+- **Not reached: mobile LCP under 2.5 s.** The first visit still waits for the live catalogue (up to 2.5 s) before rendering. The remaining fix is the product decision in 7.2: render from the bundled or saved catalogue at once, or prerender.
+
+### 8.4 Accessibility
+
+- **Contrast.** Light grey text (`text-ink/40`–`/60`) is raised to `/65`, which is 4.8–5.1:1 on every background used. Lighthouse accessibility for the new build is **100**; live is 97.
+- **Product cards.**
+  - The image link no longer duplicates the name link: it is skipped by Tab and hidden from screen readers.
+  - Wishlist, compare and add-to-cart buttons now include the product name, for example "Add to wishlist: <product>".
+- **"View all" links** say which shelf they open, for example "View all New Arrivals".
+- **Catalogue search box.** Its focus ring now matches the header search.
+- **Keyboard check (headless Edge, home page).**
+  - Every one of the first 60 Tab stops shows a visible focus outline. There is a skip link first, and no link or button lacks a name.
+  - The cart opens with Enter and moves focus inside. Escape closes it and returns focus to the cart button.
+
+### 8.5 Tests after these changes
+
+| Suite | Result |
+|---|---|
+| Backend unit and API | 130 / 130 |
+| Frontend unit / lint / build | 26 / 26 / clean / OK |
+| Browser: cart | 30 / 30. One run stalled when the machine had about 350 MB free memory; the re-run passed. |
+| Browser: checkout | 41 / 41 |
+| Browser: authentication | 41 / 41 |
+| Browser: account | 21 / 21 |
+
+Not verifiable locally:
+- **Google sign-in with the new loading.** The code passes Firebase's popup resolver at the moment of sign-in. Check it once on the live site after deploy.
+- **The `app.html` routing.** Hosting rewrites; check it after deploy that deep links such as `/product/<handle>` open.
