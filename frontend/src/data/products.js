@@ -1,12 +1,13 @@
 import { decodeEntities } from '../lib/text';
-import productsData from './products.json';
-import categoriesData from './categories.json';
 import { runtime } from './runtime';
 
 // The live catalogue from the admin dashboard when it loaded (data/runtime.js), otherwise
-// the catalogue bundled with the site. vite.config.js leaves repeated fields out of the
-// bundle; they are rebuilt here. Titles from the Shopify export can contain "&amp;" etc.
+// the catalogue bundled with the site, which main.jsx loads only then (runtime.withBundled).
+// vite.config.js leaves repeated fields out of the bundle; they are rebuilt here. Titles from
+// the Shopify export can contain "&amp;" etc.
 const live = runtime();
+const productsData = live?.bundled?.products ?? [];
+const categoriesData = live?.bundled?.categories ?? [];
 
 // The first import gave every product the same sentence, calling mops and soap "food-grade packaging" too.
 const GENERIC = /Premium food-grade packaging solution by Ideal Pack, designed for restaurants/;

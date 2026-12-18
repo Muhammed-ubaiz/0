@@ -13,7 +13,7 @@ const WAIT_MS = 2500;
 
 let current = null;
 
-/** The loaded storefront, or null when the bundled catalogue is in use. */
+/** The loaded storefront (null before it loads). Without a live catalogue it carries `bundled`. */
 export const runtime = () => current;
 
 function readCache() {
@@ -90,6 +90,16 @@ export async function loadStorefront() {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Adds the catalogue bundled with the site when the live one (or this browser's saved copy) has
+ * no products or categories. It is a separate download, so normal visits never fetch it.
+ */
+export async function withBundled(data) {
+  if (data?.products?.length && data?.categories?.length) return data;
+  const [products, categories] = await Promise.all([import('./products.json'), import('./categories.json')]);
+  return { ...(data ?? {}), bundled: { products: products.default, categories: categories.default } };
 }
 
 /**

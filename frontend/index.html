@@ -18,10 +18,18 @@
     <!-- Product photos are served from Shopify's image server; connect early. -->
     <link rel="preconnect" href="https://cdn.shopify.com" />
     <!-- Brand font: Plus Jakarta Sans (allowed by the Content-Security-Policy in firebase.json).
-         display=swap shows text in the system font until it arrives. -->
+         Preloaded here so it doesn't block the first paint; src/main.jsx applies it. display=swap
+         shows text in the system font until it arrives. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap" />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap" />
+    <!-- home-only:start (the build removes this block from app.html, the page every other URL gets).
+         The first homepage slide, by screen size, as in components/home/HeroSlider.jsx: found
+         before the app runs instead of after. -->
+    <link rel="preload" as="image" href="/hero/retail-mobile.webp" media="(max-width: 767px)" fetchpriority="high" />
+    <link rel="preload" as="image" href="/hero/retail-1280.webp" media="(min-width: 768px) and (max-width: 1280px)" fetchpriority="high" />
+    <link rel="preload" as="image" href="/hero/retail-1920.webp" media="(min-width: 1281px)" fetchpriority="high" />
+    <!-- home-only:end -->
   </head>
   <body>
     <div id="root"></div>

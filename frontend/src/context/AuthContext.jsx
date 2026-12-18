@@ -60,6 +60,60 @@ const accountFrom = (profile) => ({ status: 'ready', profile, wholesale: profile
 // Staff sign in to /admin with the same Firebase project; they aren't store customers.
 const onAdminPages = () => typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
 
+// Set while someone is signed in in this browser. Firebase keeps the session in IndexedDB, which
+// can't be checked before the sign-in library loads; this says whether to load it straight away.
+const SIGNED_IN_KEY = 'idealpack_signed_in';
+const remember = (signedIn) => {
+  try {
+    if (signedIn) localStorage.setItem(SIGNED_IN_KEY, '1');
+    else localStorage.removeItem(SIGNED_IN_KEY);
+  } catch {
+    // Storage blocked: sign-in still works, it just loads a moment later next time.
+  }
+};
+const wasSignedIn = () => {
+  try {
+    return localStorage.getItem(SIGNED_IN_KEY) === '1';
+  } catch {
+    return true;
+  }
+};
+// Pages that need to know who is signed in before they can show anything.
+const NEEDS_ACCOUNT = /^\/(account|cart|checkout|order-confirmation|admin)(\/|$)/;
+
+/**
+ * Runs start() now for a returning signed-in customer or on pages that need the account, and
+ * otherwise once the page has loaded: when the browser is idle or at the first tap or key press.
+ * Guests (most first visits) then don't download and run the sign-in library while the page
+ * is still loading. Returns a function that cancels the wait.
+ */
+function whenNeeded(start) {
+  if (wasSignedIn() || NEEDS_ACCOUNT.test(window.location.pathname)) {
+    start();
+    return () => {};
+  }
+  const events = ['pointerdown', 'keydown', 'touchstart'];
+  const idle = window.requestIdleCallback ?? ((callback) => setTimeout(callback, 1500));
+  const cancelIdle = window.cancelIdleCallback ?? clearTimeout;
+  let handle;
+  const go = () => {
+    stop();
+    start();
+  };
+  const stop = () => {
+    events.forEach((name) => window.removeEventListener(name, go, true));
+    window.removeEventListener('load', wait);
+    cancelIdle(handle);
+  };
+  const wait = () => {
+    handle = idle(go, { timeout: 3000 });
+  };
+  events.forEach((name) => window.addEventListener(name, go, { capture: true, passive: true }));
+  if (document.readyState === 'complete') wait();
+  else window.addEventListener('load', wait);
+  return stop;
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(isAuthConfigured);
@@ -87,6 +141,7 @@ export function AuthProvider({ children }) {
       customerCart.setUser(uid);
     }
     currentUid.current = uid;
+    remember(Boolean(uid));
     setListOwner(uid);
     setUser(next);
   }, []);
@@ -94,7 +149,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let unsubscribe = () => {};
     let cancelled = false;
-    loadAuthSdk().then((sdk) => {
+    const stopWaiting = whenNeeded(() => loadAuthSdk().then((sdk) => {
       if (!sdk || cancelled) return;
       unsubscribe = sdk.onAuthStateChanged(sdk.auth, (next) => {
         if (leaving.current && next) return; // signing out: nobody is shown until it's done
@@ -106,9 +161,10 @@ export function AuthProvider({ children }) {
     }).catch(() => {
       // Sign-in couldn't be downloaded: carry on as a guest instead of waiting forever.
       if (!cancelled) setLoading(false);
-    });
+    }));
     return () => {
       cancelled = true;
+      stopWaiting();
       unsubscribe();
     };
   }, [show]);
@@ -159,7 +215,7 @@ export function AuthProvider({ children }) {
         if (leaving.current) await leaving.current;
         try {
           await sdk.setPersistence(sdk.auth, remember ? sdk.browserLocalPersistence : sdk.browserSessionPersistence);
-          const result = await sdk.signInWithPopup(sdk.auth, new sdk.GoogleAuthProvider());
+          const result = await sdk.signInWithPopup(sdk.auth, new sdk.GoogleAuthProvider(), sdk.browserPopupRedirectResolver);
           if (sdk.getAdditionalUserInfo(result)?.isNewUser) sendWelcome(result.user);
         } catch (error) {
           throw friendly(error);

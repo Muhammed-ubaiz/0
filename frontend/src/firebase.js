@@ -61,7 +61,8 @@ export function loadAuthSdk() {
     // and those kept for one tab only.
     const instance = auth.initializeAuth(app, {
       persistence: [auth.browserLocalPersistence, auth.indexedDBLocalPersistence, auth.browserSessionPersistence],
-      popupRedirectResolver: auth.browserPopupRedirectResolver,
+      // No popupRedirectResolver here: it loads Firebase's sign-in iframe (about 96 KB) on every page.
+      // Google sign-in passes it when used (AuthContext), so the iframe loads only then.
     });
     // Development only: VITE_AUTH_EMULATOR=http://127.0.0.1:9099 uses the local Firebase Auth emulator
     // instead of real accounts. Production builds ignore it.

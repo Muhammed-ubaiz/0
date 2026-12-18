@@ -58,9 +58,27 @@ function preloadStartup() {
   }
 }
 
+// The homepage gets index.html (with its hero image preloads); every other URL is rewritten to
+// app.html, the same page without them (firebase.json), so other pages don't download the hero.
+function appHtml() {
+  return {
+    name: 'app-html',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(options, bundle) {
+      const index = bundle['index.html']
+      if (!index) return
+      const html = String(index.source)
+      const stripped = html.replace(/\s*<!-- home-only:start[\s\S]*?<!-- home-only:end -->/, '')
+      if (stripped === html) this.error('index.html has no home-only block')
+      this.emitFile({ type: 'asset', fileName: 'app.html', source: stripped })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [slimCatalogue(), react(), tailwindcss(), preloadStartup()],
+  plugins: [slimCatalogue(), react(), tailwindcss(), preloadStartup(), appHtml()],
   // Local development address: http://localhost:3000
   server: { port: 3000, strictPort: true },
 })

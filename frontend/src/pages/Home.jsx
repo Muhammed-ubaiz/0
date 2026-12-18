@@ -5,6 +5,7 @@ import PromoBanners from '../components/home/PromoBanners';
 import ServiceStrip from '../components/home/ServiceStrip';
 import WholesaleBanner from '../components/home/WholesaleBanner';
 import WhyChoose from '../components/home/WhyChoose';
+import Deferred from '../components/ui/Deferred';
 import Seo from '../components/ui/Seo';
 import { runtime } from '../data/runtime';
 import { bestSellers, categoryName, featuredProducts, getProduct, hasBestSellerData, inCategory, newArrivals, retailProducts } from '../lib/catalog';
@@ -90,10 +91,13 @@ export default function Home() {
       />
       <HeroSlider />
       <ServiceStrip />
-      {order.filter((key) => key !== 'why').map((key) => RENDER[key]?.())}
+      {/* The first two sections render at once; the rest when they come near the screen. */}
+      {order.filter((key) => key !== 'why').map((key, index) => (index < 2 ? RENDER[key]?.() : RENDER[key] && <Deferred key={key} minHeight={520}>{RENDER[key]()}</Deferred>))}
       {/* Always last: the way to the separate wholesale page, then the reasons to choose the store. */}
-      <WholesaleBanner />
-      {order.includes('why') && RENDER.why()}
+      <Deferred minHeight={300}>
+        <WholesaleBanner />
+        {order.includes('why') && RENDER.why()}
+      </Deferred>
     </>
   );
 }
