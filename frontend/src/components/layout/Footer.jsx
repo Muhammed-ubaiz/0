@@ -111,6 +111,7 @@ function NewsletterSignup() {
           )}
         </p>
       )}
+      <p className="mt-2 text-[12.5px] text-white/60">No spam. <Link to="/unsubscribe" className="underline hover:text-white">Unsubscribe</Link> at any time.</p>
     </form>
   );
 }

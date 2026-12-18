@@ -100,7 +100,7 @@ export default function Enquiries() {
         title="Enquiries"
         description="Contact messages, wholesale quotes and bulk order requests from the store."
         actions={<AButton variant="secondary" onClick={() => downloadCsv(`${tab}.csv`, tab === 'newsletter' ? newsletter : rows, tab === 'newsletter'
-          ? [{ label: 'Email', value: (i) => i.email }, { label: 'Signed up', value: (i) => i.createdAt }]
+          ? [{ label: 'Email', value: (i) => i.email }, { label: 'Signed up', value: (i) => i.createdAt }, { label: 'Unsubscribed', value: (i) => i.unsubscribedAt ?? '' }]
           : [{ label: 'ID', value: (i) => i.id }, { label: 'Date', value: (i) => i.createdAt }, { label: 'Type', value: kindOf }, { label: 'Name', value: (i) => i.name }, { label: 'Business', value: (i) => i.details?.business ?? '' }, { label: 'Email', value: (i) => i.email }, { label: 'Phone', value: (i) => i.phone }, { label: 'Status', value: (i) => i.status }, { label: 'Message', value: (i) => i.message }])}><Download size={15} /> Export</AButton>}
       />
       <ErrorNote error={error} onRetry={reload} />
@@ -125,9 +125,13 @@ export default function Enquiries() {
           <TableSkeleton columns={5} />
         ) : tab === 'newsletter' ? (
           <>
-            <Table head={['Email', 'Signed up']} minWidth={420}>
+            <Table head={['Email', 'Signed up', 'Subscription']} minWidth={520}>
               {paged.rows.map((item) => (
-                <tr key={item.id}><td className={td}>{item.email}</td><td className={`${td} text-ink/60`}>{dateTime(item.createdAt)}</td></tr>
+                <tr key={item.id}>
+                  <td className={td}>{item.email}</td>
+                  <td className={`${td} text-ink/60`}>{dateTime(item.createdAt)}</td>
+                  <td className={`${td} ${item.unsubscribedAt ? 'text-red' : 'text-success'}`}>{item.unsubscribedAt ? `Unsubscribed ${dateTime(item.unsubscribedAt)}` : 'Subscribed'}</td>
+                </tr>
               ))}
             </Table>
             {!newsletter.length && <Empty title="No sign-ups yet" />}

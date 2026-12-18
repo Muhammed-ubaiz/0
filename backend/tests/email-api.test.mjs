@@ -67,3 +67,21 @@ test('the welcome email and invoice downloads need a signed-in customer', async 
   assert.equal(r.status, 401);
   assert.equal((await fetch(`${base}/api/admin/orders/IP-ANY/invoice.pdf`)).status, 401);
 });
+
+test('newsletter unsubscribe marks the sign-up, and answers the same for unknown addresses', async () => {
+  await post('/api/inquiries', { type: 'newsletter', email: 'Leaving@Test.test' });
+  const signups = () => Object.values(JSON.parse(fs.readFileSync(path.join(dir, 'inquiries.json'), 'utf8'))).filter((i) => i.type === 'newsletter' && i.email === 'leaving@test.test');
+  assert.equal(signups().length, 1);
+  assert.equal(signups()[0].unsubscribedAt, undefined);
+
+  const done = await post('/api/newsletter/unsubscribe', { email: ' LEAVING@test.test ' });
+  assert.equal(done.status, 200);
+  assert.ok(signups()[0].unsubscribedAt, 'the sign-up is marked unsubscribed');
+  assert.equal(signups()[0].email, 'leaving@test.test', 'nothing else changes');
+
+  const unknown = await post('/api/newsletter/unsubscribe', { email: 'never-signed-up@test.test' });
+  assert.equal(unknown.status, 200);
+  assert.equal(unknown.json.message, done.json.message, 'no hint about who is on the list');
+
+  for (const email of ['', 'not-an-email', 42, null]) assert.equal((await post('/api/newsletter/unsubscribe', { email })).status, 400);
+});

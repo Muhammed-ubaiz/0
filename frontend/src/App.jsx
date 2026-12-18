@@ -24,6 +24,7 @@ const Faq = lazy(() => import('./pages/Faq'));
 const Wholesale = lazy(() => import('./pages/Wholesale'));
 const Checkout = lazy(() => import('./pages/Checkout'));
 const Contact = lazy(() => import('./pages/Contact'));
+const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
 const Login = lazy(() => import('./pages/Login'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const OrderConfirmation = lazy(() => import('./pages/OrderConfirmation'));
@@ -71,6 +72,7 @@ function Pages() {
             <Route path="account" element={<Account />} />
             <Route path="about" element={<About />} />
             <Route path="contact" element={<Contact />} />
+            <Route path="unsubscribe" element={<Unsubscribe />} />
             <Route path="privacy-policy" element={<Policy key="privacy-policy" slug="privacy-policy" />} />
             <Route path="terms" element={<Policy key="terms" slug="terms" />} />
             <Route path="refund-policy" element={<Policy key="refund-policy" slug="refund-policy" />} />

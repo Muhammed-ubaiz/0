@@ -4,7 +4,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { admin, db, hasCredentials, isFirebaseConnected, projectId, storageBucket } from './firebaseConfig.js';
-import { InvalidRequest, buildEnquiry, buildOrder, couponDiscount, newOrderId, redemptionIds } from './lib/orders.js';
+import { PaymentError, applyPaymentEvent, parseEvent, verifySignature } from './lib/payments.js';
+import { InvalidRequest, buildEnquiry, buildOrder, couponDiscount, isEmail, newOrderId, redemptionIds } from './lib/orders.js';
 import { ProfileError, buildBusinessProfile, isApprovedWholesale, wholesaleRequest, wholesaleStatus } from './lib/wholesale.js';
 import { createAdminAuth } from './lib/adminAuth.js';
 import { createCatalog } from './lib/catalog.js';
@@ -45,9 +46,10 @@ app.use(
 );
 app.use(securityHeaders);
 // App Check (APPCHECK_MODE: off, monitor or enforce). The health check stays open for monitoring.
-const appCheck = appCheckMiddleware({ mode: process.env.APPCHECK_MODE, verify: (token) => admin.appCheck().verifyToken(token), exempt: ['/api/health'] });
+const appCheck = appCheckMiddleware({ mode: process.env.APPCHECK_MODE, verify: (token) => admin.appCheck().verifyToken(token), exempt: ['/api/health', '/api/payments/webhook'] });
 app.use('/api', appCheck);
-app.use(express.json({ limit: '1mb' }));
+// The payment webhook's signature covers the exact bytes received, so they are kept for that route.
+app.use(express.json({ limit: '1mb', verify: (req, res, buf) => { if (req.originalUrl === '/api/payments/webhook') req.rawBody = buf.toString('utf8'); } }));
 
 // The bundled catalogue: the website's source until the catalogue is imported into the database.
 const readJson = (file) => {
@@ -360,6 +362,42 @@ app.post('/api/inquiries', needStore, rateLimit({ name: 'enquiry-ip', windowMs: 
   } catch (err) {
     console.error('Enquiry save failed:', err.message);
     return res.status(503).json({ error: 'We could not send your message right now. Please try again or message us on WhatsApp.' });
+  }
+});
+
+// Card payment results from the gateway (lib/payments.js). Off until PAYMENT_PROVIDER and
+// PAYMENT_WEBHOOK_SECRET are set: real payments need the owner's approval and gateway credentials.
+app.post('/api/payments/webhook', needStore, rateLimit({ name: 'payment-webhook-ip', windowMs: MIN, max: 120 }), async (req, res) => {
+  const provider = process.env.PAYMENT_PROVIDER;
+  const secret = process.env.PAYMENT_WEBHOOK_SECRET;
+  if (!provider || !secret) return res.status(404).json({ error: 'Not found' });
+  try {
+    verifySignature({ secret, rawBody: req.rawBody, header: req.get('x-payment-signature') });
+    const result = await applyPaymentEvent(store, parseEvent(req.body), { provider });
+    return res.json({ received: true, ...result });
+  } catch (err) {
+    if (err instanceof PaymentError) {
+      if (err.status === 409) console.warn(`[Payment] ${err.code}: ${err.message}`);
+      return res.status(err.status).json({ error: err.message, code: err.code });
+    }
+    console.error('Payment webhook failed:', err.message);
+    return res.status(500).json({ error: 'Could not process the event.' });
+  }
+});
+
+// Newsletter opt-out. The answer is the same whether or not the address signed up, so it can't be
+// used to find out who is on the list. Signing up again later starts a new subscription.
+app.post('/api/newsletter/unsubscribe', needStore, rateLimit({ name: 'unsubscribe-ip', windowMs: 10 * MIN, max: 10 }), async (req, res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (!isEmail(email)) return res.status(400).json({ error: 'Please enter a valid email address.' });
+  try {
+    const at = new Date().toISOString();
+    const signups = (await store.find('inquiries', 'email', email)).filter((item) => item.type === 'newsletter' && !item.unsubscribedAt);
+    await Promise.all(signups.map((item) => store.update('inquiries', item.id, { unsubscribedAt: at })));
+    return res.json({ success: true, message: 'You’re unsubscribed. You won’t receive our newsletter at this address.' });
+  } catch (err) {
+    console.error('Unsubscribe failed:', err.message);
+    return res.status(503).json({ error: 'We couldn’t update your subscription right now. Please try again, or email us.' });
   }
 });
 
