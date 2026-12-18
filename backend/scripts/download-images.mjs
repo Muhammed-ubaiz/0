@@ -133,7 +133,7 @@ async function processImage(entry, out) {
     const file = path.join(out, 'webp', `${entry.name}-${width}.webp`);
     let info = validFile(file, 'webp');
     if (!info) {
-      const buffer = await fetchFile(`${entry.source}?width=${width}`, 'image/webp');
+      const buffer = await fetchFile(`${entry.source}?width=${width}&format=webp`, 'image/webp');
       info = imageInfo(buffer);
       if (info?.type !== 'webp') throw new Error(`the ${width} px copy is not WebP`);
       fs.writeFileSync(file, buffer);

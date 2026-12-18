@@ -52,6 +52,9 @@ function offerLd(product, mode) {
   };
 }
 
+// Structured data needs full URLs; self-hosted photos and the placeholder are paths on this site.
+const absolute = (url) => (url.startsWith('/') ? `${SITE_URL}${url}` : url);
+
 export function productLd(product, mode = 'retail') {
   const { pieces } = packOf(product, { mode });
   return {
@@ -61,7 +64,7 @@ export function productLd(product, mode = 'retail') {
     sku: product.sku || undefined,
     description: product.description,
     category: categoryName(product.category),
-    image: (product.images?.length ? product.images : [product.image]).slice(0, 4).map((src) => imageUrl(src, 1200)),
+    image: (product.images?.length ? product.images : [product.image]).slice(0, 4).map((src) => absolute(imageUrl(src, 1200))),
     brand: { '@type': 'Brand', name: product.vendor || 'Ideal Pack' },
     ...(pieces > 1 ? { additionalProperty: { '@type': 'PropertyValue', name: 'Pack quantity', value: pieces } } : {}),
     offers: offerLd(product, mode),
