@@ -76,13 +76,9 @@ The server works out the client address from `TRUST_PROXY_HOPS` (SECURITY_REPORT
 - [ ] Firebase console → Storage → **Get started** (needs Blaze). Choose the same region as Firestore. About 5 GB of storage is in the free allowance.
 - [ ] `firebase deploy --only storage` (deploys `storage.rules`; tested on the emulator).
 - [ ] Set `VITE_STORAGE_ENABLED=true` and `VITE_FIREBASE_STORAGE_BUCKET`, rebuild and deploy the website. Admin image uploads then switch on.
-- [ ] **Image migration (a separate, approved task):** 727 product images (735 references, all loading on 18 December) are still served from the original Shopify store, `idealpackstore.com/cdn/shop/…`. The plan, with every product's images and their proposed new paths, is `reports/product-data/image-migration-manifest.json`. Firebase Hosting on the free plan can hold them, but its 360 MB a day of free transfer is too little for launch traffic, so this step assumes Storage on Blaze or another chosen image host.
-  1. A one-off script downloads each image once.
-  2. It uploads them under `catalog/products/` with long cache headers.
-  3. It rewrites each product's `images` in Firestore, after a backup (section 13).
-  4. It re-checks every product page for broken images.
-
-  Keep the old URLs working until all products are switched. Add the Storage domain to the site CSP `img-src` (already includes `firebasestorage.googleapis.com`).
+- [x] **Image migration:** done on 18 December. All 727 product images are served from Firebase Hosting (`/img/`), and the site no longer contacts Shopify. See `FINAL_AUDIT_REPORT.md` section 9.
+- [ ] With a service account key: back up, then apply `reports/product-data/image-links-plan.json` (`--groups images`), so the database links point at the hosted copies too. Change the 12 category images in the admin dashboard.
+- [ ] After launch, watch Hosting transfer (360 MB a day on the free plan).
 
 ## 7a. Catalogue corrections (approved groups only, after a backup)
 

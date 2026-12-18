@@ -16,7 +16,8 @@ import { cx } from './hooks';
  * are added by link, from hosts the store's security policy (firebase.json, img-src) displays.
  */
 const STORAGE_ENABLED = import.meta.env.VITE_STORAGE_ENABLED === 'true';
-const IMAGE_HOSTS = ['idealpackstore.com', 'cdn.shopify.com', 'firebasestorage.googleapis.com'];
+// The store's own photos (public/img) and Firebase Storage. The old Shopify store isn't accepted: it is being closed.
+const IMAGE_HOSTS = ['idealpack-store.web.app', 'idealpack-store.firebaseapp.com', 'firebasestorage.googleapis.com'];
 function linkProblem(link) {
   let parsed;
   try {

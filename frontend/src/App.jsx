@@ -12,17 +12,15 @@ import CategoryPage from './pages/Category';
 import Home from './pages/Home';
 import ProductDetails from './pages/ProductDetails';
 import Shop from './pages/Shop';
-import { imageFallback } from './lib/catalog';
+import { PLACEHOLDER_IMAGE } from './lib/catalog';
 
-// A self-hosted photo that fails to load is replaced by the same photo from Shopify (lib/catalog.js).
+// A photo that fails to load shows the placeholder instead of a broken image.
 document.addEventListener('error', (event) => {
   const img = event.target;
-  if (!(img instanceof HTMLImageElement) || img.dataset.fellBack) return;
-  const fallback = imageFallback(img.currentSrc || img.src);
-  if (!fallback) return;
+  if (!(img instanceof HTMLImageElement) || img.dataset.fellBack || !new URL(img.currentSrc || img.src, window.location.href).pathname.startsWith('/img/')) return;
   img.dataset.fellBack = 'true';
   img.removeAttribute('srcset');
-  img.src = fallback;
+  img.src = PLACEHOLDER_IMAGE;
 }, true);
 
 // Pages people land on from search load with the app; the rest load on first visit.

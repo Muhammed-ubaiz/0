@@ -1,6 +1,6 @@
-import { cpSync, existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 
 // Fields the website never reads, or that repeat another field (id = handle,
@@ -77,33 +77,8 @@ function appHtml() {
 }
 
 // https://vite.dev/config/
-// With VITE_IMAGE_BASE set to a path on this site (for example /img), the verified WebP copies from
-// backend/scripts/download-images.mjs are copied into the build there. The build stops if they are
-// missing, so a deploy can never point at images that aren't there.
-function selfHostedImages() {
-  let base = ''
-  let outDir = 'dist'
-  return {
-    name: 'self-hosted-images',
-    apply: 'build',
-    configResolved(config) {
-      base = loadEnv(config.mode, config.root, 'VITE_').VITE_IMAGE_BASE ?? ''
-      outDir = config.build.outDir
-    },
-    closeBundle() {
-      if (!base.startsWith('/')) return
-      const from = new URL('../image-migration/webp', import.meta.url)
-      const manifest = new URL('../image-migration/manifest.json', import.meta.url)
-      if (!existsSync(from) || !existsSync(manifest)) throw new Error('VITE_IMAGE_BASE is set, but image-migration/ is missing: run backend/scripts/download-images.mjs first.')
-      const { failed } = JSON.parse(readFileSync(manifest, 'utf8'))
-      if (failed) throw new Error(`VITE_IMAGE_BASE is set, but ${failed} images are not verified (image-migration/manifest.json).`)
-      cpSync(from, `${outDir}${base.replace(/\/$/, '')}`, { recursive: true })
-    },
-  }
-}
-
 export default defineConfig({
-  plugins: [slimCatalogue(), react(), tailwindcss(), preloadStartup(), appHtml(), selfHostedImages()],
+  plugins: [slimCatalogue(), react(), tailwindcss(), preloadStartup(), appHtml()],
   // Local development address: http://localhost:3000
   server: { port: 3000, strictPort: true },
 })

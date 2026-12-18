@@ -50,54 +50,33 @@ export const categoriesBySize = topLevel.filter((category) => category.retail_co
 /** Wholesale categories in display order. */
 export const wholesaleCategories = topLevel.filter((category) => category.wholesale_count > 0 && category.visibility.wholesale).sort(ordered('wholesale_count'));
 
-// The catalogue stores photo links on idealpackstore.com, which can be slow or unreachable.
-// The same files live on Shopify's own image server, so photos are loaded from there instead.
-const STORE_FILES = /^https?:\/\/(www\.)?idealpackstore\.com\/cdn\/shop\/files\//;
-const SHOPIFY_FILES = 'https://cdn.shopify.com/s/files/1/0978/4895/1101/files/';
-const isOldStoreImage = (url) => STORE_FILES.test(url) || url.includes('cdn.shopify.com');
-
-// Self-hosted copies (backend/scripts/download-images.mjs): with VITE_IMAGE_BASE set, an old-store
-// photo is loaded as <base>/<file name>-<width>.webp instead, at the nearest made width, matched by
-// file name, so no product record changes. If a copy fails to load, the Shopify one is shown.
-const IMAGE_BASE = (import.meta.env?.VITE_IMAGE_BASE ?? '').replace(/\/$/, '');
-const COPY_WIDTHS = [160, 320, 480, 640, 960, 1600];
-const fileName = (url) => decodeURIComponent(new URL(url).pathname.split('/').pop()).replace(/\.[a-z0-9]+$/i, '');
+// Product photos are hosted with the site: public/img/<file name>-<width>.webp, made from the old
+// Shopify store's files by backend/scripts/download-images.mjs at the widths below. A photo link is
+// either the new form (https://idealpack-store.web.app/img/<file name>-1600.webp) or, in records not
+// rewritten yet, the old store's link. Both are matched by file name, so no Shopify server is used.
+const OLD_STORE = /^https?:\/\/((www\.)?idealpackstore\.com\/cdn\/shop\/files\/|cdn\.shopify\.com\/s\/files\/)/;
+const HOSTED = /^(https:\/\/idealpack-store\.(web\.app|firebaseapp\.com))?\/img\/([^/?#]+)-\d+\.webp$/;
+export const IMAGE_WIDTHS = [160, 320, 480, 640, 960, 1600];
 
 // Shown for a product or category saved without a photo (never an empty src, which re-requests the page).
 export const PLACEHOLDER_IMAGE = '/product-placeholder.svg';
 
-/** A sized version of a product photo from Shopify's image server. */
-function shopifyImageUrl(url, width) {
-  const [path, query = ''] = url.replace(STORE_FILES, SHOPIFY_FILES).split('?');
-  const params = new URLSearchParams(query);
-  params.delete('format');
-  params.set('width', String(width));
-  return `${path}?${params}`;
+/** The file name a photo is hosted under, or null when the link isn't one of the store's photos. */
+export function hostedName(url) {
+  if (typeof url !== 'string') return null;
+  const hosted = url.match(HOSTED);
+  if (hosted) return decodeURIComponent(hosted[3]);
+  if (!OLD_STORE.test(url)) return null;
+  return decodeURIComponent(new URL(url).pathname.split('/').pop()).replace(/\.[a-z0-9]+$/i, '');
 }
 
-/** A sized version of a product photo: the self-hosted copy when configured, otherwise Shopify's. */
+/** A sized version of a product photo: the nearest hosted width at least as wide as asked. */
 export function imageUrl(url, width = 600) {
   if (!url) return PLACEHOLDER_IMAGE;
-  if (!isOldStoreImage(url)) return url;
-  if (!IMAGE_BASE) return shopifyImageUrl(url, width);
-  const copy = COPY_WIDTHS.find((made) => made >= width) ?? COPY_WIDTHS.at(-1);
-  return `${IMAGE_BASE}/${encodeURIComponent(fileName(url))}-${copy}.webp`;
-}
-
-let originals;
-/** The Shopify URL to show when a self-hosted copy (its src) fails to load, or null. */
-export function imageFallback(src) {
-  if (!IMAGE_BASE || !src) return null;
-  const match = new URL(src, window.location.href).pathname.match(/\/([^/]+)-(\d+)\.webp$/);
-  if (!match || !new URL(src, window.location.href).pathname.startsWith(new URL(IMAGE_BASE, window.location.href).pathname)) return null;
-  if (!originals) {
-    originals = new Map();
-    [...products.flatMap((product) => [product.image, ...product.images]), ...categories.map((category) => category.image)]
-      .filter((url) => url && isOldStoreImage(url))
-      .forEach((url) => originals.set(fileName(url), url));
-  }
-  const original = originals.get(decodeURIComponent(match[1]));
-  return original ? shopifyImageUrl(original, Number(match[2])) : null;
+  const name = hostedName(url);
+  if (!name) return url;
+  const made = IMAGE_WIDTHS.find((size) => size >= width) ?? IMAGE_WIDTHS.at(-1);
+  return `/img/${encodeURIComponent(name)}-${made}.webp`;
 }
 
 const normalize = (text) =>

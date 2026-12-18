@@ -365,3 +365,30 @@ Nothing in this pass writes to the production database, moves an image or deploy
 Not verifiable locally:
 - **Google sign-in with the new loading.** The code passes Firebase's popup resolver at the moment of sign-in. Check it once on the live site after deploy.
 - **The `app.html` routing.** Hosting rewrites; check it after deploy that deep links such as `/product/<handle>` open.
+
+## 9. Product images moved off Shopify, 18 December 2026
+
+- **Where the images live now.** All 727 catalogue images are on Firebase Hosting with the site, under `/img/<file name>-<width>.webp`. Each image has six widths (160, 320, 480, 640, 960 and 1,600 px): 4,362 files, 89 MB.
+  - They were made by `backend/scripts/download-images.mjs`. Every file is checked to be a real WebP image with the original's aspect ratio.
+  - They are versioned in git (`frontend/public/img`), so every build and deploy includes them.
+  - The originals (38 MB) are kept locally in `image-migration/masters/`, which is not in git.
+- **The website maps every photo link to its hosted copy by file name.** This covers product cards, galleries, category images, the admin dashboard, search and product structured data (full URLs). It works for:
+  - the links stored in the live database, which still use the old store's form;
+  - the new form, `https://idealpack-store.web.app/img/<name>-1600.webp`.
+  
+  No Shopify server is contacted.
+- **Shopify removed from the site:**
+  - The Shopify preconnect hint is gone.
+  - `cdn.shopify.com` and `idealpackstore.com` are removed from the security policy's `img-src`.
+  - The admin no longer accepts Shopify image links.
+  - The bundled fallback catalogue (`data/products.json` and `data/categories.json`, both copies) uses the new links: 1,124 links, the only lines changed.
+- **If an image fails to load**, it shows the product placeholder.
+- **Database links (not changed).** The live product records still hold the old links. The site doesn't use those links to fetch anything, but rewriting them makes the data independent too.
+  - [reports/product-data/image-links-plan.json](reports/product-data/image-links-plan.json) has the change for all 377 products. Prices, stock, IDs and every other field stay the same. The dry run passes.
+  - It also lists the 12 category images. `migrate-products.mjs` updates products only, so those 12 are changed in the admin dashboard or by a short follow-up script.
+  - Applying the plan needs a backup first, and both need admin credentials (a service account key) that this machine doesn't have. With a key: `backup.js export <folder>`, then `ALLOW_PRODUCTION_MIGRATION=yes node scripts/migrate-products.mjs --plan ../reports/product-data/image-links-plan.json --groups images --apply --project idealpack-store --backup <folder>`.
+- **Checks:**
+  - With the live catalogue, and with Firestore blocked so the bundled catalogue is used, the browser loaded the home, shop, product, category and categories pages.
+  - Every product image came from `/img/`. There were 0 requests to Shopify or the old store, 0 failed image requests and 0 page errors.
+  - All 377 live products and 735 image references have hosted copies.
+- **Free-plan limit.** Firebase Hosting on Spark includes 360 MB of transfer a day. Product images are now part of that, at about 10–60 KB per image shown. Watch Hosting usage in the Firebase console after launch. If traffic outgrows it, the same files can move to Storage or another host by changing one path in `lib/catalog.js`.
