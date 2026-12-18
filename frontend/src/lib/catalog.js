@@ -82,18 +82,48 @@ const normalize = (text) =>
     .replace(/(\d)\s*x\s*(\d)/g, '$1x$2')
     .trim();
 
-const searchIndex = products.map((product) => ({
-  product,
-  title: normalize(product.title),
-  text: normalize(`${product.title} ${categoryName(product.category)} ${product.sku}`),
-}));
+const searchIndex = products.map((product) => {
+  const text = normalize(`${product.title} ${categoryName(product.category)} ${product.sku}`);
+  return { product, title: normalize(product.title), text, words: [...new Set(text.split(/[^a-z0-9]+/).filter((word) => word.length > 2))] };
+});
 
-/** Unit-aware search, so "500 ml", "500ml" and "500 cc" all match. */
+/** True when a and b differ by at most `max` letters added, removed, changed or swapped. */
+export function within(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let before = null;
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      row[j] = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+    }
+    if (Math.min(...row) > max) return false;
+    [before, previous] = [previous, row];
+  }
+  return previous[b.length] <= max;
+}
+
+// Words of 4+ letters may have one typo, 8+ letters two. Sizes and numbers must match exactly.
+const typos = (term) => (/\d/.test(term) || term.length < 4 ? 0 : term.length < 8 ? 1 : 2);
+// "500ml" mustn't match "1500ml": a term that starts with a number matches whole numbers only.
+const has = (entry, term) => {
+  if (!/^\d/.test(term)) return entry.text.includes(term);
+  for (let at = entry.text.indexOf(term); at !== -1; at = entry.text.indexOf(term, at + 1)) if (at === 0 || !/[\d.]/.test(entry.text[at - 1])) return true;
+  return false;
+};
+const fuzzyHit = (entry, term) => has(entry, term) || (typos(term) > 0 && entry.words.some((word) => within(term, word.slice(0, term.length + typos(term)), typos(term)) || within(term, word, typos(term))));
+
+/**
+ * Unit-aware search, so "500 ml", "500ml" and "500 cc" all match, and case doesn't matter.
+ * When nothing matches exactly, small spelling mistakes are forgiven ("aluminum contaner").
+ */
 export function searchProducts(query, limit) {
   const terms = normalize(query || '').split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
-  const results = searchIndex
-    .filter((entry) => terms.every((term) => entry.text.includes(term)))
+  let found = searchIndex.filter((entry) => terms.every((term) => has(entry, term)));
+  if (!found.length) found = searchIndex.filter((entry) => terms.every((term) => fuzzyHit(entry, term)));
+  const results = found
     .sort((a, b) => Number(b.title.startsWith(terms[0])) - Number(a.title.startsWith(terms[0])))
     .map((entry) => entry.product);
   return limit ? results.slice(0, limit) : results;
