@@ -1,18 +1,17 @@
 import { useState } from 'react';
 import { CheckCircle2, Loader2, Mail, Phone, User } from 'lucide-react';
 import { useAuth } from '../../context/auth';
-import { showAlert, showError, toast } from '../../lib/alert';
+import { showError, toast } from '../../lib/alert';
 import { rules } from '../../lib/validation';
 import Button from '../ui/Button';
 import Field from '../ui/Field';
 
-/** Name and phone. The email is the sign-in address and can't be changed here. */
+/** Name and phone, and confirming the email. The email is the sign-in address and can't be changed here. */
 export default function AccountProfile() {
-  const { user, account, saveDetails, resetPassword, sendVerification } = useAuth();
+  const { user, account, saveDetails, sendVerification } = useAuth();
   const [values, setValues] = useState({ name: account.profile?.name || user.displayName || '', phone: account.profile?.phone ?? '' });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
-  const [reset, setReset] = useState('');
   const [verify, setVerify] = useState('');
 
   const change = (name) => (event) => {
@@ -36,19 +35,6 @@ export default function AccountProfile() {
     } finally {
       setSaving(false);
     }
-  };
-
-  const sendReset = async () => {
-    setReset('sending');
-    try {
-      await resetPassword(user.email);
-    } catch (error) {
-      setReset('');
-      showError(error.message, 'Reset link not sent');
-      return;
-    }
-    setReset('sent');
-    showAlert({ tone: 'success', title: 'Check your email', text: `We’ve sent a password reset link to ${user.email}.` });
   };
 
   const confirmEmail = async () => {
@@ -90,17 +76,6 @@ export default function AccountProfile() {
         </div>
       )}
 
-      <div className="rounded-md border border-line p-4">
-        <p className="text-[14.5px] font-semibold text-navy">Password</p>
-        <p className="mt-1 text-[14px] text-ink/70">We’ll email you a secure link to set a new password.</p>
-        {reset === 'sent' ? (
-          <p role="status" className="mt-3 flex items-center gap-2 text-[14px] font-semibold text-navy"><CheckCircle2 size={17} className="text-blue" aria-hidden="true" /> Check {user.email} for the reset link.</p>
-        ) : (
-          <Button size="sm" variant="outline" className="mt-3" onClick={sendReset} disabled={reset === 'sending'}>
-            {reset === 'sending' ? 'Sending…' : 'Email me a reset link'}
-          </Button>
-        )}
-      </div>
     </div>
   );
 }

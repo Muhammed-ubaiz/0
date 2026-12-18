@@ -175,6 +175,23 @@ export function AuthProvider({ children }) {
           throw friendly(error);
         }
       },
+      /** Changes the password: Firebase asks for the current one first. */
+      async changePassword(current, next) {
+        const sdk = await requireSdk();
+        const me = sdk.auth.currentUser;
+        if (!me?.email) throw new Error('Please sign in first.');
+        try {
+          await sdk.reauthenticateWithCredential(me, sdk.EmailAuthProvider.credential(me.email, current));
+        } catch (error) {
+          if (['auth/invalid-credential', 'auth/wrong-password', 'auth/invalid-login-credentials'].includes(error.code)) throw new Error('Your current password isn’t right.', { cause: error });
+          throw friendly(error);
+        }
+        try {
+          await sdk.updatePassword(me, next);
+        } catch (error) {
+          throw friendly(error);
+        }
+      },
       /** Emails the link that confirms the customer's address. */
       async sendVerification() {
         const sdk = await requireSdk();
