@@ -251,7 +251,7 @@ export function createAdminApi(user, staff) {
     }],
     ['POST', /^\/products\/bulk$/, async ({ body }) => {
       allow('products.write');
-      const { index } = await requireDatabase();
+      const { index, categories } = await requireDatabase();
       const handles = (Array.isArray(body?.handles) ? body.handles : []).filter((value) => index.has(value)).slice(0, 450);
       if (!handles.length) bad('Select at least one product.');
       const patches = {
@@ -280,6 +280,18 @@ export function createAdminApi(user, staff) {
           count += 1;
         });
         if (!count) bad(`None of the selected products has a ${target} price to change.`);
+      } else if (body.action === 'category') {
+        // Top-level categories only; a subcategory of the old category no longer applies.
+        const category = categories.find((item) => item.handle === body.category && !item.parent);
+        if (!category) bad('Choose a category.');
+        handles.forEach((handle) => batch.update(ref(fs, 'products', handle), { category: category.handle, subcategory: null, updatedAt: now() }));
+      } else if (body.action === 'in-stock' || body.action === 'out-of-stock') {
+        // Counted stock decides availability by itself: only products without a stock count change here.
+        const counted = (product) => (product.stock != null && product.stock !== '') || (product.variants ?? []).some((variant) => variant.stock != null && variant.stock !== '');
+        const free = handles.filter((handle) => !counted(index.get(handle)));
+        count = free.length;
+        if (!count) bad('All the selected products have a stock count. Change their stock on each product instead.');
+        free.forEach((handle) => batch.update(ref(fs, 'products', handle), { in_stock: body.action === 'in-stock', updatedAt: now() }));
       } else if (patches[body.action]) {
         handles.forEach((handle) => {
           const patch = typeof patches[body.action] === 'function' ? patches[body.action](index.get(handle)) : patches[body.action];
@@ -288,8 +300,8 @@ export function createAdminApi(user, staff) {
       } else bad('Unknown bulk action.');
       await batch.commit();
       changed();
-      await audit(`product.bulk.${body.action}`, `${count} products`, body.action === 'price' ? { handles, percent: body.percent, target: body.target } : { handles });
-      return { ok: true, count };
+      await audit(`product.bulk.${body.action}`, `${count} products`, body.action === 'price' ? { handles, percent: body.percent, target: body.target } : body.action === 'category' ? { handles, category: body.category } : { handles });
+      return { ok: true, count, skipped: handles.length - count };
     }],
     ['POST', /^\/products\/import$/, async ({ body }) => {
       allow('products.write');

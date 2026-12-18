@@ -291,20 +291,21 @@ export default function Products({ channel }) {
 
   const run = async (label, fn) => {
     try {
-      await fn();
-      toast(label);
+      const result = await fn();
+      toast(typeof label === 'function' ? label(result) : label);
       reload();
     } catch (err) {
       toast(err.message, { tone: 'error' });
     }
   };
 
-  const bulk = async (action) => {
+  const bulk = async (action, extra = {}) => {
     const handles = [...selected];
     const destructive = action === 'delete';
     if (destructive && !(await confirm({ title: `Delete ${handles.length} products?`, message: 'They are removed from the database and the store. Orders keep their own copy of the lines. This cannot be undone. Archiving hides them instead.', danger: true, confirmLabel: 'Delete permanently' }))) return;
     if (action === 'archive' && !(await confirm({ title: `Archive ${handles.length} products?`, message: 'They disappear from the store but stay here, and can be made active again.', confirmLabel: 'Archive' }))) return;
-    await run(`Updated ${handles.length} products`, () => call('/products/bulk', { method: 'POST', body: { handles, action } }));
+    const said = (result) => (result?.skipped ? `Updated ${result.count} products. ${result.skipped} skipped: their stock is counted, so change it on each product.` : `Updated ${result?.count ?? handles.length} products`);
+    await run(said, () => call('/products/bulk', { method: 'POST', body: { handles, action, ...extra } }));
     setSelected(new Set());
   };
 
@@ -385,6 +386,15 @@ export default function Products({ channel }) {
               <option value="channel-retail">Retail only</option>
               <option value="channel-wholesale">Wholesale only</option>
               <option value="channel-both">Both</option>
+            </FilterSelect>
+            <FilterSelect label="Move to category" value="" onChange={(value) => value && bulk('category', { category: value })}>
+              <option value="">Move to…</option>
+              {categories.filter((item) => !item.parent).map((item) => <option key={item.handle} value={item.handle}>{item.name}</option>)}
+            </FilterSelect>
+            <FilterSelect label="Stock" value="" onChange={(value) => value && bulk(value)}>
+              <option value="">Stock…</option>
+              <option value="in-stock">Mark in stock</option>
+              <option value="out-of-stock">Mark out of stock</option>
             </FilterSelect>
             {can('products.delete') && <AButton size="sm" variant="danger" onClick={() => bulk('delete')}>Delete</AButton>}
             <AButton size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear</AButton>

@@ -114,6 +114,29 @@ test('bulk: feature, unfeature and change prices by a percentage', async () => {
   await refused(admin('/products/bulk', { method: 'POST', body: { handles: ['emulator-test-cup'], action: 'price', percent: 0, target: 'retail' } }), /Enter a percentage/);
 });
 
+test('bulk: move to a category, and stock for products without a stock count', async () => {
+  const find = async () => (await admin('/products')).products.find((product) => product.handle === 'emulator-test-cup');
+  const original = await find();
+  const { categories } = await admin('/products');
+  const target = categories.find((item) => !item.parent && item.handle !== original.category);
+  await admin('/products/bulk', { method: 'POST', body: { handles: ['emulator-test-cup'], action: 'category', category: target.handle } });
+  assert.equal((await find()).category, target.handle);
+  assert.equal((await find()).subcategory ?? null, null);
+  await refused(admin('/products/bulk', { method: 'POST', body: { handles: ['emulator-test-cup'], action: 'category', category: 'no-such-category' } }), /Choose a category/);
+  await admin('/products/bulk', { method: 'POST', body: { handles: ['emulator-test-cup'], action: 'category', category: original.category } });
+
+  const counted = original.stock != null && original.stock !== '';
+  if (counted) {
+    await refused(admin('/products/bulk', { method: 'POST', body: { handles: ['emulator-test-cup'], action: 'out-of-stock' } }), /stock count/);
+  } else {
+    const out = await admin('/products/bulk', { method: 'POST', body: { handles: ['emulator-test-cup'], action: 'out-of-stock' } });
+    assert.deepEqual([out.count, out.skipped], [1, 0]);
+    assert.equal((await find()).in_stock, false);
+    await admin('/products/bulk', { method: 'POST', body: { handles: ['emulator-test-cup'], action: 'in-stock' } });
+    assert.equal((await find()).in_stock, true);
+  }
+});
+
 test('categories: create, edit, reorder and delete', async () => {
   await admin('/categories', { method: 'POST', body: { name: 'Emulator Category', description: 'Test' } });
   let list = await admin('/categories');
