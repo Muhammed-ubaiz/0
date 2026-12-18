@@ -1,6 +1,7 @@
 // schema.org structured data for search results (JSON-LD).
 import { contact, SITE_URL } from '../data/site';
 import { categoryName, imageUrl } from './catalog';
+import { deliveryFor } from './pricing';
 import { isValidPrice, packOf, unitPrice, wholesaleMoq } from './productData';
 import { retailPriceRange } from './wholesale';
 
@@ -42,6 +43,12 @@ function offerLd(product, mode) {
     availability: product.in_stock === false ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
     itemCondition: 'https://schema.org/NewCondition',
     seller: { '@type': 'Organization', name: 'Ideal Pack' },
+    // Delivery within the UAE, from the store's delivery settings (free above the threshold).
+    shippingDetails: {
+      '@type': 'OfferShippingDetails',
+      shippingRate: { '@type': 'MonetaryAmount', value: deliveryFor(from).toFixed(2), currency: 'AED' },
+      shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'AE' },
+    },
   };
 }
 

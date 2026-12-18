@@ -28,9 +28,39 @@ function slimCatalogue() {
   }
 }
 
+// main.jsx reads the live catalogue before it imports App.jsx, so on a first visit the app's code
+// used to start downloading only after Firestore answered. These hints download the Firestore SDK
+// and the app (with its imports) in parallel from the start; they still run in the same order.
+function preloadStartup() {
+  const wanted = (chunk) => {
+    const id = (chunk.facadeModuleId ?? '').replace(/\\/g, '/')
+    return id.endsWith('/src/App.jsx') || /@firebase\/(app|firestore)\/dist\/(index\.esm|lite\/index\.browser\.esm)/.test(id) || /\/firebase\/(app|firestore\/lite)\/dist\//.test(id)
+  }
+  return {
+    name: 'preload-startup',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        if (!bundle) return html
+        const files = new Set()
+        const add = (name) => {
+          const chunk = bundle[name]
+          if (!chunk || chunk.type !== 'chunk' || files.has(name)) return
+          files.add(name)
+          chunk.imports.forEach(add)
+        }
+        Object.values(bundle).filter((chunk) => chunk.type === 'chunk' && !chunk.isEntry && wanted(chunk)).forEach((chunk) => add(chunk.fileName))
+        const tags = [...files].filter((name) => !html.includes(name)).map((name) => `<link rel="modulepreload" crossorigin href="/${name}">`)
+        return html.replace('</head>', `${tags.join('')}</head>`)
+      },
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [slimCatalogue(), react(), tailwindcss()],
+  plugins: [slimCatalogue(), react(), tailwindcss(), preloadStartup()],
   // Local development address: http://localhost:3000
   server: { port: 3000, strictPort: true },
 })

@@ -6,5 +6,9 @@ Disallow: /checkout
 Disallow: /login
 Disallow: /register
 Disallow: /wishlist
+Disallow: /account
+Disallow: /order-confirmation
+Disallow: /unsubscribe
+Disallow: /compare
 
 Sitemap: https://idealpack-store.web.app/sitemap.xml
