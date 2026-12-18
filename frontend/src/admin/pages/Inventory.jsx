@@ -38,7 +38,7 @@ function AdjustDialog({ product, onClose, onDone }) {
       footer={<><AButton variant="secondary" onClick={onClose}>Cancel</AButton><AButton onClick={save} loading={busy} disabled={form.quantity === '' || form.reason.trim().length < 2 || after < 0}>Save</AButton></>}
     >
       <p className="text-[14px] font-semibold">{product.title}</p>
-      <p className="text-[13px] text-ink/60">Now: {product.stock == null ? 'not tracked' : `${number(current)} in stock`}</p>
+      <p className="text-[13px] text-ink/65">Now: {product.stock == null ? 'not tracked' : `${number(current)} in stock`}</p>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Select label="Change" value={form.mode} onChange={(event) => setForm({ ...form, mode: event.target.value })}>
           <option value="add">Add stock</option>
@@ -62,12 +62,12 @@ function MovementList({ movements }) {
     <Table head={['When', 'Product', 'Change', 'Stock', 'Reason', 'By']} minWidth={760}>
       {movements.map((move) => (
         <tr key={move.id}>
-          <td className={`${td} whitespace-nowrap text-ink/60`}>{dateTime(move.at)}</td>
+          <td className={`${td} whitespace-nowrap text-ink/65`}>{dateTime(move.at)}</td>
           <td className={`${td} font-mono text-[12px]`}>{move.sku || move.handle}</td>
           <td className={`${td} font-mono font-semibold ${move.change < 0 ? 'text-[#b3141f]' : 'text-success'}`}>{move.change > 0 ? '+' : ''}{number(move.change)}</td>
           <td className={`${td} font-mono text-ink/70`}>{number(move.before)} → {number(move.after)}</td>
-          <td className={td}>{move.reason}{move.ref && <span className="block font-mono text-[11.5px] text-ink/50">{move.ref}</span>}</td>
-          <td className={`${td} text-ink/60`}>{move.by}</td>
+          <td className={td}>{move.reason}{move.ref && <span className="block font-mono text-[11.5px] text-ink/65">{move.ref}</span>}</td>
+          <td className={`${td} text-ink/65`}>{move.by}</td>
         </tr>
       ))}
     </Table>
@@ -145,7 +145,7 @@ export default function Inventory() {
                       <td className={td}><span className="line-clamp-1 font-semibold">{product.title}</span></td>
                       <td className={`${td} capitalize`}>{product.channel}</td>
                       <td className={`${td} font-mono font-semibold`}>{product.stock == null ? '–' : number(product.stock)}</td>
-                      <td className={`${td} font-mono text-ink/60`}>{product.lowStockThreshold}</td>
+                      <td className={`${td} font-mono text-ink/65`}>{product.lowStockThreshold}</td>
                       <td className={td}><StatusBadge status={stockState(product)} label={STATE_LABEL[stockState(product)]} /></td>
                       <td className={`${td} whitespace-nowrap text-right`}>
                         <AButton variant="ghost" size="sm" onClick={() => setHistoryFor(product)}><History size={14} /> History</AButton>

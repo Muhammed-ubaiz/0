@@ -98,7 +98,7 @@ function Line({ line, compact = false }) {
       <Thumb image={image} title={line.title} size={compact ? 'size-14' : 'size-16 sm:size-20'} />
       <div className="min-w-0 flex-1">
         <Link to={`/product/${line.handle}`} className="line-clamp-2 text-[14.5px] font-semibold leading-snug text-navy hover:text-blue">{line.title}</Link>
-        <p className="mt-0.5 flex flex-wrap gap-x-3 text-[12.5px] text-ink/60">
+        <p className="mt-0.5 flex flex-wrap gap-x-3 text-[12.5px] text-ink/65">
           {line.sku && <span>SKU <span className="font-mono">{line.sku}</span></span>}
           {category && <span>{category}</span>}
           {line.mode === 'wholesale' && <span className="font-semibold text-blue">Wholesale</span>}
@@ -119,7 +119,7 @@ function Amounts({ order }) {
       {order.discount > 0 && <div className={`${row} text-success`}><dt>Discount{order.coupon ? ` (${order.coupon})` : ''}</dt><dd className="font-mono">−{formatAED(order.discount)}</dd></div>}
       {!order.pricesIncludeVat && <div className={row}><dt className="text-ink/70">VAT ({order.vatRate}%)</dt><dd className="font-mono">{formatAED(order.vatIncluded)}</dd></div>}
       <div className={`${row} border-t border-line pt-2 text-[15.5px] font-bold text-navy`}><dt>Order total</dt><dd className="font-mono">{formatAED(order.totalAmount)}</dd></div>
-      {order.pricesIncludeVat && order.vatIncluded > 0 && <p className="text-right text-[12px] text-ink/55">Includes {order.vatRate}% VAT of {formatAED(order.vatIncluded)}</p>}
+      {order.pricesIncludeVat && order.vatIncluded > 0 && <p className="text-right text-[12px] text-ink/65">Includes {order.vatRate}% VAT of {formatAED(order.vatIncluded)}</p>}
     </dl>
   );
 }
@@ -127,7 +127,7 @@ function Amounts({ order }) {
 /** An order in the list: Amazon-style header, products, money and the actions. */
 function OrderCard({ order, onOpen }) {
   const { buyAgain, cancel, download, busy } = useOrderActions(order);
-  const head = 'text-[11.5px] font-bold uppercase tracking-[0.06em] text-ink/55';
+  const head = 'text-[11.5px] font-bold uppercase tracking-[0.06em] text-ink/65';
   return (
     <li className="overflow-hidden rounded-xl border border-line bg-white shadow-card transition-shadow hover:shadow-[0_8px_24px_rgb(0_35_77/0.08)]">
       <div className="grid grid-cols-2 gap-x-6 gap-y-2 border-b border-line bg-sky/40 px-4 py-3 sm:flex sm:flex-wrap sm:items-start sm:px-5">
@@ -186,8 +186,8 @@ function Timeline({ order }) {
               {done ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : <span className="size-1.5 rounded-full bg-current" />}
             </span>
             <span className="min-w-0 pt-0.5">
-              <span className={`block text-[14px] font-semibold ${done ? 'text-navy' : 'text-ink/45'}`}>{STATUS[step]}</span>
-              <span className="block text-[12.5px] text-ink/60">{reached.get(step) ? when(reached.get(step), true) : done ? '' : 'Not yet'}</span>
+              <span className={`block text-[14px] font-semibold ${done ? 'text-navy' : 'text-ink/65'}`}>{STATUS[step]}</span>
+              <span className="block text-[12.5px] text-ink/65">{reached.get(step) ? when(reached.get(step), true) : done ? '' : 'Not yet'}</span>
             </span>
           </li>
         );
@@ -197,7 +197,7 @@ function Timeline({ order }) {
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-red text-white"><CircleAlert size={15} aria-hidden="true" /></span>
           <span className="pt-0.5">
             <span className="block text-[14px] font-semibold text-red">{STATUS[order.orderStatus]}</span>
-            {reached.get(order.orderStatus) && <span className="block text-[12.5px] text-ink/60">{when(reached.get(order.orderStatus), true)}</span>}
+            {reached.get(order.orderStatus) && <span className="block text-[12.5px] text-ink/65">{when(reached.get(order.orderStatus), true)}</span>}
           </span>
         </li>
       )}
@@ -246,7 +246,7 @@ function OrderView({ order }) {
     <>
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-line bg-sky/40 p-4 sm:p-5">
         <div>
-          <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink/55">Order</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink/65">Order</p>
           <h3 className="font-mono text-[18px] font-bold text-navy">{order.orderId}</h3>
           <p className="text-[13.5px] text-ink/65">Placed {when(order.createdAt, true)} · {itemsLabel(order)}</p>
         </div>
@@ -396,7 +396,7 @@ export default function AccountOrders({ orders }) {
               className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors ${active ? 'border-brand bg-brand text-white' : 'border-line bg-white text-navy hover:border-navy/30 hover:bg-mist'}`}
             >
               {f.label}
-              <span className={`rounded-full px-1.5 text-[11.5px] ${active ? 'bg-white/20' : 'bg-mist text-ink/60'}`}>{counts[f.key]}</span>
+              <span className={`rounded-full px-1.5 text-[11.5px] ${active ? 'bg-white/20' : 'bg-mist text-ink/65'}`}>{counts[f.key]}</span>
             </button>
           );
         })}
@@ -405,7 +405,7 @@ export default function AccountOrders({ orders }) {
       <div className="mt-4 grid gap-2.5 sm:grid-cols-[1fr_auto_auto]">
         <label className="relative">
           <span className="sr-only">Search orders</span>
-          <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/45" aria-hidden="true" />
+          <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/65" aria-hidden="true" />
           <input type="search" value={query} onChange={(event) => reset(setQuery)(event.target.value)} placeholder="Search by order number or product" className={`${control} w-full pl-9`} />
         </label>
         <label>

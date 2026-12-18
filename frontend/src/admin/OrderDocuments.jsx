@@ -18,8 +18,8 @@ export function EmailRow({ email, onRetry, retrying }) {
     <li className="flex flex-wrap items-start justify-between gap-2 px-4 py-2.5 text-[13px]">
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-2 font-semibold">{EMAIL_TYPES[email.type] ?? email.type} <EmailStatus email={email} /></span>
-        <span className="block break-all text-[12px] text-ink/60">To {email.to?.join(', ') || '—'}{email.redirectedTo ? ` (test inbox ${email.redirectedTo})` : ''}</span>
-        <span className="block text-[12px] text-ink/50">
+        <span className="block break-all text-[12px] text-ink/65">To {email.to?.join(', ') || '—'}{email.redirectedTo ? ` (test inbox ${email.redirectedTo})` : ''}</span>
+        <span className="block text-[12px] text-ink/65">
           {dateTime(email.sentAt ?? email.updatedAt ?? email.createdAt)}
           {email.attempts > 1 && ` · ${email.attempts} attempts`}
           {email.attachments?.length ? ` · ${email.attachments.join(', ')}` : ''}
@@ -56,7 +56,7 @@ function DocumentRow({ order, kind, doc, writable }) {
         <FileText size={17} className="text-blue" aria-hidden="true" />
         <span>
           <span className="block font-semibold">{label} {doc.number}</span>
-          <span className="block text-[12px] text-ink/55">Issued {dateTime(doc.issuedAt)}</span>
+          <span className="block text-[12px] text-ink/65">Issued {dateTime(doc.issuedAt)}</span>
         </span>
       </span>
       <span className="flex flex-wrap gap-1.5">
@@ -139,14 +139,14 @@ export default function OrderDocuments({ order, onChanged }) {
         )}
 
         <div>
-          <p className="mb-1.5 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-ink/50"><Mail size={13} aria-hidden="true" /> Email history</p>
-          {state.status === 'loading' && <p className="text-[13px] text-ink/50">Loading…</p>}
+          <p className="mb-1.5 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-ink/65"><Mail size={13} aria-hidden="true" /> Email history</p>
+          {state.status === 'loading' && <p className="text-[13px] text-ink/65">Loading…</p>}
           {state.status === 'error' && !offline && <p className="text-[13px] text-red">{state.error.message}</p>}
           {state.status === 'ready' && (state.emails.length ? (
             <ul className="divide-y divide-line rounded-lg border border-line">
               {state.emails.map((email) => <EmailRow key={email.id} email={email} onRetry={writable ? retry : null} retrying={busy === email.id} />)}
             </ul>
-          ) : <p className="text-[13px] text-ink/50">No emails for this order yet.</p>)}
+          ) : <p className="text-[13px] text-ink/65">No emails for this order yet.</p>)}
         </div>
       </div>
     </Card>

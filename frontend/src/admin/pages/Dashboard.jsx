@@ -23,12 +23,12 @@ const viewAll = (to, label = 'View all') => (
 
 /** A small figure inside a card: label, value and an optional trend. */
 function Metric({ label, value, change, icon: Icon, tone = 'blue', to }) {
-  const tones = { blue: 'bg-sky text-brand', amber: 'bg-[#fff6e0] text-[#8a5a00]', green: 'bg-[#e9f7ef] text-[#0f7a3d]', red: 'bg-[#fdeef0] text-[#b3141f]', neutral: 'bg-mist text-ink/60' };
+  const tones = { blue: 'bg-sky text-brand', amber: 'bg-[#fff6e0] text-[#8a5a00]', green: 'bg-[#e9f7ef] text-[#0f7a3d]', red: 'bg-[#fdeef0] text-[#b3141f]', neutral: 'bg-mist text-ink/65' };
   const body = (
     <>
       {Icon && <span className={cx('grid size-7 shrink-0 place-items-center rounded-md', tones[tone])}><Icon size={14} aria-hidden="true" /></span>}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[11.5px] text-ink/50">{label}</span>
+        <span className="block truncate text-[11.5px] text-ink/65">{label}</span>
         <span className="block text-[15px] font-bold tabular-nums text-ink">{value}</span>
       </span>
       {change !== undefined && <Trend change={change} label="" />}
@@ -132,14 +132,14 @@ export default function Dashboard() {
                       <span className="size-2.5 rounded-sm" style={{ background: color }} aria-hidden="true" />
                       <span className="text-ink/70">{label}</span>
                       <span className="ml-auto font-semibold tabular-nums">{aed(value)}</span>
-                      <span className="w-10 text-right text-[12px] text-ink/45 tabular-nums">{share}%</span>
+                      <span className="w-10 text-right text-[12px] text-ink/65 tabular-nums">{share}%</span>
                     </li>
                   );
                 })}
               </ul>
               <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line/70 pt-3 text-[12.5px]">
                 {[['Gross sales', now.gross], ['Discounts', now.discounts], ['Refunds', now.refunds], ['Delivery', now.delivery]].map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-2"><dt className="text-ink/50">{label}</dt><dd className="font-semibold tabular-nums">{aedShort(value)}</dd></div>
+                  <div key={label} className="flex justify-between gap-2"><dt className="text-ink/65">{label}</dt><dd className="font-semibold tabular-nums">{aedShort(value)}</dd></div>
                 ))}
               </dl>
             </Card>
@@ -187,7 +187,7 @@ export default function Dashboard() {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-3 text-[12.5px] text-ink/50">No tracked product is low on stock. Stock is tracked for products with a stock quantity set.</p>
+                <p className="mt-3 text-[12.5px] text-ink/65">No tracked product is low on stock. Stock is tracked for products with a stock quantity set.</p>
               )}
             </Card>
           )}
@@ -198,10 +198,10 @@ export default function Dashboard() {
                 <ul className="divide-y divide-line/70">
                   {transactions.map((event) => (
                     <li key={`${event.order.id}-${event.at}`} className="flex items-center gap-3 py-2.5">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-mist text-ink/60"><CreditCard size={15} aria-hidden="true" /></span>
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-mist text-ink/65"><CreditCard size={15} aria-hidden="true" /></span>
                       <span className="min-w-0 flex-1">
                         <Link to={`/admin/orders?open=${event.order.id}`} className="block truncate font-mono text-[12px] font-semibold text-ink hover:text-blue">{event.order.id}</Link>
-                        <span className="block truncate text-[11.5px] text-ink/50">{statusLabel(event.order.paymentMethod)} · {dateTime(event.at)}</span>
+                        <span className="block truncate text-[11.5px] text-ink/65">{statusLabel(event.order.paymentMethod)} · {dateTime(event.at)}</span>
                       </span>
                       <span className="shrink-0 text-right">
                         <span className="block text-[13px] font-semibold tabular-nums">{aed(event.order.totalAmount)}</span>
@@ -214,7 +214,7 @@ export default function Dashboard() {
                 <div className="flex flex-col items-center py-8 text-center">
                   <span className="grid size-11 place-items-center rounded-xl border border-line bg-mist text-ink/40"><CreditCard size={20} aria-hidden="true" /></span>
                   <p className="mt-3 text-[13.5px] font-semibold">No transactions yet</p>
-                  <p className="mt-0.5 text-[12.5px] text-ink/50">Payments recorded on orders appear here.</p>
+                  <p className="mt-0.5 text-[12.5px] text-ink/65">Payments recorded on orders appear here.</p>
                 </div>
               )}
             </Card>
@@ -233,12 +233,12 @@ export default function Dashboard() {
                       <td className={`${td} font-mono text-[12px] font-semibold`}>{order.id}</td>
                       <td className={td}>
                         <span className="block max-w-40 truncate font-medium">{order.customer?.name}</span>
-                        <span className="block max-w-40 truncate text-[11.5px] text-ink/50">{order.customer?.email}</span>
+                        <span className="block max-w-40 truncate text-[11.5px] text-ink/65">{order.customer?.email}</span>
                       </td>
-                      <td className={`${td} whitespace-nowrap text-ink/60`}>{date(order.createdAt)}</td>
+                      <td className={`${td} whitespace-nowrap text-ink/65`}>{date(order.createdAt)}</td>
                       <td className={`${td} text-ink/70`}>
                         <span className="block max-w-44 truncate">{items[0]?.title ?? '–'}</span>
-                        {items.length > 1 && <span className="block text-[11.5px] text-ink/45">+{items.length - 1} more</span>}
+                        {items.length > 1 && <span className="block text-[11.5px] text-ink/65">+{items.length - 1} more</span>}
                       </td>
                       <td className={`${td} whitespace-nowrap font-semibold tabular-nums`}>{aed(order.totalAmount)}</td>
                       <td className={td}><StatusBadge status={order.paymentStatus ?? 'pending'} /></td>
@@ -254,7 +254,7 @@ export default function Dashboard() {
                 <div className="flex flex-col items-center px-6 py-10 text-center">
                   <span className="grid size-11 place-items-center rounded-xl border border-line bg-mist text-ink/40"><ShoppingCart size={20} aria-hidden="true" /></span>
                   <p className="mt-3 text-[13.5px] font-semibold">No sales data available</p>
-                  <p className="mt-0.5 text-[12.5px] text-ink/50">Orders placed on the store appear here.</p>
+                  <p className="mt-0.5 text-[12.5px] text-ink/65">Orders placed on the store appear here.</p>
                 </div>
               )}
             </Card>
@@ -267,7 +267,7 @@ export default function Dashboard() {
                     const state = product ? stockState(product) : 'untracked';
                     return (
                       <li key={row.handle} className="flex items-center gap-3">
-                        <span className="w-4 shrink-0 text-center text-[12px] font-bold text-ink/35">{index + 1}</span>
+                        <span className="w-4 shrink-0 text-center text-[12px] font-bold text-ink/65">{index + 1}</span>
                         {product?.image ? (
                           <img src={imageUrl(product.image, 96)} alt="" width="44" height="44" loading="lazy" className="size-11 shrink-0 rounded-lg border border-line/80 bg-white object-contain p-0.5" />
                         ) : (
@@ -275,7 +275,7 @@ export default function Dashboard() {
                         )}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[13px] font-semibold">{row.title}</span>
-                          <span className="block text-[11.5px] text-ink/50">
+                          <span className="block text-[11.5px] text-ink/65">
                             {number(row.quantity)} sold · {product ? (state === 'untracked' ? 'Stock not tracked' : `${number(product.stock)} in stock`) : 'Removed product'}
                           </span>
                         </span>
@@ -288,7 +288,7 @@ export default function Dashboard() {
                 <div className="flex flex-col items-center py-8 text-center">
                   <span className="grid size-11 place-items-center rounded-xl border border-line bg-mist text-ink/40"><Package size={20} aria-hidden="true" /></span>
                   <p className="mt-3 text-[13.5px] font-semibold">No sales data available</p>
-                  <p className="mt-0.5 text-[12.5px] text-ink/50">Best sellers appear once orders come in.</p>
+                  <p className="mt-0.5 text-[12.5px] text-ink/65">Best sellers appear once orders come in.</p>
                 </div>
               )}
             </Card>

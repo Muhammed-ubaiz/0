@@ -21,7 +21,7 @@ export default function ProductShelf({ id, eyebrow, title, tabs, tinted = false,
             {eyebrow && <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-blue">{eyebrow}</p>}
             <h2 id={id} className="mt-1 text-[22px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[28px]">{title}</h2>
           </div>
-          <Link to={tab.linkTo} className="group mb-3 inline-flex shrink-0 items-center gap-1.5 rounded-md border border-brand/25 px-3.5 py-2 text-[13.5px] font-bold text-brand transition-colors hover:bg-brand hover:text-white">
+          <Link to={tab.linkTo} aria-label={`View all ${title}${usable.length > 1 ? `: ${tab.label}` : ''}`} className="group mb-3 inline-flex shrink-0 items-center gap-1.5 rounded-md border border-brand/25 px-3.5 py-2 text-[13.5px] font-bold text-brand transition-colors hover:bg-brand hover:text-white">
             View all <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
           {usable.length > 1 && (

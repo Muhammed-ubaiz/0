@@ -76,7 +76,7 @@ export default function AdminLogin() {
         <div className="rounded-xl border border-line bg-white p-7 shadow-card sm:p-8">
           <img src="/logo-original.png" width="303" height="72" alt="Ideal Pack" className="mx-auto h-10 w-auto" />
           <h1 className="mt-6 text-center font-sans text-[20px] font-bold tracking-normal text-ink">Sign in to the admin dashboard</h1>
-          <p className="mt-1 text-center text-[13.5px] text-ink/60">For Ideal Pack staff only.</p>
+          <p className="mt-1 text-center text-[13.5px] text-ink/65">For Ideal Pack staff only.</p>
 
           {!isAuthConfigured && (
             <p role="alert" className="mt-5 rounded-md border border-[#f2a600]/40 bg-[#fff4dc] px-3 py-2.5 text-[13px] text-[#6b4500]">
@@ -109,7 +109,7 @@ export default function AdminLogin() {
               <span className="relative block">
                 <Lock size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/40" aria-hidden="true" />
                 <input id="admin-password" type={show ? 'text' : 'password'} autoComplete="current-password" value={form.password} onChange={(event) => { setForm({ ...form, password: event.target.value }); }} className={`${input} pr-11`} />
-                <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded text-ink/50 hover:bg-mist hover:text-ink">
+                <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded text-ink/65 hover:bg-mist hover:text-ink">
                   {show ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </span>
@@ -120,7 +120,7 @@ export default function AdminLogin() {
             </button>
           </form>
         </div>
-        <p className="mt-4 text-center text-[12.5px] text-ink/50">Access is managed by your store’s admin.</p>
+        <p className="mt-4 text-center text-[12.5px] text-ink/65">Access is managed by your store’s admin.</p>
       </div>
     </div>
   );

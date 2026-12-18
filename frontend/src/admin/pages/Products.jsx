@@ -201,16 +201,16 @@ function SalesHistory({ product, sales, onClose }) {
   return (
     <Modal title={`Sales history: ${product.title}`} onClose={onClose} size="lg">
       <div className="mb-3 grid grid-cols-3 gap-3 text-[13px]">
-        <div className="rounded-md border border-line p-3"><p className="text-ink/55">Units sold</p><p className="font-mono text-[17px] font-bold">{number(sales?.quantity ?? 0)}</p></div>
-        <div className="rounded-md border border-line p-3"><p className="text-ink/55">Revenue</p><p className="font-mono text-[17px] font-bold">{aed(sales?.revenue ?? 0)}</p></div>
-        <div className="rounded-md border border-line p-3"><p className="text-ink/55">Orders</p><p className="font-mono text-[17px] font-bold">{number(lines.length)}</p></div>
+        <div className="rounded-md border border-line p-3"><p className="text-ink/65">Units sold</p><p className="font-mono text-[17px] font-bold">{number(sales?.quantity ?? 0)}</p></div>
+        <div className="rounded-md border border-line p-3"><p className="text-ink/65">Revenue</p><p className="font-mono text-[17px] font-bold">{aed(sales?.revenue ?? 0)}</p></div>
+        <div className="rounded-md border border-line p-3"><p className="text-ink/65">Orders</p><p className="font-mono text-[17px] font-bold">{number(lines.length)}</p></div>
       </div>
       {lines.length ? (
         <Table head={['Order', 'Date', 'Type', 'Quantity', 'Line total']} minWidth={520}>
           {lines.map((line) => (
             <tr key={`${line.id}-${line.mode}`}>
               <td className={`${td} font-mono text-[12px]`}><a href={`/admin/orders?open=${line.id}`} className="font-semibold text-blue hover:underline">{line.id}</a></td>
-              <td className={`${td} whitespace-nowrap text-ink/60`}>{dateTime(line.createdAt)}</td>
+              <td className={`${td} whitespace-nowrap text-ink/65`}>{dateTime(line.createdAt)}</td>
               <td className={`${td} capitalize`}>{line.mode ?? 'retail'}</td>
               <td className={`${td} font-mono`}>{number(line.quantity)}</td>
               <td className={`${td} font-mono`}>{aed(line.lineTotal)}</td>
@@ -218,7 +218,7 @@ function SalesHistory({ product, sales, onClose }) {
           ))}
         </Table>
       ) : (
-        <p className="py-6 text-center text-[13.5px] text-ink/55">No sales data available for this product.</p>
+        <p className="py-6 text-center text-[13.5px] text-ink/65">No sales data available for this product.</p>
       )}
     </Modal>
   );
@@ -424,15 +424,15 @@ export default function Products({ channel }) {
                         {product.image ? <img src={imageUrl(product.image, 96)} alt="" width="40" height="40" loading="lazy" className="size-10 shrink-0 rounded border border-line bg-white object-contain p-0.5" /> : <span className="grid size-10 shrink-0 place-items-center rounded border border-line bg-mist text-ink/40" aria-hidden="true"><Package size={16} /></span>}
                         <span className="min-w-0">
                           <span className="line-clamp-1 font-semibold text-ink hover:text-blue">{product.title}</span>
-                          <span className="block font-mono text-[11.5px] text-ink/50">{product.sku || product.handle}</span>
+                          <span className="block font-mono text-[11.5px] text-ink/65">{product.sku || product.handle}</span>
                         </span>
                       </button>
                     </td>
                     <td className={`${td} whitespace-nowrap text-ink/70`}>{catName(product.category)}</td>
                     <td className={`${td} whitespace-nowrap font-mono`}>
                       {wholesale ? aed(product.wholesale?.price ?? product.price) : aed(product.price)}
-                      {!wholesale && originalPrice(product) && <s className="ml-1.5 text-[12px] text-ink/45">{aed(product.compare_at_price)}</s>}
-                      {wholesale && product.wholesale?.tiers?.length > 0 && <span className="block text-[11.5px] text-ink/50">{product.wholesale.tiers.length} tiers</span>}
+                      {!wholesale && originalPrice(product) && <s className="ml-1.5 text-[12px] text-ink/65">{aed(product.compare_at_price)}</s>}
+                      {wholesale && product.wholesale?.tiers?.length > 0 && <span className="block text-[11.5px] text-ink/65">{product.wholesale.tiers.length} tiers</span>}
                     </td>
                     <td className={`${td} whitespace-nowrap`}>{wholesale ? `${product.wholesale?.moq ?? 1} packs` : <span className="capitalize">{product.channel === 'both' ? 'Retail + wholesale' : 'Retail'}</span>}</td>
                     <td className={td}><StatusBadge status={state} label={state === 'untracked' ? 'Not tracked' : state === 'out' ? 'Out of stock' : number(product.stock)} /></td>

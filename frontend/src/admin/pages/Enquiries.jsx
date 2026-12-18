@@ -65,7 +65,7 @@ function EnquiryDrawer({ enquiry, onClose, onChanged }) {
               {[...enquiry.notes].reverse().map((item, index) => (
                 <li key={index} className="rounded-md bg-mist p-3 text-[13.5px]">
                   <p className="whitespace-pre-wrap">{item.text}</p>
-                  <p className="mt-1 text-[12px] text-ink/50">{item.by} · {dateTime(item.at)}</p>
+                  <p className="mt-1 text-[12px] text-ink/65">{item.by} · {dateTime(item.at)}</p>
                 </li>
               ))}
             </ul>
@@ -129,7 +129,7 @@ export default function Enquiries() {
               {paged.rows.map((item) => (
                 <tr key={item.id}>
                   <td className={td}>{item.email}</td>
-                  <td className={`${td} text-ink/60`}>{dateTime(item.createdAt)}</td>
+                  <td className={`${td} text-ink/65`}>{dateTime(item.createdAt)}</td>
                   <td className={`${td} ${item.unsubscribedAt ? 'text-red' : 'text-success'}`}>{item.unsubscribedAt ? `Unsubscribed ${dateTime(item.unsubscribedAt)}` : 'Subscribed'}</td>
                 </tr>
               ))}
@@ -142,10 +142,10 @@ export default function Enquiries() {
             <Table head={['From', 'Type', 'Message', 'Received', 'Status']} minWidth={860}>
               {paged.rows.map((item) => (
                 <tr key={item.id} className="cursor-pointer hover:bg-mist/60" onClick={() => setOpenId(item.id)}>
-                  <td className={td}><span className="block font-semibold">{item.name}</span><span className="block text-[12px] text-ink/55">{item.details?.business || item.email}</span></td>
+                  <td className={td}><span className="block font-semibold">{item.name}</span><span className="block text-[12px] text-ink/65">{item.details?.business || item.email}</span></td>
                   <td className={td}><Badge tone={item.type === 'wholesale' ? 'navy' : 'blue'}>{kindOf(item)}</Badge></td>
                   <td className={`${td} max-w-md`}><span className="line-clamp-2 text-ink/70">{item.message}</span></td>
-                  <td className={`${td} whitespace-nowrap text-ink/60`}>{dateTime(item.createdAt)}</td>
+                  <td className={`${td} whitespace-nowrap text-ink/65`}>{dateTime(item.createdAt)}</td>
                   <td className={td}><StatusBadge status={item.status} /></td>
                 </tr>
               ))}

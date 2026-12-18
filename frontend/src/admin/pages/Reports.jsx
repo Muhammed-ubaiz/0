@@ -14,9 +14,9 @@ const REPORTS = [['sales', 'Sales'], ['products', 'Products'], ['categories', 'C
 
 function GrowthCell({ value, previous }) {
   const change = growth(value, previous);
-  if (change == null) return <span className="text-ink/45">–</span>;
+  if (change == null) return <span className="text-ink/65">–</span>;
   const Icon = change > 0 ? ArrowUpRight : change < 0 ? ArrowDownRight : Minus;
-  return <span className={`inline-flex items-center gap-0.5 font-semibold ${change > 0 ? 'text-success' : change < 0 ? 'text-red' : 'text-ink/55'}`}><Icon size={13} aria-hidden="true" />{change > 0 ? '+' : ''}{change}%</span>;
+  return <span className={`inline-flex items-center gap-0.5 font-semibold ${change > 0 ? 'text-success' : change < 0 ? 'text-red' : 'text-ink/65'}`}><Icon size={13} aria-hidden="true" />{change > 0 ? '+' : ''}{change}%</span>;
 }
 
 // Money columns go to Excel as numbers; everything else as text.
@@ -35,7 +35,7 @@ function ReportTable({ title, head, rows, filename, columns, subtitle, summary }
           </tr>
         ))}
       </Table>
-      {!rows.length && <p className="px-4 py-8 text-center text-[13.5px] text-ink/55">No sales data available.</p>}
+      {!rows.length && <p className="px-4 py-8 text-center text-[13.5px] text-ink/65">No sales data available.</p>}
     </Card>
   );
 }
@@ -157,7 +157,7 @@ export default function Reports() {
           {tab === 'products' && (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[13px] text-ink/60">Show</span>
+                <span className="text-[13px] text-ink/65">Show</span>
                 {[['best', 'Best-selling'], ['least', 'Least-selling (incl. no sales)']].map(([key, label]) => (
                   <button key={key} type="button" onClick={() => setRank(key)} aria-pressed={rank === key} className={`h-8 rounded-full border px-3 text-[13px] font-semibold ${rank === key ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink/70 hover:border-brand/40'}`}>{label}</button>
                 ))}
@@ -255,14 +255,14 @@ export default function Reports() {
               subtitle={range}
               filename={`customers-${from}-to-${to}.csv`}
               columns={[
-                { label: 'Customer', value: (r) => `${r.name} <${r.email}>`, display: (r) => <span><span className="block font-sans font-semibold">{r.name}</span><span className="block font-sans text-[12px] text-ink/55">{r.email}</span></span> },
+                { label: 'Customer', value: (r) => `${r.name} <${r.email}>`, display: (r) => <span><span className="block font-sans font-semibold">{r.name}</span><span className="block font-sans text-[12px] text-ink/65">{r.email}</span></span> },
                 { label: 'Type', value: (r) => r.type },
                 count('Orders', (r) => r.orders),
                 money('Spent (AED)', (r) => r.spent),
               ]}
             />
           )}
-          {tab === 'customers' && customers.data && <p className="text-[12.5px] text-ink/55">{number(customers.data.length)} customers in total, {number(customers.data.filter((c) => c.type === 'business').length)} with a business account.</p>}
+          {tab === 'customers' && customers.data && <p className="text-[12.5px] text-ink/65">{number(customers.data.length)} customers in total, {number(customers.data.filter((c) => c.type === 'business').length)} with a business account.</p>}
         </div>
       )}
     </>

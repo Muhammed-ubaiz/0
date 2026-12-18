@@ -7,7 +7,7 @@ export default function AccountId({ uid }) {
   if (!uid) return null;
   return (
     <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
-      <span className="whitespace-nowrap text-ink/55">Account ID:</span>
+      <span className="whitespace-nowrap text-ink/65">Account ID:</span>
       <code className="select-all break-all rounded bg-white px-1.5 py-0.5 font-mono text-ink ring-1 ring-line">{uid}</code>
       <button
         type="button"

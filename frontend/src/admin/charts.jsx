@@ -14,7 +14,7 @@ const niceMax = (value) => {
 
 function ViewToggle({ table, setTable }) {
   return (
-    <button type="button" onClick={() => setTable(!table)} className="inline-flex h-7 items-center gap-1.5 rounded px-2 text-[12px] font-semibold text-ink/60 hover:bg-mist hover:text-ink" aria-pressed={table}>
+    <button type="button" onClick={() => setTable(!table)} className="inline-flex h-7 items-center gap-1.5 rounded px-2 text-[12px] font-semibold text-ink/65 hover:bg-mist hover:text-ink" aria-pressed={table}>
       {table ? <BarChart3 size={14} aria-hidden="true" /> : <TableIcon size={14} aria-hidden="true" />}
       {table ? 'Chart' : 'Table'}
     </button>
@@ -57,7 +57,7 @@ export function ColumnChart({ data, series, format, axisFormat = axisAed, height
         <div className="max-h-72 overflow-auto rounded border border-line">
           <table className="w-full text-[13px]">
             <caption className="sr-only">{caption}</caption>
-            <thead className="sticky top-0 bg-mist text-left text-[11.5px] uppercase tracking-[0.05em] text-ink/55">
+            <thead className="sticky top-0 bg-mist text-left text-[11.5px] uppercase tracking-[0.05em] text-ink/65">
               <tr><th className="px-3 py-2">Period</th>{series.map((item) => <th key={item.key} className="px-3 py-2 text-right">{item.label}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -72,7 +72,7 @@ export function ColumnChart({ data, series, format, axisFormat = axisAed, height
           {/* Value axis */}
           <div className="relative w-16 shrink-0" style={{ height }} aria-hidden="true">
             {(hasData ? ticks : [0]).map((fraction) => (
-              <span key={fraction} className="absolute right-0 translate-y-1/2 whitespace-nowrap font-mono text-[10.5px] text-ink/45" style={{ bottom: `${fraction * 100}%` }}>
+              <span key={fraction} className="absolute right-0 translate-y-1/2 whitespace-nowrap font-mono text-[10.5px] text-ink/65" style={{ bottom: `${fraction * 100}%` }}>
                 {axisFormat(max * fraction)}
               </span>
             ))}
@@ -132,7 +132,7 @@ export function ColumnChart({ data, series, format, axisFormat = axisAed, height
                   <div className="flex flex-col items-center rounded-lg bg-white/90 px-5 py-3 text-center">
                     <span className="grid size-9 place-items-center rounded-full bg-sky text-blue" aria-hidden="true"><TrendingUp size={18} /></span>
                     <p className="mt-2 text-[13.5px] font-semibold text-ink">{empty}</p>
-                    {height >= 180 && <p className="mt-0.5 text-[12.5px] text-ink/55">The chart fills in as orders come in.</p>}
+                    {height >= 180 && <p className="mt-0.5 text-[12.5px] text-ink/65">The chart fills in as orders come in.</p>}
                   </div>
                 </div>
               )}
@@ -144,7 +144,7 @@ export function ColumnChart({ data, series, format, axisFormat = axisAed, height
                 index % labelEvery === 0 || index === data.length - 1 ? (
                   <span
                     key={row.key}
-                    className="absolute top-0 whitespace-nowrap text-[11px] text-ink/50"
+                    className="absolute top-0 whitespace-nowrap text-[11px] text-ink/65"
                     style={{
                       left: `${((index + 0.5) / data.length) * 100}%`,
                       // The first and last labels stay inside the chart.
@@ -209,12 +209,12 @@ export function DonutChart({ segments, format, centerLabel, centerValue, empty =
           })}
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-[11.5px] font-medium text-ink/50">{shown ? shown.label : centerLabel}</span>
+          <span className="text-[11.5px] font-medium text-ink/65">{shown ? shown.label : centerLabel}</span>
           <span className="mt-0.5 text-[19px] font-bold tracking-[-0.02em] text-ink tabular-nums">{shown ? format(shown.value) : centerValue}</span>
-          {shown && total > 0 && <span className="text-[11.5px] font-semibold text-ink/50">{Math.round((shown.value / total) * 100)}%</span>}
+          {shown && total > 0 && <span className="text-[11.5px] font-semibold text-ink/65">{Math.round((shown.value / total) * 100)}%</span>}
         </div>
       </div>
-      {!total && <p className="mt-2 text-[12.5px] text-ink/50">{empty}</p>}
+      {!total && <p className="mt-2 text-[12.5px] text-ink/65">{empty}</p>}
     </div>
   );
 }
@@ -222,7 +222,7 @@ export function DonutChart({ segments, format, centerLabel, centerValue, empty =
 /** Horizontal bars for ranked or categorical values (order statuses, top products). */
 export function BarList({ items, format = String, color = SERIES.retail, empty = 'No data yet.' }) {
   const max = Math.max(1, ...items.map((item) => item.value));
-  if (!items.length) return <p className="py-6 text-center text-[13.5px] text-ink/55">{empty}</p>;
+  if (!items.length) return <p className="py-6 text-center text-[13.5px] text-ink/65">{empty}</p>;
   return (
     <ul className="space-y-2.5">
       {items.map((item) => (

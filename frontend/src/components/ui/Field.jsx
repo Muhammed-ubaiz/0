@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
 const control =
-  'w-full rounded-md border bg-white px-3.5 text-[15px] text-ink transition-colors placeholder:text-ink/45 focus:border-blue';
+  'w-full rounded-md border bg-white px-3.5 text-[15px] text-ink transition-colors placeholder:text-ink/65 focus:border-blue';
 
 export default function Field({ label, as = 'input', required, icon: Icon, type, className = '', error, hint, children, ...props }) {
   const [visible, setVisible] = useState(false);

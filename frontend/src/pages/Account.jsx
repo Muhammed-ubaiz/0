@@ -144,7 +144,7 @@ function Dashboard({ onLeave }) {
                 {user.photoURL ? <img src={user.photoURL} alt="" className="size-full object-cover" referrerPolicy="no-referrer" /> : initialsOf(name, user.email) || <User size={20} />}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[12.5px] text-ink/60">Hello,</p>
+                <p className="text-[12.5px] text-ink/65">Hello,</p>
                 <p className="truncate text-[16px] font-bold leading-tight text-navy">{name ? name.split(' ')[0] : user.email}</p>
                 {wholesaleBadge && <div className="mt-1">{wholesaleBadge}</div>}
               </div>

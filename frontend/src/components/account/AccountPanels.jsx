@@ -151,7 +151,7 @@ export function AccountWishlist() {
               <Link to={`/product/${item.handle}`} className="line-clamp-2 text-[14px] font-semibold leading-snug text-navy hover:text-blue">{item.title}</Link>
               <span className="mt-0.5 block font-mono text-[13.5px] text-ink/75">{formatAED(item.price)}</span>
             </span>
-            <button type="button" onClick={() => toggleWishlist(item)} aria-label={`Remove ${item.title} from your wishlist`} className="grid size-9 shrink-0 place-items-center rounded-lg text-ink/50 transition-colors hover:bg-[#fdecee] hover:text-red">
+            <button type="button" onClick={() => toggleWishlist(item)} aria-label={`Remove ${item.title} from your wishlist`} className="grid size-9 shrink-0 place-items-center rounded-lg text-ink/65 transition-colors hover:bg-[#fdecee] hover:text-red">
               <Trash2 size={16} aria-hidden="true" />
             </button>
           </li>
@@ -227,7 +227,7 @@ export function AccountHelp() {
             </a>
           ))}
         </div>
-        {contact.hours && <p className="mt-2 text-[13px] text-ink/60">Opening hours: {contact.hours}</p>}
+        {contact.hours && <p className="mt-2 text-[13px] text-ink/65">Opening hours: {contact.hours}</p>}
       </div>
       <div>
         <h3 className="mb-3 text-[15px] font-bold text-navy">Help pages</h3>

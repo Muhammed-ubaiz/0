@@ -29,8 +29,8 @@ export default function ExportMenu({ filename, title, subtitle, rows, columns, s
         <div role="menu" className="absolute right-0 top-full z-40 mt-1.5 w-52 overflow-hidden rounded-lg border border-line bg-white py-1 shadow-panel">
           <button type="button" role="menuitem" className={item} onClick={() => run('xlsx')}><FileSpreadsheet size={16} className="text-[#1d6f42]" aria-hidden="true" /> Excel (.xlsx)</button>
           <button type="button" role="menuitem" className={item} onClick={() => run('pdf')}><FileText size={16} className="text-red" aria-hidden="true" /> PDF</button>
-          <button type="button" role="menuitem" className={item} onClick={() => run('csv')}><Sheet size={16} className="text-ink/50" aria-hidden="true" /> CSV</button>
-          {!rows.length && <p className="border-t border-line px-3.5 py-2 text-[12px] text-ink/50">No rows: the file will only have headings.</p>}
+          <button type="button" role="menuitem" className={item} onClick={() => run('csv')}><Sheet size={16} className="text-ink/65" aria-hidden="true" /> CSV</button>
+          {!rows.length && <p className="border-t border-line px-3.5 py-2 text-[12px] text-ink/65">No rows: the file will only have headings.</p>}
         </div>
       )}
     </div>

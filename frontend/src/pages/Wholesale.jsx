@@ -193,7 +193,7 @@ export default function Wholesale() {
                 >
                   <Boxes size={30} strokeWidth={1.6} aria-hidden="true" />
                   <span className="text-[13px] font-bold leading-tight">All bulk packs</span>
-                  <span className={`text-[11.5px] ${!activeCategory ? 'text-white/80' : 'text-ink/55'}`}>{wholesaleProducts.length} packs</span>
+                  <span className={`text-[11.5px] ${!activeCategory ? 'text-white/80' : 'text-ink/65'}`}>{wholesaleProducts.length} packs</span>
                 </button>
               </li>
               {wholesaleCategories.map((category) => {
@@ -208,7 +208,7 @@ export default function Wholesale() {
                     >
                       <img src={imageUrl(category.image, 160)} alt="" width="64" height="64" loading="lazy" className="size-16 object-contain photo-clean" />
                       <span className="text-[13px] font-bold leading-tight text-navy">{category.name}</span>
-                      <span className="text-[11.5px] text-ink/55">{category.wholesale_count} packs</span>
+                      <span className="text-[11.5px] text-ink/65">{category.wholesale_count} packs</span>
                     </button>
                   </li>
                 );

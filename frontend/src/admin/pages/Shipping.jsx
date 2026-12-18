@@ -84,9 +84,9 @@ export default function Shipping() {
                   <tr key={order.id} className="hover:bg-mist/60">
                     <td className={`${td} font-mono text-[12.5px]`}>
                       <Link to={`/admin/orders?open=${order.id}`} className="font-semibold text-blue hover:underline">{order.id}</Link>
-                      <span className="block font-sans text-[11.5px] text-ink/50">{dateTime(order.createdAt)}</span>
+                      <span className="block font-sans text-[11.5px] text-ink/65">{dateTime(order.createdAt)}</span>
                     </td>
-                    <td className={td}><span className="block font-semibold">{order.customer?.name}</span><span className="block text-[12px] text-ink/55">{order.customer?.phone}</span></td>
+                    <td className={td}><span className="block font-semibold">{order.customer?.name}</span><span className="block text-[12px] text-ink/65">{order.customer?.phone}</span></td>
                     <td className={`${td} max-w-[280px] text-[13px] text-ink/75`}>{addressOf(order)}</td>
                     <td className={`${td} text-[13px]`}>
                       {order.tracking?.number ? (
@@ -94,7 +94,7 @@ export default function Shipping() {
                           <span className="block">{order.tracking.carrier || 'Carrier not set'}</span>
                           {order.tracking.url ? <a href={order.tracking.url} target="_blank" rel="noreferrer" className="font-mono text-[12.5px] text-blue hover:underline">{order.tracking.number}</a> : <span className="font-mono text-[12.5px]">{order.tracking.number}</span>}
                         </>
-                      ) : <span className="text-ink/45">No tracking yet</span>}
+                      ) : <span className="text-ink/65">No tracking yet</span>}
                     </td>
                     <td className={`${td} whitespace-nowrap font-mono`}>{order.deliveryFee ? aed(order.deliveryFee) : 'Free'}</td>
                     <td className={td}><StatusBadge status={order.orderStatus} /></td>

@@ -107,8 +107,8 @@ function UsageHistory({ coupon, onClose }) {
             <Table head={['Order', 'Customer', 'Discount', 'Order total']} minWidth={520}>
               {uses.map((use) => (
                 <tr key={use.id} className="hover:bg-mist/50">
-                  <td className={td}><a href={`/admin/orders?open=${use.orderId}`} className="font-mono text-[12px] font-semibold text-blue hover:underline">{use.orderId}</a><span className="block text-[11.5px] text-ink/50">{dateTime(use.at)}</span></td>
-                  <td className={td}><span className="block">{use.customerName}</span><span className="block text-[11.5px] text-ink/50">{use.customerEmail}</span></td>
+                  <td className={td}><a href={`/admin/orders?open=${use.orderId}`} className="font-mono text-[12px] font-semibold text-blue hover:underline">{use.orderId}</a><span className="block text-[11.5px] text-ink/65">{dateTime(use.at)}</span></td>
+                  <td className={td}><span className="block">{use.customerName}</span><span className="block text-[11.5px] text-ink/65">{use.customerEmail}</span></td>
                   <td className={`${td} font-mono text-success`}>−{aed(use.discount)}</td>
                   <td className={`${td} font-mono`}>{aed(use.totalAmount)}</td>
                 </tr>
@@ -171,17 +171,17 @@ export default function Offers() {
               const [label, tone] = state(coupon);
               return (
                 <tr key={coupon.code} className="hover:bg-mist/60">
-                  <td className={td}><span className="font-mono font-semibold">{coupon.code}</span>{coupon.title && <span className="block text-[12px] text-ink/55">{coupon.title}</span>}</td>
-                  <td className={`${td} whitespace-nowrap font-mono`}>{coupon.type === 'percent' ? `${coupon.value}%` : aed(coupon.value)}{coupon.maxDiscount ? <span className="block text-[11.5px] text-ink/50">max {aed(coupon.maxDiscount)}</span> : null}</td>
+                  <td className={td}><span className="font-mono font-semibold">{coupon.code}</span>{coupon.title && <span className="block text-[12px] text-ink/65">{coupon.title}</span>}</td>
+                  <td className={`${td} whitespace-nowrap font-mono`}>{coupon.type === 'percent' ? `${coupon.value}%` : aed(coupon.value)}{coupon.maxDiscount ? <span className="block text-[11.5px] text-ink/65">max {aed(coupon.maxDiscount)}</span> : null}</td>
                   <td className={`${td} font-mono`}>{coupon.minOrder ? aed(coupon.minOrder) : '–'}</td>
                   <td className={`${td} font-mono`}>
                     <button type="button" onClick={() => setHistory(coupon)} className="inline-flex items-center gap-1 rounded px-1 font-semibold text-blue hover:underline" title="Usage history">
                       <History size={13} aria-hidden="true" />{coupon.used ?? 0}{coupon.usageLimit ? ` / ${coupon.usageLimit}` : ''}
                     </button>
-                    {coupon.perCustomerLimit ? <span className="block text-[11.5px] text-ink/50">{coupon.perCustomerLimit} per customer</span> : null}
+                    {coupon.perCustomerLimit ? <span className="block text-[11.5px] text-ink/65">{coupon.perCustomerLimit} per customer</span> : null}
                   </td>
                   <td className={`${td} whitespace-nowrap text-ink/65`}>{coupon.startsAt || coupon.endsAt ? `${coupon.startsAt ? date(coupon.startsAt) : 'Now'} – ${coupon.endsAt ? date(coupon.endsAt) : 'no end'}` : 'Always'}</td>
-                  <td className={`${td} capitalize`}>{coupon.channel === 'both' ? 'Retail + wholesale' : coupon.channel}{(coupon.products?.length || coupon.categories?.length) ? <span className="block text-[11.5px] normal-case text-ink/50">{coupon.products?.length ? `${coupon.products.length} products ` : ''}{coupon.categories?.length ? `${coupon.categories.length} categories` : ''}</span> : null}</td>
+                  <td className={`${td} capitalize`}>{coupon.channel === 'both' ? 'Retail + wholesale' : coupon.channel}{(coupon.products?.length || coupon.categories?.length) ? <span className="block text-[11.5px] normal-case text-ink/65">{coupon.products?.length ? `${coupon.products.length} products ` : ''}{coupon.categories?.length ? `${coupon.categories.length} categories` : ''}</span> : null}</td>
                   <td className={td}>
                     <div className="flex items-center gap-2">
                       {writable && (

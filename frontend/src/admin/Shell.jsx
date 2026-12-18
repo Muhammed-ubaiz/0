@@ -67,7 +67,7 @@ function SectionMenu({ section, active }) {
   const base = cx(
     'relative flex h-16 items-center gap-1.5 px-2.5 text-[13.5px] font-semibold transition-colors 2xl:px-3.5',
     'after:absolute after:inset-x-3 after:bottom-0 after:h-[2.5px] after:rounded-t-full after:transition-colors',
-    active ? 'text-navy after:bg-navy' : 'text-ink/55 after:bg-transparent hover:text-ink',
+    active ? 'text-navy after:bg-navy' : 'text-ink/65 after:bg-transparent hover:text-ink',
   );
   if (single) {
     return (
@@ -106,7 +106,7 @@ function SectionMenu({ section, active }) {
                 <span className={cx('mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg', isActive(item, pathname) ? 'bg-navy text-white' : 'bg-mist text-navy')}><item.icon size={16} aria-hidden="true" /></span>
                 <span className="min-w-0">
                   <span className="block text-[13.5px] font-semibold text-ink">{item.label}</span>
-                  {item.text && <span className="block text-[12px] text-ink/55">{item.text}</span>}
+                  {item.text && <span className="block text-[12px] text-ink/65">{item.text}</span>}
                 </span>
               </Link>
             ))}
@@ -143,7 +143,7 @@ function Notifications() {
               ))}
             </ul>
           ) : (
-            <p className="px-4 py-7 text-center text-[13px] text-ink/55">You’re all caught up.</p>
+            <p className="px-4 py-7 text-center text-[13px] text-ink/65">You’re all caught up.</p>
           )}
         </div>
       )}
@@ -180,7 +180,7 @@ function ProfileMenu() {
         <span className="grid size-8 place-items-center rounded-full bg-navy text-[12px] font-bold text-white">{initials}</span>
         <span className="hidden text-left leading-tight 2xl:block">
           <span className="block max-w-36 truncate text-[12.5px] font-semibold text-ink">{staff?.name || staff?.email}</span>
-          <span className="block text-[11px] text-ink/50">{staff?.roleName}</span>
+          <span className="block text-[11px] text-ink/65">{staff?.roleName}</span>
         </span>
         <ChevronDown size={14} className="text-ink/40" aria-hidden="true" />
       </button>
@@ -188,7 +188,7 @@ function ProfileMenu() {
         <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-line/80 bg-white p-1.5 shadow-[0_16px_40px_-12px_rgb(0_35_77/0.25)]">
           <div className="px-3 py-2.5">
             <p className="truncate text-[13px] font-semibold text-ink">{staff?.email}</p>
-            <p className="text-[12px] text-ink/50">{staff?.roleName}</p>
+            <p className="text-[12px] text-ink/65">{staff?.roleName}</p>
           </div>
           <div className="my-1 h-px bg-line/70" />
           <Link to="/admin/settings" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] text-ink hover:bg-mist"><Settings size={15} aria-hidden="true" /> Settings and profile</Link>
@@ -225,7 +225,7 @@ function MobileMenu({ sections, onClose }) {
         <nav className="no-scrollbar flex-1 overflow-y-auto px-3 py-3">
           {sections.map((section) => (
             <div key={section.key} className="mb-3">
-              <p className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink/40">{section.label}</p>
+              <p className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink/65">{section.label}</p>
               {section.items.map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end} onClick={onClose} className={cx('flex h-10 items-center gap-3 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors', isActive(item, pathname) ? 'bg-sky text-navy font-semibold' : 'text-ink/75 hover:bg-mist')}>
                   <item.icon size={17} aria-hidden="true" /> {item.label}
@@ -272,7 +272,7 @@ export default function Shell({ children }) {
             {sections.map((section) => <SectionMenu key={section.key} section={section} active={section === current} />)}
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
-            <a href="/" target="_blank" rel="noreferrer" className="hidden size-9 place-items-center rounded-full text-ink/60 transition-colors hover:bg-mist hover:text-ink md:grid" aria-label="View store" title="View store"><Store size={18} /></a>
+            <a href="/" target="_blank" rel="noreferrer" className="hidden size-9 place-items-center rounded-full text-ink/65 transition-colors hover:bg-mist hover:text-ink md:grid" aria-label="View store" title="View store"><Store size={18} /></a>
             <Notifications />
             <ProfileMenu />
           </div>
@@ -287,7 +287,7 @@ export default function Shell({ children }) {
                   key={item.to}
                   to={item.to}
                   end={item.end}
-                  className={({ isActive: on }) => cx('flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-[13px] font-semibold transition-colors', on ? 'border-blue text-navy' : 'border-transparent text-ink/50 hover:text-ink')}
+                  className={({ isActive: on }) => cx('flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-[13px] font-semibold transition-colors', on ? 'border-blue text-navy' : 'border-transparent text-ink/65 hover:text-ink')}
                 >
                   <item.icon size={15} aria-hidden="true" /> {item.label}
                 </NavLink>

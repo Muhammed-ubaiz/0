@@ -220,7 +220,7 @@ export default function WholesaleModal({ onClose }) {
         exit={{ opacity: 0, y: 16 }}
         transition={{ duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }}
       >
-        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 grid size-9 place-items-center rounded-full text-ink/60 transition-colors hover:bg-mist hover:text-navy">
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 grid size-9 place-items-center rounded-full text-ink/65 transition-colors hover:bg-mist hover:text-navy">
           <X size={19} />
         </button>
 

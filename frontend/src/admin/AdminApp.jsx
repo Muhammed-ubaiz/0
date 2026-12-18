@@ -39,7 +39,7 @@ function Guard({ permission, children }) {
     <div className="mx-auto max-w-md rounded-lg border border-line bg-white p-8 text-center">
       <ShieldAlert size={28} className="mx-auto text-ink/40" aria-hidden="true" />
       <h1 className="mt-3 font-sans text-[18px] font-bold tracking-normal">You don’t have access to this page</h1>
-      <p className="mt-1 text-[14px] text-ink/60">Ask an admin to change your role if you need it.</p>
+      <p className="mt-1 text-[14px] text-ink/65">Ask an admin to change your role if you need it.</p>
       <AButton to="/admin" className="mt-4">Back to dashboard</AButton>
     </div>
   );

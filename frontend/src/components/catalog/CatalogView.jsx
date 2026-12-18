@@ -100,7 +100,7 @@ function FilterSection({ title, children, defaultOpen = true }) {
       <h3 className="font-sans text-[14px] font-bold tracking-normal text-navy">
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="flex w-full items-center justify-between px-4 py-3.5 text-left">
           {title}
-          <ChevronDown size={16} className={`text-ink/50 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+          <ChevronDown size={16} className={`text-ink/65 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
       </h3>
       {open && <div className="px-4 pb-4">{children}</div>}
@@ -113,7 +113,7 @@ function CheckRow({ checked, onChange, label, count }) {
     <label className={`flex cursor-pointer items-center gap-2.5 rounded py-1.5 text-[13.5px] ${count === 0 && !checked ? 'opacity-45' : ''}`}>
       <input type="checkbox" checked={checked} onChange={onChange} disabled={count === 0 && !checked} className="size-4 shrink-0 rounded-sm accent-[var(--color-brand)]" />
       <span className={`min-w-0 flex-1 truncate ${checked ? 'font-semibold text-navy' : 'text-ink/80'}`}>{label}</span>
-      <span className="shrink-0 font-mono text-[11.5px] text-ink/50">{count}</span>
+      <span className="shrink-0 font-mono text-[11.5px] text-ink/65">{count}</span>
     </label>
   );
 }
@@ -176,7 +176,7 @@ function Filters({ params, update, lockedCategory, counts, onNavigateCategory })
         <div className="mt-3 grid grid-cols-2 gap-2">
           {[['min', 'Min', min], ['max', 'Max', max]].map(([key, label, value]) => (
             <label key={key} className="relative block">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-ink/60">AED</span>
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-ink/65">AED</span>
               <input type="number" min="0" inputMode="decimal" placeholder={label} aria-label={`${label} price in AED`} className={priceInput} value={value} onChange={(event) => update({ [key]: event.target.value.replace(/^-+/, '') })} />
             </label>
           ))}
@@ -193,7 +193,7 @@ function Filters({ params, update, lockedCategory, counts, onNavigateCategory })
         {CAPACITIES.map((bucket) => (
           <CheckRow key={bucket.id} checked={sizes.includes(bucket.id)} label={bucket.label} count={counts.size.get(bucket.id) ?? 0} onChange={() => toggleIn('size', sizes, bucket.id)} />
         ))}
-        <p className="mt-1.5 text-[11.5px] leading-snug text-ink/55">Read from product names. Products without a stated capacity are not listed here.</p>
+        <p className="mt-1.5 text-[11.5px] leading-snug text-ink/65">Read from product names. Products without a stated capacity are not listed here.</p>
       </FilterSection>
 
       <FilterSection title="Availability">
@@ -218,19 +218,19 @@ function CatalogSearch({ initial, onSearch, placeholder }) {
         event.preventDefault();
         submit(value);
       }}
-      className="order-1 flex h-10 w-full min-w-0 items-center rounded-md border border-line bg-white pl-3 transition-colors focus-within:border-blue/60 sm:order-none sm:w-auto sm:max-w-xs sm:flex-1"
+      className="order-1 flex h-10 w-full min-w-0 items-center rounded-md border border-line bg-white pl-3 transition-colors focus-within:border-blue focus-within:ring-2 focus-within:ring-blue/25 sm:order-none sm:w-auto sm:max-w-xs sm:flex-1"
     >
-      <Search size={16} className="shrink-0 text-ink/60" aria-hidden="true" />
+      <Search size={16} className="shrink-0 text-ink/65" aria-hidden="true" />
       <input
         type="search"
         value={value}
         onChange={(event) => setValue(event.target.value)}
         placeholder={placeholder}
         aria-label="Search within these products"
-        className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-[14px] text-ink outline-none placeholder:text-ink/45 [&::-webkit-search-cancel-button]:hidden"
+        className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-[14px] text-ink outline-none placeholder:text-ink/65 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
-        <button type="button" onClick={() => submit('')} aria-label="Clear search" className="mr-1 grid size-8 shrink-0 place-items-center rounded-md text-ink/60 hover:bg-mist hover:text-navy">
+        <button type="button" onClick={() => submit('')} aria-label="Clear search" className="mr-1 grid size-8 shrink-0 place-items-center rounded-md text-ink/65 hover:bg-mist hover:text-navy">
           <X size={15} />
         </button>
       )}
@@ -250,7 +250,7 @@ function Pagination({ page, total, onChange }) {
       </button>
       {pages.map((value, index) => (
         <span key={value} className="flex items-center gap-1">
-          {index > 0 && value - pages[index - 1] > 1 && <span className="px-1 text-ink/60">…</span>}
+          {index > 0 && value - pages[index - 1] > 1 && <span className="px-1 text-ink/65">…</span>}
           <button type="button" aria-current={value === page ? 'page' : undefined} onClick={() => onChange(value)} className={`${cell} ${value === page ? 'bg-brand text-white' : 'border border-line text-navy hover:bg-mist'}`}>
             {value}
           </button>
@@ -420,7 +420,7 @@ export default function CatalogView({ lockedCategory, base = retailProducts, kee
             </label>
             <div className="hidden rounded-md border border-line p-0.5 sm:flex" role="group" aria-label="Layout">
               {[['grid', LayoutGrid, 'Grid view'], ['list', List, 'List view']].map(([value, Icon, label]) => (
-                <button key={value} type="button" onClick={() => setView(value)} aria-pressed={view === value} aria-label={label} className={`grid size-8 place-items-center rounded transition-colors ${view === value ? 'bg-brand text-white' : 'text-ink/60 hover:text-navy'}`}>
+                <button key={value} type="button" onClick={() => setView(value)} aria-pressed={view === value} aria-label={label} className={`grid size-8 place-items-center rounded transition-colors ${view === value ? 'bg-brand text-white' : 'text-ink/65 hover:text-navy'}`}>
                   <Icon size={16} />
                 </button>
               ))}

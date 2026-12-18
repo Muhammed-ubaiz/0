@@ -18,12 +18,12 @@ export default function CompareBar() {
       </div>
       <p className="min-w-0 flex-1 text-[13px] font-semibold text-navy">
         Compare <span className="font-mono">{items.length}</span>/{COMPARE_MAX}
-        <span className="hidden text-ink/60 sm:inline"> · pick up to {COMPARE_MAX}</span>
+        <span className="hidden text-ink/65 sm:inline"> · pick up to {COMPARE_MAX}</span>
       </p>
       <Link to="/compare" className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-brand px-3.5 text-[13px] font-bold text-white hover:bg-navy">
         <ArrowRightLeft size={15} aria-hidden="true" /> Compare
       </Link>
-      <button type="button" onClick={compareList.clear} aria-label="Clear compare list" className="grid size-9 shrink-0 place-items-center rounded-md text-ink/60 hover:bg-mist hover:text-navy">
+      <button type="button" onClick={compareList.clear} aria-label="Clear compare list" className="grid size-9 shrink-0 place-items-center rounded-md text-ink/65 hover:bg-mist hover:text-navy">
         <X size={17} />
       </button>
     </div>

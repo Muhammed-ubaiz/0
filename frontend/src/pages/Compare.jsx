@@ -60,7 +60,7 @@ export default function Compare() {
                   {items.map((product) => (
                     <th key={product.handle} scope="col" className="border-b border-l border-line p-4 font-normal">
                       <div className="relative">
-                        <button type="button" onClick={() => compareList.remove(product.handle)} aria-label={`Remove ${product.title}`} className="absolute -right-1 -top-1 grid size-8 place-items-center rounded-full text-ink/50 hover:bg-mist hover:text-navy">
+                        <button type="button" onClick={() => compareList.remove(product.handle)} aria-label={`Remove ${product.title}`} className="absolute -right-1 -top-1 grid size-8 place-items-center rounded-full text-ink/65 hover:bg-mist hover:text-navy">
                           <X size={16} />
                         </button>
                         <Link to={`/product/${product.handle}`} className="block">
@@ -91,7 +91,7 @@ export default function Compare() {
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-[12.5px] text-ink/55">Capacity, dimensions and material are read from each product’s name.</p>
+          <p className="mt-3 text-[12.5px] text-ink/65">Capacity, dimensions and material are read from each product’s name.</p>
         </div>
       ) : (
         <EmptyState icon={ArrowRightLeft} title="Nothing to compare yet" text="Use the compare button on any product to add it here.">

@@ -49,7 +49,7 @@ export default function CategoryRail({ title = 'Shop by Category', featured = []
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[11.5px] font-bold leading-tight text-navy group-hover:text-brand sm:text-[13.5px] sm:leading-snug">{category.name}</span>
-                    <span className="hidden text-[12px] text-ink/60 sm:block">{category.retail_count} items</span>
+                    <span className="hidden text-[12px] text-ink/65 sm:block">{category.retail_count} items</span>
                   </span>
                 </Link>
               </li>

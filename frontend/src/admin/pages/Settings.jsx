@@ -71,7 +71,7 @@ function StoreSettings() {
           <Input label="Minimum order (AED)" type="number" min="0" step="0.01" hint="Goods total before coupons and delivery. 0 = none." {...bind('minOrder')} />
         </div>
         <div className="mt-2"><Toggle label="Prices include VAT" description="Product prices on the store are shown with VAT included." checked={form.tax?.pricesInclude !== false} onChange={(pricesInclude) => set({ tax: { ...form.tax, pricesInclude } })} /></div>
-        <p className="mt-2 text-[12.5px] text-ink/55">The server uses these values for every order total, so the store and checkout always agree.</p>
+        <p className="mt-2 text-[12.5px] text-ink/65">The server uses these values for every order total, so the store and checkout always agree.</p>
       </Card>
       <Card title="Payments">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -79,7 +79,7 @@ function StoreSettings() {
           <Toggle label="Bank transfer" description="Customers pay by transfer; record the reference on the order." checked={form.payments?.bankTransfer !== false} onChange={(bankTransfer) => set({ payments: { ...form.payments, bankTransfer } })} />
         </div>
         <Textarea className="mt-3" label="Bank details for transfers" rows={3} maxLength={500} hint="Account name, bank and IBAN, kept here for staff to send to customers who pay by transfer." value={form.payments?.bankDetails ?? ''} onChange={(event) => set({ payments: { ...form.payments, bankDetails: event.target.value } })} />
-        <p className="mt-2 text-[12.5px] text-ink/55">Checkout only offers the methods switched on here. Online card payments need a payment provider account, which isn’t connected yet.</p>
+        <p className="mt-2 text-[12.5px] text-ink/65">Checkout only offers the methods switched on here. Online card payments need a payment provider account, which isn’t connected yet.</p>
       </Card>
       <Card title="Sales reports">
         <Input
@@ -154,7 +154,7 @@ function Team() {
           <Table head={['Account', 'Role', 'Status', '']} minWidth={560}>
             {(data ?? []).map((member) => (
               <tr key={member.uid}>
-                <td className={td}><span className="block font-semibold">{member.email || member.uid}</span><span className="block font-mono text-[11.5px] text-ink/50">{member.uid}</span></td>
+                <td className={td}><span className="block font-semibold">{member.email || member.uid}</span><span className="block font-mono text-[11.5px] text-ink/65">{member.uid}</span></td>
                 <td className={td}>
                   {member.uid === staff.uid ? <Badge tone="navy">{ROLE_NAMES[member.role]} (you)</Badge> : (
                     <select aria-label={`Role for ${member.email || member.uid}`} value={member.role} onChange={(event) => assign(member.uid, member.email, event.target.value)} className="h-8 rounded-md border border-line px-2 pr-7 text-[13px]">
@@ -182,7 +182,7 @@ function Team() {
 function AuditLog() {
   const { data, error, loading, reload } = useAdminData('/audit');
   return (
-    <Card title="Audit log" bodyClass="p-0" actions={<span className="text-[12px] text-ink/50">Latest 300 admin actions</span>}>
+    <Card title="Audit log" bodyClass="p-0" actions={<span className="text-[12px] text-ink/65">Latest 300 admin actions</span>}>
       <ErrorNote error={error} onRetry={reload} />
       {loading ? (
         <TableSkeleton columns={4} />
@@ -190,8 +190,8 @@ function AuditLog() {
         <Table head={['When', 'Who', 'Action', 'Record']} minWidth={640}>
           {data.map((entry) => (
             <tr key={entry.id}>
-              <td className={`${td} whitespace-nowrap text-ink/60`}>{dateTime(entry.at)}</td>
-              <td className={td}>{entry.email}<span className="block text-[11.5px] text-ink/50">{ROLE_NAMES[entry.role] ?? entry.role}</span></td>
+              <td className={`${td} whitespace-nowrap text-ink/65`}>{dateTime(entry.at)}</td>
+              <td className={td}>{entry.email}<span className="block text-[11.5px] text-ink/65">{ROLE_NAMES[entry.role] ?? entry.role}</span></td>
               <td className={`${td} font-mono text-[12.5px]`}>{entry.action}</td>
               <td className={`${td} max-w-xs truncate text-ink/70`}>{entry.target}</td>
             </tr>
@@ -224,11 +224,11 @@ function Profile() {
     <div className="space-y-4">
       <Card title="Admin profile">
         <dl className="grid gap-4 text-[14px] sm:grid-cols-2">
-          <div><dt className="text-[12.5px] text-ink/55">Email</dt><dd className="font-semibold">{staff?.email}</dd></div>
-          <div><dt className="text-[12.5px] text-ink/55">Role</dt><dd><Badge tone="navy">{staff?.roleName}</Badge></dd></div>
-          <div><dt className="text-[12.5px] text-ink/55">Last sign-in</dt><dd>{user?.metadata?.lastSignInTime ? dateTime(user.metadata.lastSignInTime) : '–'}</dd></div>
-          <div><dt className="text-[12.5px] text-ink/55">Account created</dt><dd>{user?.metadata?.creationTime ? dateTime(user.metadata.creationTime) : '–'}</dd></div>
-          <div className="sm:col-span-2"><dt className="text-[12.5px] text-ink/55">Account ID</dt><dd><AccountId uid={staff?.uid} /></dd></div>
+          <div><dt className="text-[12.5px] text-ink/65">Email</dt><dd className="font-semibold">{staff?.email}</dd></div>
+          <div><dt className="text-[12.5px] text-ink/65">Role</dt><dd><Badge tone="navy">{staff?.roleName}</Badge></dd></div>
+          <div><dt className="text-[12.5px] text-ink/65">Last sign-in</dt><dd>{user?.metadata?.lastSignInTime ? dateTime(user.metadata.lastSignInTime) : '–'}</dd></div>
+          <div><dt className="text-[12.5px] text-ink/65">Account created</dt><dd>{user?.metadata?.creationTime ? dateTime(user.metadata.creationTime) : '–'}</dd></div>
+          <div className="sm:col-span-2"><dt className="text-[12.5px] text-ink/65">Account ID</dt><dd><AccountId uid={staff?.uid} /></dd></div>
         </dl>
       </Card>
       <Card title="Password and security">

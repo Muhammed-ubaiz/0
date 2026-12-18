@@ -42,7 +42,7 @@ function AccountStatus({ customer, onChanged }) {
       <AButton variant={blocked ? 'secondary' : 'danger'} size="sm" onClick={change} loading={busy}>
         {blocked ? <UserCheck size={14} /> : <Ban size={14} />} {blocked ? 'Unblock ordering' : 'Block ordering'}
       </AButton>
-      <p className="text-[12px] text-ink/55">To disable the sign-in itself, use Firebase → Authentication → Users.</p>
+      <p className="text-[12px] text-ink/65">To disable the sign-in itself, use Firebase → Authentication → Users.</p>
     </div>
   );
 }
@@ -70,13 +70,13 @@ function WholesaleReview({ customer, onChanged }) {
   return (
     <Card title="Wholesale account" actions={wholesaleBadge(customer)}>
       <dl className="grid grid-cols-2 gap-3 text-[13.5px]">
-        <div className="col-span-2"><dt className="text-ink/55">Business</dt><dd className="font-semibold">{w.businessName}</dd></div>
-        <div><dt className="text-ink/55">Contact</dt><dd>{w.contactName || '–'}</dd></div>
-        <div><dt className="text-ink/55">Phone</dt><dd>{w.phone || '–'}</dd></div>
-        <div className="col-span-2"><dt className="text-ink/55">Shop address</dt><dd>{[w.address, w.area, w.emirate].filter(Boolean).join(', ')}</dd></div>
-        {w.tradeLicense && <div><dt className="text-ink/55">Trade licence</dt><dd>{w.tradeLicense}</dd></div>}
-        <div><dt className="text-ink/55">Requested</dt><dd>{dateTime(w.requestedAt)}</dd></div>
-        {w.reviewedAt && <div className="col-span-2"><dt className="text-ink/55">Last decision</dt><dd>{dateTime(w.reviewedAt)} · {w.reviewedBy}{w.note ? ` · “${w.note}”` : ''}</dd></div>}
+        <div className="col-span-2"><dt className="text-ink/65">Business</dt><dd className="font-semibold">{w.businessName}</dd></div>
+        <div><dt className="text-ink/65">Contact</dt><dd>{w.contactName || '–'}</dd></div>
+        <div><dt className="text-ink/65">Phone</dt><dd>{w.phone || '–'}</dd></div>
+        <div className="col-span-2"><dt className="text-ink/65">Shop address</dt><dd>{[w.address, w.area, w.emirate].filter(Boolean).join(', ')}</dd></div>
+        {w.tradeLicense && <div><dt className="text-ink/65">Trade licence</dt><dd>{w.tradeLicense}</dd></div>}
+        <div><dt className="text-ink/65">Requested</dt><dd>{dateTime(w.requestedAt)}</dd></div>
+        {w.reviewedAt && <div className="col-span-2"><dt className="text-ink/65">Last decision</dt><dd>{dateTime(w.reviewedAt)} · {w.reviewedBy}{w.note ? ` · “${w.note}”` : ''}</dd></div>}
       </dl>
       {can('customers.write') && customer.uid ? (
         <div className="mt-4 border-t border-line pt-4">
@@ -87,7 +87,7 @@ function WholesaleReview({ customer, onChanged }) {
           </div>
         </div>
       ) : (
-        <p className="mt-3 text-[12.5px] text-ink/55">Only admins can approve wholesale accounts.</p>
+        <p className="mt-3 text-[12.5px] text-ink/65">Only admins can approve wholesale accounts.</p>
       )}
     </Card>
   );
@@ -167,9 +167,9 @@ export default function Customers() {
             <Table head={['Customer', 'Phone', 'Registered', 'Type', 'Wholesale', 'Customer', 'Purchases', 'Total spent', 'Account']} minWidth={1100}>
               {paged.rows.map((customer) => (
                 <tr key={customer.key} className="cursor-pointer hover:bg-mist/60" onClick={() => setOpen(customer)}>
-                  <td className={td}><span className="block font-semibold">{customer.name || '—'}</span><span className="block text-[12px] text-ink/55">{customer.email}</span></td>
+                  <td className={td}><span className="block font-semibold">{customer.name || '—'}</span><span className="block text-[12px] text-ink/65">{customer.email}</span></td>
                   <td className={`${td} whitespace-nowrap`}>{customer.phone || '–'}</td>
-                  <td className={`${td} whitespace-nowrap text-ink/60`}>{date(customer.registeredAt)}</td>
+                  <td className={`${td} whitespace-nowrap text-ink/65`}>{date(customer.registeredAt)}</td>
                   <td className={td}>{customer.type === 'business' ? <Badge tone="navy">Business</Badge> : <Badge tone="blue">Retail</Badge>}</td>
                   <td className={td}>{wholesaleBadge(customer)}</td>
                   <td className={td}>{loyaltyBadge(customer)}</td>
@@ -204,13 +204,13 @@ export default function Customers() {
           <div className="space-y-4">
             <Card title="Profile">
               <dl className="grid grid-cols-2 gap-3 text-[13.5px]">
-                <div><dt className="text-ink/55">Email</dt><dd className="break-all">{open.email || '–'}</dd></div>
-                <div><dt className="text-ink/55">Phone</dt><dd>{open.phone || '–'}</dd></div>
-                <div><dt className="text-ink/55">Registered</dt><dd>{date(open.registeredAt)}</dd></div>
-                <div><dt className="text-ink/55">Last order</dt><dd>{date(open.lastOrderAt)}</dd></div>
-                <div><dt className="text-ink/55">Purchases</dt><dd className="font-mono">{number(open.purchases)} {loyaltyBadge(open)}</dd></div>
-                <div><dt className="text-ink/55">Total spent</dt><dd className="font-mono">{aed(open.totalSpent)}</dd></div>
-                <div><dt className="text-ink/55">Account</dt><dd>{accountBadge(open)}</dd></div>
+                <div><dt className="text-ink/65">Email</dt><dd className="break-all">{open.email || '–'}</dd></div>
+                <div><dt className="text-ink/65">Phone</dt><dd>{open.phone || '–'}</dd></div>
+                <div><dt className="text-ink/65">Registered</dt><dd>{date(open.registeredAt)}</dd></div>
+                <div><dt className="text-ink/65">Last order</dt><dd>{date(open.lastOrderAt)}</dd></div>
+                <div><dt className="text-ink/65">Purchases</dt><dd className="font-mono">{number(open.purchases)} {loyaltyBadge(open)}</dd></div>
+                <div><dt className="text-ink/65">Total spent</dt><dd className="font-mono">{aed(open.totalSpent)}</dd></div>
+                <div><dt className="text-ink/65">Account</dt><dd>{accountBadge(open)}</dd></div>
               </dl>
             </Card>
             <WholesaleReview
@@ -225,7 +225,7 @@ export default function Customers() {
               {(open.addresses ?? []).length ? (
                 <ul className="space-y-2 text-[13.5px]">{open.addresses.map((address) => <li key={address} className="rounded-md border border-line px-3 py-2">{address}</li>)}</ul>
               ) : (
-                <p className="text-[13.5px] text-ink/55">No delivery address yet.</p>
+                <p className="text-[13.5px] text-ink/65">No delivery address yet.</p>
               )}
             </Card>
             <Card title={`Order history (${open.orders.length})`} bodyClass="p-0">
@@ -234,7 +234,7 @@ export default function Customers() {
                   {open.orders.map((order) => (
                     <tr key={order.id}>
                       <td className={`${td} font-mono text-[12px]`}><a href={`/admin/orders?open=${order.id}`} className="font-semibold text-blue hover:underline">{order.id}</a></td>
-                      <td className={`${td} whitespace-nowrap text-ink/60`}>{dateTime(order.createdAt)}</td>
+                      <td className={`${td} whitespace-nowrap text-ink/65`}>{dateTime(order.createdAt)}</td>
                       <td className={`${td} capitalize`}>{order.channel}</td>
                       <td className={`${td} font-mono`}>{aed(order.totalAmount)}</td>
                       <td className={td}><StatusBadge status={order.status} label={statusLabel(order.status)} /></td>
@@ -242,7 +242,7 @@ export default function Customers() {
                   ))}
                 </Table>
               ) : (
-                <p className="px-4 py-6 text-center text-[13.5px] text-ink/55">No orders yet.</p>
+                <p className="px-4 py-6 text-center text-[13.5px] text-ink/65">No orders yet.</p>
               )}
             </Card>
           </div>

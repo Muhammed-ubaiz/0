@@ -90,7 +90,8 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
       }`}
     >
       <div className={`relative shrink-0 overflow-hidden bg-white ${list ? 'w-32 sm:w-52' : 'aspect-square'}`}>
-        <Link to={productLink} aria-label={product.title} className="absolute inset-0 p-3 sm:p-4">
+        {/* The same link as the name below: clickable, but skipped by keyboard and screen readers so it isn't announced twice. */}
+        <Link to={productLink} tabIndex={-1} aria-hidden="true" className="absolute inset-0 p-3 sm:p-4">
           {!loaded && <Package size={30} strokeWidth={1.5} aria-hidden="true" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-navy/15" />}
           <img
             src={imageUrl(product.image, 420)}
@@ -129,7 +130,7 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
           <button
             type="button"
             onClick={() => toggleWishlist(product)}
-            aria-label={saved ? 'Remove from wishlist' : 'Add to wishlist'}
+            aria-label={`${saved ? 'Remove from wishlist' : 'Add to wishlist'}: ${product.title}`}
             aria-pressed={saved}
             className={`${iconButton} hover:border-red/40 hover:text-red`}
           >
@@ -146,7 +147,7 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
           <button
             type="button"
             onClick={handleCompare}
-            aria-label={inCompare ? 'Remove from compare' : 'Add to compare'}
+            aria-label={`${inCompare ? 'Remove from compare' : 'Add to compare'}: ${product.title}`}
             aria-pressed={inCompare}
             className={`${iconButton} ${inCompare ? 'border-brand bg-brand text-white' : 'hover:text-blue max-lg:hidden lg:translate-x-2 lg:opacity-0 lg:transition-all lg:group-hover:translate-x-0 lg:group-hover:opacity-100 lg:focus-visible:translate-x-0 lg:focus-visible:opacity-100'}`}
           >
@@ -162,12 +163,12 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
             {product.title}
           </Link>
         </h3>
-        <p className={`mt-1 truncate text-[12px] text-ink/60 ${list ? '' : 'h-[18px]'}`}>{spec}</p>
+        <p className={`mt-1 truncate text-[12px] text-ink/65 ${list ? '' : 'h-[18px]'}`}>{spec}</p>
 
         {trade ? (
           <div className="mt-auto pt-2">
             <p className="whitespace-nowrap font-mono text-[16px] font-extrabold leading-tight text-navy sm:text-[17px]">
-              {formatAED(tradePrice)} <span className="font-sans text-[11.5px] font-semibold text-ink/55">/ pack</span>
+              {formatAED(tradePrice)} <span className="font-sans text-[11.5px] font-semibold text-ink/65">/ pack</span>
             </p>
             {tiers.length > 0 && (
               <p className="mt-0.5 truncate text-[11.5px] font-semibold text-blue">
@@ -177,15 +178,15 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
             {/* MOQ and pack size come from the admin dashboard; older products fall back to the name and 1 pack. */}
             <dl className="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded border border-line bg-line text-[11.5px]">
               <div className="bg-mist px-2 py-1">
-                <dt className="text-ink/55">MOQ</dt>
+                <dt className="text-ink/65">MOQ</dt>
                 <dd className="font-bold text-navy">{moq} {moq === 1 ? 'pack' : 'packs'}</dd>
               </div>
               <div className="bg-mist px-2 py-1">
-                <dt className="text-ink/55">{packLabel(pack) ? 'Per pack' : 'Stock'}</dt>
+                <dt className="text-ink/65">{packLabel(pack) ? 'Per pack' : 'Stock'}</dt>
                 <dd className="truncate font-bold text-navy">{packLabel(pack) ?? (product.in_stock === false ? 'Out' : 'In stock')}</dd>
               </div>
             </dl>
-            <p className="mt-1 h-4 truncate font-mono text-[11.5px] text-ink/60">{perPiece ? `${formatAED(perPiece)} per piece` : ''}</p>
+            <p className="mt-1 h-4 truncate font-mono text-[11.5px] text-ink/65">{perPiece ? `${formatAED(perPiece)} per piece` : ''}</p>
             {locked ? (
               <WholesaleLock size="sm" short className="mt-2 w-full" />
             ) : options ? (
@@ -197,8 +198,8 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
                   type="button"
                   onClick={handleAdd}
                   disabled={!canBuy}
-                  aria-label={`Add ${quantity} ${quantity === 1 ? 'pack' : 'packs'} of ${product.title} to cart`}
-                  className={`flex h-[34px] min-w-[40px] flex-1 items-center justify-center gap-1.5 rounded-md text-[13px] font-bold text-white transition-colors disabled:bg-mist disabled:text-ink/50 ${added ? 'bg-navy' : 'bg-brand hover:bg-navy'}`}
+                  aria-label={`${added ? 'Added' : 'Add'} ${quantity} ${quantity === 1 ? 'pack' : 'packs'} of ${product.title} to cart`}
+                  className={`flex h-[34px] min-w-[40px] flex-1 items-center justify-center gap-1.5 rounded-md text-[13px] font-bold text-white transition-colors disabled:bg-mist disabled:text-ink/65 ${added ? 'bg-navy' : 'bg-brand hover:bg-navy'}`}
                 >
                   {added ? <Check size={16} aria-hidden="true" /> : <ShoppingCart size={16} aria-hidden="true" />}
                   <span className="max-sm:sr-only">{added ? 'Added' : 'Add'}</span>
@@ -219,11 +220,11 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
         <div className={`mt-auto pt-2 ${list ? 'sm:flex sm:items-end sm:justify-between sm:gap-6' : ''}`}>
           <div>
             <div className="flex flex-wrap items-baseline gap-x-2">
-              <p className={`whitespace-nowrap font-mono text-[16px] font-extrabold leading-tight sm:text-[17px] ${off || highlightPrice ? 'text-red' : 'text-navy'}`}>{range.varies && <span className="font-sans text-[12px] font-semibold text-ink/60">From </span>}{formatAED(range.from)}</p>
-              {off > 0 && !options && <s className="whitespace-nowrap font-mono text-[12.5px] text-ink/60">{formatAED(product.compare_at_price)}</s>}
+              <p className={`whitespace-nowrap font-mono text-[16px] font-extrabold leading-tight sm:text-[17px] ${off || highlightPrice ? 'text-red' : 'text-navy'}`}>{range.varies && <span className="font-sans text-[12px] font-semibold text-ink/65">From </span>}{formatAED(range.from)}</p>
+              {off > 0 && !options && <s className="whitespace-nowrap font-mono text-[12.5px] text-ink/65">{formatAED(product.compare_at_price)}</s>}
             </div>
             <div className="mt-0.5 flex h-4 items-center justify-between gap-2">
-              <span className="truncate font-mono text-[11.5px] text-ink/60">{perPiece ? `${formatAED(perPiece)} / pc` : ''}</span>
+              <span className="truncate font-mono text-[11.5px] text-ink/65">{perPiece ? `${formatAED(perPiece)} / pc` : ''}</span>
               <StockLine inStock={product.in_stock !== false} />
             </div>
           </div>
@@ -238,8 +239,8 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
               type="button"
               onClick={handleAdd}
               disabled={!canBuy}
-              aria-label={`Add ${product.title} to cart`}
-              className={`mt-2.5 flex h-9 items-center justify-center gap-2 rounded-md text-[13px] font-bold transition-colors duration-200 disabled:bg-mist disabled:text-ink/50 ${list ? 'w-full sm:w-48' : 'w-full'} ${
+              aria-label={`${added ? 'Added' : 'Add to cart'}: ${product.title}`}
+              className={`mt-2.5 flex h-9 items-center justify-center gap-2 rounded-md text-[13px] font-bold transition-colors duration-200 disabled:bg-mist disabled:text-ink/65 ${list ? 'w-full sm:w-48' : 'w-full'} ${
                 added ? 'bg-navy text-white' : 'bg-brand text-white hover:bg-navy'
               }`}
             >

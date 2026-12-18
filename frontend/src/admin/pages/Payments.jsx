@@ -97,21 +97,21 @@ export default function Payments() {
           <Card title="By payment method">
             <BarList items={methods} format={aed} empty="No payments in this period." />
           </Card>
-          <Card title="Payment history" actions={<span className="text-[12px] text-ink/50">Latest changes</span>}>
+          <Card title="Payment history" actions={<span className="text-[12px] text-ink/65">Latest changes</span>}>
             {events.length ? (
               <ul className="divide-y divide-line">
                 {events.map((event) => (
                   <li key={`${event.order.id}-${event.at}`} className="flex items-center justify-between gap-3 py-2 text-[13px]">
                     <span className="min-w-0">
                       <Link to={`/admin/orders?open=${event.order.id}`} className="font-mono text-[12.5px] font-semibold text-blue hover:underline">{event.order.id}</Link>
-                      <span className="block truncate text-[12px] text-ink/55">{dateTime(event.at)} · {event.by}{event.reference ? ` · Ref ${event.reference}` : ''}</span>
+                      <span className="block truncate text-[12px] text-ink/65">{dateTime(event.at)} · {event.by}{event.reference ? ` · Ref ${event.reference}` : ''}</span>
                     </span>
                     <StatusBadge status={event.status} />
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="py-6 text-center text-[13.5px] text-ink/55">No payment has been recorded yet.</p>
+              <p className="py-6 text-center text-[13.5px] text-ink/65">No payment has been recorded yet.</p>
             )}
           </Card>
         </div>
@@ -137,12 +137,12 @@ export default function Payments() {
                   <tr key={order.id} className="hover:bg-mist/60">
                     <td className={`${td} font-mono text-[12.5px]`}>
                       <Link to={`/admin/orders?open=${order.id}`} className="font-semibold text-blue hover:underline">{order.id}</Link>
-                      <span className="block font-sans text-[11.5px] text-ink/50">{dateTime(order.createdAt)}</span>
+                      <span className="block font-sans text-[11.5px] text-ink/65">{dateTime(order.createdAt)}</span>
                     </td>
                     <td className={td}>{order.customer?.name}</td>
                     <td className={`${td} whitespace-nowrap`}>{statusLabel(order.paymentMethod)}</td>
                     <td className={`${td} font-mono text-[12.5px] text-ink/70`}>{order.paymentReference || '–'}</td>
-                    <td className={`${td} whitespace-nowrap text-ink/60`}>{lastPayment(order) ? dateTime(lastPayment(order).at) : '–'}</td>
+                    <td className={`${td} whitespace-nowrap text-ink/65`}>{lastPayment(order) ? dateTime(lastPayment(order).at) : '–'}</td>
                     <td className={`${td} whitespace-nowrap font-mono font-semibold`}>{aed(order.totalAmount)}</td>
                     <td className={td}><StatusBadge status={order.paymentStatus ?? 'pending'} /></td>
                   </tr>

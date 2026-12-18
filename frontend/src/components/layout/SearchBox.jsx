@@ -68,7 +68,7 @@ export default function SearchBox({ className = '', size = 'md', inputId }) {
         onSubmit={submit}
         className={`flex items-center rounded-md border-2 border-brand/80 bg-white transition-colors hover:border-brand focus-within:border-blue focus-within:ring-2 focus-within:ring-blue/15 ${large ? 'h-12' : 'h-11'}`}
       >
-        <Search size={18} className="ml-3.5 shrink-0 text-ink/50" aria-hidden="true" />
+        <Search size={18} className="ml-3.5 shrink-0 text-ink/65" aria-hidden="true" />
         <input
           type="search"
           id={inputId}
@@ -87,7 +87,7 @@ export default function SearchBox({ className = '', size = 'md', inputId }) {
           onKeyDown={onKeyDown}
           placeholder={large ? `Search ${retailProducts.length} products by name, size or material` : 'Search products, sizes, materials'}
           aria-label="Search products"
-          className="h-full min-w-0 flex-1 bg-transparent px-3 text-[15px] outline-none placeholder:text-ink/50 [&::-webkit-search-cancel-button]:hidden"
+          className="h-full min-w-0 flex-1 bg-transparent px-3 text-[15px] outline-none placeholder:text-ink/65 [&::-webkit-search-cancel-button]:hidden"
         />
         <button
           type="submit"

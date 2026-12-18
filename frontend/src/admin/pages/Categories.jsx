@@ -109,7 +109,7 @@ export default function Categories() {
             {category.image ? <img src={imageUrl(category.image, 96)} alt="" width="40" height="40" className="size-10 rounded border border-line bg-white object-contain p-0.5" /> : <span className="grid size-10 place-items-center rounded border border-line bg-mist text-ink/40"><FolderTree size={16} /></span>}
             <span>
               <span className="flex items-center gap-1.5 font-semibold">{category.name}{category.featured && <Star size={13} className="fill-[#f2a600] text-[#f2a600]" aria-label="Featured" />}</span>
-              <span className="block font-mono text-[11.5px] text-ink/50">/{category.handle}</span>
+              <span className="block font-mono text-[11.5px] text-ink/65">/{category.handle}</span>
             </span>
           </div>
         </td>

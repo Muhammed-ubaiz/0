@@ -19,7 +19,7 @@ export default function Policy({ slug }) {
       <PageIntro title={policy.title} intro={`Last updated ${POLICY_UPDATED}`} crumbs={[{ label: policy.title }]} />
       <div className="shell grid gap-10 py-10 lg:grid-cols-[1fr_240px] lg:py-14">
         <article className="max-w-3xl space-y-8">
-          <p className="text-[13.5px] text-ink/60">Last updated {POLICY_UPDATED}</p>
+          <p className="text-[13.5px] text-ink/65">Last updated {POLICY_UPDATED}</p>
           {policy.sections.map(([heading, paragraphs]) => (
             <section key={heading}>
               <h2 className="text-xl font-bold">{heading}</h2>

@@ -252,7 +252,7 @@ export default function Header() {
                 </NavLink>
               ))}
             </div>
-            <span className="ml-auto hidden whitespace-nowrap text-[13px] font-medium text-ink/60 2xl:block" onMouseEnter={() => delayMega(false)}>
+            <span className="ml-auto hidden whitespace-nowrap text-[13px] font-medium text-ink/65 2xl:block" onMouseEnter={() => delayMega(false)}>
               {retailProducts.filter((product) => product.in_stock).length} products in stock
             </span>
           </nav>

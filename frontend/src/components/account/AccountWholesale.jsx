@@ -12,10 +12,10 @@ const when = (iso) => (iso ? new Date(iso).toLocaleDateString('en-AE', { dateSty
 function Details({ wholesale }) {
   return (
     <dl className="mt-4 grid gap-x-6 gap-y-2 rounded-md border border-line p-4 text-[14px] sm:grid-cols-2">
-      <div><dt className="text-ink/60">Business</dt><dd className="font-semibold text-navy">{wholesale.businessName}</dd></div>
-      <div><dt className="text-ink/60">Phone</dt><dd>{wholesale.phone}</dd></div>
-      <div className="sm:col-span-2"><dt className="text-ink/60">Shop address</dt><dd>{[wholesale.address, wholesale.area, wholesale.emirate].filter(Boolean).join(', ')}</dd></div>
-      {wholesale.tradeLicense && <div><dt className="text-ink/60">Trade licence</dt><dd>{wholesale.tradeLicense}</dd></div>}
+      <div><dt className="text-ink/65">Business</dt><dd className="font-semibold text-navy">{wholesale.businessName}</dd></div>
+      <div><dt className="text-ink/65">Phone</dt><dd>{wholesale.phone}</dd></div>
+      <div className="sm:col-span-2"><dt className="text-ink/65">Shop address</dt><dd>{[wholesale.address, wholesale.area, wholesale.emirate].filter(Boolean).join(', ')}</dd></div>
+      {wholesale.tradeLicense && <div><dt className="text-ink/65">Trade licence</dt><dd>{wholesale.tradeLicense}</dd></div>}
     </dl>
   );
 }

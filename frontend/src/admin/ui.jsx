@@ -67,8 +67,8 @@ export function Trend({ change, label = 'vs previous period' }) {
   if (change == null) return null;
   const Icon = change > 0 ? ArrowUpRight : change < 0 ? ArrowDownRight : Minus;
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11.5px] text-ink/50">
-      <span className={cx('inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-semibold', change > 0 ? 'bg-[#e9f7ef] text-[#0f7a3d]' : change < 0 ? 'bg-[#fdeef0] text-[#b3141f]' : 'bg-mist text-ink/60')}>
+    <span className="inline-flex items-center gap-1.5 text-[11.5px] text-ink/65">
+      <span className={cx('inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-semibold', change > 0 ? 'bg-[#e9f7ef] text-[#0f7a3d]' : change < 0 ? 'bg-[#fdeef0] text-[#b3141f]' : 'bg-mist text-ink/65')}>
         <Icon size={12} aria-hidden="true" />{change > 0 ? '+' : ''}{change}%
       </span>
       {label}
@@ -83,7 +83,7 @@ export function PageHeader({ title, description, actions }) {
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <h1 className="font-sans text-[20px] font-bold tracking-[-0.015em] text-ink sm:text-[22px]">{title}</h1>
-        {description && <p className="mt-0.5 max-w-3xl text-[13px] text-ink/55">{description}</p>}
+        {description && <p className="mt-0.5 max-w-3xl text-[13px] text-ink/65">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -118,12 +118,12 @@ export function StatCard({ label, value, note, icon: Icon, tone = 'blue', to, tr
             <Icon size={16} aria-hidden="true" />
           </span>
         )}
-        <p className="min-w-0 text-[12.5px] font-medium leading-snug text-ink/60">{label}</p>
-        {to && <ChevronRight size={15} className="ml-auto shrink-0 text-ink/25 transition-transform group-hover:translate-x-0.5 group-hover:text-ink/50" aria-hidden="true" />}
+        <p className="min-w-0 text-[12.5px] font-medium leading-snug text-ink/65">{label}</p>
+        {to && <ChevronRight size={15} className="ml-auto shrink-0 text-ink/25 transition-transform group-hover:translate-x-0.5 group-hover:text-ink/65" aria-hidden="true" />}
       </div>
       <p className="mt-3 text-[22px] font-bold leading-none tracking-[-0.02em] text-ink tabular-nums sm:text-[24px]">{value}</p>
       {(trend != null || note) && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-ink/50">
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-ink/65">
           {trend != null && <Trend change={trend} label="" />}
           {note && <span className="min-w-0">{note}</span>}
         </div>
@@ -155,7 +155,7 @@ export function Empty({ icon: Icon = Inbox, title, text, children }) {
     <div className="flex flex-col items-center px-6 py-12 text-center">
       <span className="grid size-11 place-items-center rounded-xl border border-line bg-mist text-ink/40"><Icon size={20} aria-hidden="true" /></span>
       <p className="mt-3 text-[14px] font-semibold text-ink">{title}</p>
-      {text && <p className="mt-1 max-w-sm text-[13px] text-ink/55">{text}</p>}
+      {text && <p className="mt-1 max-w-sm text-[13px] text-ink/65">{text}</p>}
       {children && <div className="mt-4 flex flex-wrap justify-center gap-2">{children}</div>}
     </div>
   );
@@ -180,7 +180,7 @@ export function Table({ head, children, minWidth = 720, empty }) {
         <thead>
           <tr className="border-b border-line/80 bg-mist/60">
             {head.map((label, index) => (
-              <th key={index} scope="col" className="whitespace-nowrap px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink/45 first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5">
+              <th key={index} scope="col" className="whitespace-nowrap px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink/65 first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5">
                 {label}
               </th>
             ))}
@@ -195,9 +195,9 @@ export function Table({ head, children, minWidth = 720, empty }) {
 export const td = 'px-3 py-2.5 align-middle first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5';
 
 export function Pagination({ page, pages, total, onChange }) {
-  if (pages <= 1) return <p className="border-t border-line/70 px-4 py-2.5 text-[12px] text-ink/50 sm:px-5">{total} {total === 1 ? 'record' : 'records'}</p>;
+  if (pages <= 1) return <p className="border-t border-line/70 px-4 py-2.5 text-[12px] text-ink/65 sm:px-5">{total} {total === 1 ? 'record' : 'records'}</p>;
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-line/70 px-4 py-2 text-[12.5px] text-ink/55 sm:px-5">
+    <div className="flex items-center justify-between gap-3 border-t border-line/70 px-4 py-2 text-[12.5px] text-ink/65 sm:px-5">
       <span>{total} records · page {page} of {pages}</span>
       <div className="flex gap-1">
         <AButton size="icon" variant="secondary" className="size-8" onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Previous page"><ChevronLeft size={15} /></AButton>
@@ -221,7 +221,7 @@ export function Field({ label, hint, error, required, className = '', children }
         </label>
       )}
       {typeof children === 'function' ? children({ id, className: cx(control, error && 'border-red') , 'aria-invalid': error ? true : undefined }) : children}
-      {error ? <p className="mt-1 text-[12px] font-medium text-red">{error}</p> : hint && <p className="mt-1 text-[11.5px] text-ink/50">{hint}</p>}
+      {error ? <p className="mt-1 text-[12px] font-medium text-red">{error}</p> : hint && <p className="mt-1 text-[11.5px] text-ink/65">{hint}</p>}
     </div>
   );
 }
@@ -249,7 +249,7 @@ export function Toggle({ checked, onChange, label, description }) {
     <label className="flex cursor-pointer items-start justify-between gap-4 py-1">
       <span>
         <span className="block text-[13.5px] font-semibold text-ink">{label}</span>
-        {description && <span className="block text-[12px] text-ink/55">{description}</span>}
+        {description && <span className="block text-[12px] text-ink/65">{description}</span>}
       </span>
       <input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} className="peer sr-only" />
       <span aria-hidden="true" className="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-line transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-navy peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-blue" />
@@ -281,9 +281,9 @@ export function Tabs({ tabs, value, onChange }) {
   return (
     <div role="tablist" className="no-scrollbar inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border border-line/80 bg-mist/80 p-0.5">
       {tabs.map(([key, label, count]) => (
-        <button key={key} type="button" role="tab" aria-selected={value === key} onClick={() => onChange(key)} className={cx('flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-semibold transition-all', value === key ? 'bg-white text-navy shadow-[0_1px_3px_rgb(16_24_40/0.1)]' : 'text-ink/55 hover:text-ink')}>
+        <button key={key} type="button" role="tab" aria-selected={value === key} onClick={() => onChange(key)} className={cx('flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-semibold transition-all', value === key ? 'bg-white text-navy shadow-[0_1px_3px_rgb(16_24_40/0.1)]' : 'text-ink/65 hover:text-ink')}>
           {label}
-          {count != null && <span className="rounded-full bg-line/70 px-1.5 text-[11px] font-semibold text-ink/60">{count}</span>}
+          {count != null && <span className="rounded-full bg-line/70 px-1.5 text-[11px] font-semibold text-ink/65">{count}</span>}
         </button>
       ))}
     </div>
@@ -317,7 +317,7 @@ export function Drawer({ title, subtitle, onClose, children, footer, width = 'ma
         <header className="flex items-start justify-between gap-3 border-b border-line bg-white px-5 py-3.5">
           <div className="min-w-0">
             <h2 className="truncate font-sans text-[16px] font-bold tracking-normal text-ink">{title}</h2>
-            {subtitle && <p className="truncate text-[12.5px] text-ink/55">{subtitle}</p>}
+            {subtitle && <p className="truncate text-[12.5px] text-ink/65">{subtitle}</p>}
           </div>
           <AButton variant="ghost" size="icon" onClick={onClose} aria-label="Close"><X size={18} /></AButton>
         </header>

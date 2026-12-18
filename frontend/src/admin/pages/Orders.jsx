@@ -95,19 +95,19 @@ function OrderDrawer({ order, onClose, onChanged }) {
               <li key={`${line.handle}-${line.mode}-${line.variantId ?? ''}`} className="flex items-start justify-between gap-3 px-4 py-2.5 text-[13.5px]">
                 <span className="min-w-0">
                   <span className="block font-semibold">{line.title}</span>
-                  <span className="block text-[12px] text-ink/55">{line.sku} · {line.quantity} × {aed(line.price)}{line.mode === 'wholesale' ? ' · wholesale' : ''}</span>
+                  <span className="block text-[12px] text-ink/65">{line.sku} · {line.quantity} × {aed(line.price)}{line.mode === 'wholesale' ? ' · wholesale' : ''}</span>
                 </span>
                 <span className="shrink-0 font-mono">{aed(line.lineTotal)}</span>
               </li>
             ))}
           </ul>
           <dl className="space-y-1 border-t border-line px-4 py-3 text-[13.5px]">
-            <div className="flex justify-between"><dt className="text-ink/60">Subtotal</dt><dd className="font-mono">{aed(order.subtotal)}</dd></div>
+            <div className="flex justify-between"><dt className="text-ink/65">Subtotal</dt><dd className="font-mono">{aed(order.subtotal)}</dd></div>
             {order.discount > 0 && <div className="flex justify-between text-success"><dt>Coupon {order.coupon}</dt><dd className="font-mono">−{aed(order.discount)}</dd></div>}
-            <div className="flex justify-between"><dt className="text-ink/60">Delivery</dt><dd className="font-mono">{order.deliveryFee ? aed(order.deliveryFee) : 'Free'}</dd></div>
-            {order.pricesIncludeVat === false && <div className="flex justify-between"><dt className="text-ink/60">VAT ({order.vatRate}%)</dt><dd className="font-mono">{aed(order.vatIncluded)}</dd></div>}
+            <div className="flex justify-between"><dt className="text-ink/65">Delivery</dt><dd className="font-mono">{order.deliveryFee ? aed(order.deliveryFee) : 'Free'}</dd></div>
+            {order.pricesIncludeVat === false && <div className="flex justify-between"><dt className="text-ink/65">VAT ({order.vatRate}%)</dt><dd className="font-mono">{aed(order.vatIncluded)}</dd></div>}
             <div className="flex justify-between text-[15px] font-bold"><dt>Total</dt><dd className="font-mono">{aed(order.totalAmount)}</dd></div>
-            {order.vatIncluded > 0 && order.pricesIncludeVat !== false && <p className="text-right text-[12px] text-ink/55">Includes {order.vatRate ?? 5}% VAT of {aed(order.vatIncluded)}</p>}
+            {order.vatIncluded > 0 && order.pricesIncludeVat !== false && <p className="text-right text-[12px] text-ink/65">Includes {order.vatRate ?? 5}% VAT of {aed(order.vatIncluded)}</p>}
           </dl>
         </Card>
 
@@ -138,7 +138,7 @@ function OrderDrawer({ order, onClose, onChanged }) {
               <Input label="Note (optional)" value={note} onChange={(event) => setNote(event.target.value)} maxLength={300} />
               <AButton onClick={updateStatus} disabled={!status} loading={busy === 'status'}>Update</AButton>
             </div>
-            <p className="mt-2 text-[12px] text-ink/50">Only the next steps from “{statusLabel(order.orderStatus)}” are offered.</p>
+            <p className="mt-2 text-[12px] text-ink/65">Only the next steps from “{statusLabel(order.orderStatus)}” are offered.</p>
           </Card>
         )}
 
@@ -176,7 +176,7 @@ function OrderDrawer({ order, onClose, onChanged }) {
                 <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand" aria-hidden="true" />
                 <span>
                   <span className="font-semibold">{entry.status ? statusLabel(entry.status) : `Payment ${entry.payment}`}</span>
-                  <span className="text-ink/55"> · {dateTime(entry.at)} · {entry.by}</span>
+                  <span className="text-ink/65"> · {dateTime(entry.at)} · {entry.by}</span>
                   {entry.note && <span className="block text-ink/70">{entry.note}</span>}
                 </span>
               </li>
@@ -254,7 +254,7 @@ export default function Orders() {
               {paged.rows.map((order) => (
                 <tr key={order.id} className="cursor-pointer hover:bg-mist/60" onClick={() => setParam('open', order.id)}>
                   <td className={`${td} font-mono text-[12.5px]`}><button type="button" className="font-semibold text-blue hover:underline" onClick={(event) => { event.stopPropagation(); setParam('open', order.id); }}>{order.id}</button></td>
-                  <td className={td}><span className="block font-semibold">{order.customer?.name}</span><span className="block text-[12px] text-ink/55">{order.customer?.email}</span></td>
+                  <td className={td}><span className="block font-semibold">{order.customer?.name}</span><span className="block text-[12px] text-ink/65">{order.customer?.email}</span></td>
                   <td className={`${td} whitespace-nowrap text-ink/65`}>{dateTime(order.createdAt)}</td>
                   <td className={td}><Badge tone={orderChannel(order) === 'retail' ? 'blue' : 'navy'}><span className="capitalize">{orderChannel(order)}</span></Badge></td>
                   <td className={`${td} text-ink/70`}>{(order.items ?? []).reduce((sum, line) => sum + line.quantity, 0)} items</td>

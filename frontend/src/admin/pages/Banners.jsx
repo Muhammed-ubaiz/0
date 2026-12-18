@@ -129,7 +129,7 @@ function BannerList({ banners, placement, reload }) {
                   <div className="mt-3 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate text-[14px] font-semibold">{banner.heading}</p>
-                      <p className="text-[12px] text-ink/55">Order {banner.order}{banner.endsAt ? ` · until ${date(banner.endsAt)}` : ''}</p>
+                      <p className="text-[12px] text-ink/65">Order {banner.order}{banner.endsAt ? ` · until ${date(banner.endsAt)}` : ''}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
                       <Badge tone={tone}>{label}</Badge>
@@ -198,7 +198,7 @@ function HomepageEditor() {
   return (
     <div className="space-y-4">
       <ErrorNote error={homepage.error || catalogue.error} />
-      <Card title="Announcement bar" actions={<span className="text-[12px] text-ink/50">Up to 6 rotating messages</span>}>
+      <Card title="Announcement bar" actions={<span className="text-[12px] text-ink/65">Up to 6 rotating messages</span>}>
         <ul className="space-y-2">
           {form.announcements.map((text, index) => (
             <li key={index} className="flex gap-2">
@@ -210,13 +210,13 @@ function HomepageEditor() {
         {form.announcements.length < 6 && <AButton variant="secondary" size="sm" className="mt-2" onClick={() => update({ announcements: [...form.announcements, ''] })}><Plus size={14} /> Add message</AButton>}
       </Card>
 
-      <Card title="Homepage sections" actions={<span className="text-[12px] text-ink/50">Top to bottom, after the hero</span>} bodyClass="p-0">
+      <Card title="Homepage sections" actions={<span className="text-[12px] text-ink/65">Top to bottom, after the hero</span>} bodyClass="p-0">
         <ul className="divide-y divide-line">
           {form.sections.map((section, index) => (
             <li key={section.key} className={`p-4 ${section.visible ? '' : 'bg-mist/60'}`}>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[12px] text-ink/40">{index + 1}</span>
-                <p className={`min-w-0 flex-1 text-[14px] font-semibold ${section.visible ? '' : 'text-ink/45 line-through'}`}>{SECTION_NAMES[section.key]}</p>
+                <span className="font-mono text-[12px] text-ink/65">{index + 1}</span>
+                <p className={`min-w-0 flex-1 text-[14px] font-semibold ${section.visible ? '' : 'text-ink/65 line-through'}`}>{SECTION_NAMES[section.key]}</p>
                 <AButton variant="ghost" size="icon" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Move up"><ArrowUp size={15} /></AButton>
                 <AButton variant="ghost" size="icon" onClick={() => move(index, 1)} disabled={index === form.sections.length - 1} aria-label="Move down"><ArrowDown size={15} /></AButton>
                 <AButton variant="secondary" size="sm" onClick={() => updateSection(section.key, { visible: !section.visible })}>

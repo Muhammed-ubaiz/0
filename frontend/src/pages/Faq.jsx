@@ -66,7 +66,7 @@ export default function Faq() {
                   <details key={question} className="group">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 text-[15px] font-semibold text-navy hover:bg-mist [&::-webkit-details-marker]:hidden">
                       {question}
-                      <ChevronDown size={18} className="shrink-0 text-ink/50 transition-transform group-open:rotate-180" aria-hidden="true" />
+                      <ChevronDown size={18} className="shrink-0 text-ink/65 transition-transform group-open:rotate-180" aria-hidden="true" />
                     </summary>
                     <p className="px-4 pb-4 text-[14.5px] leading-relaxed text-ink/75">{answer}</p>
                   </details>

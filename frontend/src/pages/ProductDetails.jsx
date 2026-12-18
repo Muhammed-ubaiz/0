@@ -47,7 +47,7 @@ function Tabs({ tabs }) {
             aria-selected={item.key === active}
             aria-controls={`panel-${item.key}`}
             onClick={() => setActive(item.key)}
-            className={`-mb-px h-12 shrink-0 border-b-2 px-4 text-[14.5px] font-bold transition-colors ${item.key === active ? 'border-brand text-brand' : 'border-transparent text-ink/60 hover:text-navy'}`}
+            className={`-mb-px h-12 shrink-0 border-b-2 px-4 text-[14.5px] font-bold transition-colors ${item.key === active ? 'border-brand text-brand' : 'border-transparent text-ink/65 hover:text-navy'}`}
           >
             {item.label}
           </button>
@@ -208,7 +208,7 @@ function ProductView({ handle }) {
               <dd className="text-navy">{value}</dd>
             </div>
           ))}
-          <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-ink/55">Size, capacity and pack details come from our product records. Ask us if you need exact measurements.</p>
+          <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-ink/65">Size, capacity and pack details come from our product records. Ask us if you need exact measurements.</p>
         </dl>
       ),
     },
@@ -271,13 +271,13 @@ function ProductView({ handle }) {
             </Link>
             <h1 className="mt-2 text-[22px] font-extrabold leading-[1.25] tracking-[-0.02em] sm:text-[28px]">{product.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px]">
-              <span className="text-ink/60">SKU: <span className="font-mono font-semibold text-navy">{sku}</span></span>
+              <span className="text-ink/65">SKU: <span className="font-mono font-semibold text-navy">{sku}</span></span>
               {inStock ? (
                 <span className="inline-flex items-center gap-1.5 font-semibold text-success"><span className="size-2 rounded-full bg-success" aria-hidden="true" /> In stock</span>
               ) : (
                 <span className="font-semibold text-red">Out of stock</span>
               )}
-              {product.vendor && <span className="text-ink/60">Brand: <span className="font-semibold text-navy">{product.vendor}</span></span>}
+              {product.vendor && <span className="text-ink/65">Brand: <span className="font-semibold text-navy">{product.vendor}</span></span>}
             </div>
 
             <div className="mt-5 rounded-md border border-line bg-mist p-4 sm:p-5">
@@ -285,7 +285,7 @@ function ProductView({ handle }) {
                 <span className={`font-mono text-[30px] font-extrabold leading-none sm:text-[34px] ${off ? 'text-red' : 'text-navy'}`}>{formatAED(price)}</span>
                 {off > 0 && (
                   <>
-                    <s className="font-mono text-[17px] text-ink/55">{formatAED(product.compare_at_price)}</s>
+                    <s className="font-mono text-[17px] text-ink/65">{formatAED(product.compare_at_price)}</s>
                     <span className="rounded-sm bg-red px-1.5 py-0.5 text-[12px] font-bold text-white">Save {formatAED(roundAED(originalPrice(product) - product.price))}</span>
                   </>
                 )}
@@ -308,7 +308,7 @@ function ProductView({ handle }) {
             {tiers.length > 0 && (
               <table className="mt-4 w-full overflow-hidden rounded-md border border-line text-[13.5px]">
                 <caption className="sr-only">Quantity pricing</caption>
-                <thead className="bg-mist text-left text-[12px] uppercase tracking-[0.06em] text-ink/60">
+                <thead className="bg-mist text-left text-[12px] uppercase tracking-[0.06em] text-ink/65">
                   <tr><th className="px-3 py-2 font-semibold">Packs</th><th className="px-3 py-2 font-semibold">Price per pack</th></tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -325,7 +325,7 @@ function ProductView({ handle }) {
               <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {facts.slice(0, 3).map(([label, value]) => (
                   <div key={label} className="rounded-md border border-line px-3 py-2.5">
-                    <dt className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-ink/55">{label}</dt>
+                    <dt className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-ink/65">{label}</dt>
                     <dd className="mt-0.5 text-[14px] font-bold text-navy">{value}</dd>
                   </div>
                 ))}
@@ -419,7 +419,7 @@ function ProductView({ handle }) {
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-10px_rgb(0_35_77/0.3)] lg:hidden">
         <div className="min-w-0">
           <p className="font-mono text-[17px] font-extrabold leading-tight text-navy">{formatAED(priced ? lineTotal(price, quantity) : null)}</p>
-          <p className="text-[11.5px] text-ink/60">{quantity > 1 ? `${quantity} × ${formatAED(price)}` : vatNote()}</p>
+          <p className="text-[11.5px] text-ink/65">{quantity > 1 ? `${quantity} × ${formatAED(price)}` : vatNote()}</p>
         </div>
         {locked ? (
           <WholesaleLock className="flex-1" />

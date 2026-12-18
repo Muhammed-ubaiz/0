@@ -67,7 +67,7 @@ const perPieceHint = (price, pieces, empty) => {
 };
 
 function Counter({ value, max }) {
-  return <span className={`text-[11.5px] ${value.length > max ? 'text-red' : 'text-ink/45'}`}>{value.length}/{max}</span>;
+  return <span className={`text-[11.5px] ${value.length > max ? 'text-red' : 'text-ink/65'}`}>{value.length}/{max}</span>;
 }
 
 /** Add or edit a product. `product` null = new; `channel` presets the sales channel. */
@@ -179,7 +179,7 @@ export default function ProductForm({ product, channel, categories, onClose, onS
             </div>
             <div className="mt-4">
               <p className="text-[13px] font-semibold text-ink/80">Quantity-based pricing</p>
-              <p className="text-[12px] text-ink/50">From a number of packs, each pack costs less. Each tier must be cheaper than the one before.</p>
+              <p className="text-[12px] text-ink/65">From a number of packs, each pack costs less. Each tier must be cheaper than the one before.</p>
               <ul className="mt-2 space-y-2">
                 {form.wholesale.tiers.map((tier, index) => (
                   <li key={index} className="flex items-end gap-2">
@@ -216,7 +216,7 @@ export default function ProductForm({ product, channel, categories, onClose, onS
             <Input label="Pack quantity" type="number" min="1" step="1" hint={perPieceHint(isValidPrice(form.salePrice) ? form.salePrice : form.regularPrice, form.packQuantity, 'Pieces in one pack')} {...bind('packQuantity')} />
           </div>
           <p className="mt-4 text-[13px] font-semibold text-ink/80">Variants</p>
-          <p className="text-[12px] text-ink/50">Sizes, colours or pack sizes customers choose from. For pack sizes, add one variant each (for example “10 pcs”) with its pack quantity and price. Leave price, pack quantity or stock empty to use the product’s own. Wholesale packs always use the wholesale price above.</p>
+          <p className="text-[12px] text-ink/65">Sizes, colours or pack sizes customers choose from. For pack sizes, add one variant each (for example “10 pcs”) with its pack quantity and price. Leave price, pack quantity or stock empty to use the product’s own. Wholesale packs always use the wholesale price above.</p>
           <ul className="mt-2 space-y-2">
             {form.variants.map((variant, index) => {
               const update = (patch) => set({ variants: form.variants.map((v, i) => (i === index ? { ...v, ...patch } : v)) });

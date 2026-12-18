@@ -92,7 +92,7 @@ export default function ImageManager({ value, onChange, folder, max = 12, label 
               }}
               disabled={busy > 0 || !STORAGE_ENABLED}
               title={STORAGE_ENABLED ? undefined : 'Uploads start once Firebase Storage is switched on'}
-              className={cx('flex w-full flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-line bg-white text-[12px] font-semibold text-ink/55 transition-colors hover:border-brand/50 hover:text-brand', max === 1 ? 'aspect-[16/7]' : 'aspect-square')}
+              className={cx('flex w-full flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-line bg-white text-[12px] font-semibold text-ink/65 transition-colors hover:border-brand/50 hover:text-brand', max === 1 ? 'aspect-[16/7]' : 'aspect-square')}
             >
               {busy ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <ImagePlus size={20} aria-hidden="true" />}
               {busy ? `Uploading ${busy}…` : STORAGE_ENABLED ? 'Upload' : 'Uploads off'}
@@ -124,7 +124,7 @@ export default function ImageManager({ value, onChange, folder, max = 12, label 
           </AButton>
         </div>
       )}
-      <p className="mt-1 text-[12px] text-ink/50">{hint ?? 'JPG, PNG or WebP, up to 5 MB each. Drag to the box or click to upload.'}</p>
+      <p className="mt-1 text-[12px] text-ink/65">{hint ?? 'JPG, PNG or WebP, up to 5 MB each. Drag to the box or click to upload.'}</p>
       {!STORAGE_ENABLED && <p className="mt-1 text-[12px] text-[#8a5a00]">Image uploads start once Firebase Storage is switched on (it needs the Blaze plan). Until then, paste a link to an image already on idealpackstore.com.</p>}
     </div>
   );

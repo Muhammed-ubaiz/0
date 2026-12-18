@@ -80,12 +80,12 @@ function Preview() {
           <AButton size="sm" variant={view === 'text' ? 'primary' : 'secondary'} onClick={() => setView(view === 'text' ? 'html' : 'text')} aria-pressed={view === 'text'}><Eye size={13} /> Plain text</AButton>
         </span>
       </div>
-      <p className="mb-2 text-[12px] text-ink/55">Sample data only; previews are never sent.</p>
+      <p className="mb-2 text-[12px] text-ink/65">Sample data only; previews are never sent.</p>
       {state.status === 'loading' && <Skeleton className="h-96" />}
       {state.status === 'error' && <ErrorNote error={state.error} />}
       {state.status === 'ready' && (
         <div className="overflow-x-auto rounded-lg border border-line bg-mist p-3">
-          <p className="mb-2 text-[13px]"><span className="text-ink/55">Subject:</span> <strong>{state.email.subject}</strong></p>
+          <p className="mb-2 text-[13px]"><span className="text-ink/65">Subject:</span> <strong>{state.email.subject}</strong></p>
           {view === 'html' ? (
             <iframe title={`Preview: ${state.email.subject}`} srcDoc={state.email.html} sandbox="" className="mx-auto block h-[640px] rounded border border-line bg-white" style={{ width }} />
           ) : (
@@ -151,7 +151,7 @@ function EmailLog({ writable }) {
           ))}
         </ul>
       ) : <Empty title="No emails" text={filter ? 'Nothing with this status.' : 'Emails appear here as orders, enquiries and accounts come in.'} />)}
-      <p className="border-t border-line px-4 py-2 text-[11.5px] text-ink/50">Latest 300 · {Object.keys(EMAIL_TYPES).length} email types · failed emails are retried automatically (up to 5 times, with growing gaps) whenever staff update an order or open this list.</p>
+      <p className="border-t border-line px-4 py-2 text-[11.5px] text-ink/65">Latest 300 · {Object.keys(EMAIL_TYPES).length} email types · failed emails are retried automatically (up to 5 times, with growing gaps) whenever staff update an order or open this list.</p>
     </Card>
   );
 }
@@ -223,13 +223,13 @@ export default function EmailSettings() {
             <Input label="Reply-to address" type="email" placeholder="Store email" value={form.email.replyTo} onChange={(event) => setEmail({ replyTo: event.target.value })} />
             <Textarea label="Staff notification addresses" rows={2} value={(form.email.adminRecipients ?? []).join(', ')} onChange={(event) => setEmail({ adminRecipients: event.target.value })} hint="New orders and enquiries. Up to 5, separated by commas. Empty uses the store email." className="sm:col-span-2" />
           </div>
-          <p className="mb-1 mt-4 text-[12px] font-bold uppercase tracking-wide text-ink/50">Which emails go out</p>
+          <p className="mb-1 mt-4 text-[12px] font-bold uppercase tracking-wide text-ink/65">Which emails go out</p>
           <div className="grid gap-x-6 sm:grid-cols-2">
             {TEMPLATES.map(([key, label]) => (
               <Toggle key={key} checked={form.email.templates[key] !== false} onChange={(on) => setEmail({ templates: { ...form.email.templates, [key]: on } })} label={label} />
             ))}
           </div>
-          <p className="mt-2 text-[12px] text-ink/55">Password reset emails are sent by Firebase Authentication (“Forgot password?” on the sign-in pages).</p>
+          <p className="mt-2 text-[12px] text-ink/65">Password reset emails are sent by Firebase Authentication (“Forgot password?” on the sign-in pages).</p>
         </Card>
       </fieldset>
       {writable && (

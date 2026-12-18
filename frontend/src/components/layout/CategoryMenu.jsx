@@ -46,8 +46,8 @@ function MenuProduct({ product, onClose }) {
           <span className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink transition-colors group-hover:text-blue">{name}</span>
           <span className="mt-1 flex items-baseline gap-1.5">
             <span className="font-mono text-[14px] font-bold text-navy">{priceText(product)}</span>
-            {was && <span className="font-mono text-[11.5px] text-ink/45 line-through">{formatAED(was)}</span>}
-            {soldOut && <span className="text-[11.5px] font-semibold text-ink/50">Sold out</span>}
+            {was && <span className="font-mono text-[11.5px] text-ink/65 line-through">{formatAED(was)}</span>}
+            {soldOut && <span className="text-[11.5px] font-semibold text-ink/65">Sold out</span>}
           </span>
         </span>
       </Link>
@@ -206,7 +206,7 @@ export function MegaMenu({ onClose, onHoverOut, containerRef, buttonRef, focusFi
           <div className="flex max-h-[calc(100dvh-170px)] overflow-hidden rounded-2xl border border-line bg-white shadow-panel">
             {/* Categories */}
             <div className="flex w-64 shrink-0 flex-col border-r border-line xl:w-[23%]">
-              <p className="flex items-center justify-between px-5 pb-2 pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-ink/50">
+              <p className="flex items-center justify-between px-5 pb-2 pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-ink/65">
                 <span className="flex items-center gap-2"><LayoutGrid size={13} aria-hidden="true" /> Categories</span>
                 <span className="font-mono normal-case tracking-normal">{categoriesBySize.length}</span>
               </p>
@@ -230,7 +230,7 @@ export function MegaMenu({ onClose, onHoverOut, containerRef, buttonRef, focusFi
                       >
                         <img src={imageUrl(item.image, 72)} alt="" width="32" height="32" loading="lazy" className="size-8 shrink-0 rounded-md bg-white object-contain p-0.5 ring-1 ring-line" />
                         <span className="min-w-0 flex-1">{item.name}</span>
-                        <span className={`shrink-0 rounded-full px-1.5 font-mono text-[11px] font-bold leading-5 ${on ? 'bg-white text-blue' : 'text-ink/40'}`}>{item.retail_count}</span>
+                        <span className={`shrink-0 rounded-full px-1.5 font-mono text-[11px] font-bold leading-5 ${on ? 'bg-white text-blue' : 'text-ink/65'}`}>{item.retail_count}</span>
                         <ChevronRight size={14} className={`shrink-0 transition-transform ${on ? 'translate-x-0.5 text-blue' : 'text-ink/20 group-hover/cat:text-ink/40'}`} aria-hidden="true" />
                       </Link>
                     </li>
@@ -246,7 +246,7 @@ export function MegaMenu({ onClose, onHoverOut, containerRef, buttonRef, focusFi
                   <div className="flex items-end justify-between gap-6">
                     <div className="min-w-0">
                       <p className="text-[19px] font-extrabold leading-tight text-navy">{category.name}</p>
-                      {category.description && <p className="mt-1 line-clamp-1 text-[13px] text-ink/60">{category.description}</p>}
+                      {category.description && <p className="mt-1 line-clamp-1 text-[13px] text-ink/65">{category.description}</p>}
                     </div>
                     <Link to={`/category/${category.handle}`} onClick={onClose} className="group inline-flex shrink-0 items-center gap-1.5 text-[13.5px] font-bold text-blue hover:text-navy">
                       View all {category.retail_count} products
@@ -316,7 +316,7 @@ export function MobileCategories({ onBack, onClose }) {
                   <img src={imageUrl(category.image, 100)} alt="" width="44" height="44" loading="lazy" className="size-11 shrink-0 rounded-lg bg-mist object-contain p-1 photo-clean" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14.5px] font-semibold leading-snug text-navy">{category.name}</span>
-                    <span className="block text-[12px] text-ink/55">{category.retail_count} products</span>
+                    <span className="block text-[12px] text-ink/65">{category.retail_count} products</span>
                   </span>
                 </Link>
                 <button
