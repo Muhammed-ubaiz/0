@@ -192,3 +192,89 @@ The local Firebase server (firebase-tools 15.34.1) does not apply `redirects` or
    - Firestore rules: `firebase deploy --only firestore:rules`.
    - Then verify the headers, redirects and CSP on the live site (section 3.2).
 4. **Decide on R-01:** the backend hosting (Blaze plan), R-03 and R-04.
+
+---
+
+## 7. Full audit pass, 18 December 2026
+
+Local only: nothing in this pass is committed, pushed or deployed. Production data was read only, never written.
+
+### 7.1 Problems found and fixed
+
+| # | Severity | Problem | Fix | Files |
+|---|---|---|---|---|
+| A1 | **Critical** (development only) | Vite 8.3.0–8.3.6: the dev server allowed remote code execution when exposed to the network (GHSA-p4f5-76q4-ffq7). Not part of the built site. | Updated to Vite 8.4.4 (lockfile only). `npm audit`: 0 vulnerabilities in both packages. | `frontend/package-lock.json` |
+| A2 | High | App Check exemptions never matched: the middleware is mounted at `/api`, so it saw `/health`, not `/api/health`. With `APPCHECK_MODE=enforce`, the health check (and any server-to-server call) would have been refused. The unit test passed only because it faked the path. | Exemptions are matched on the full URL (`originalUrl`, query removed). The test now uses what Express really passes, including a query that tries to fake the path. | `backend/lib/security.js`, `backend/tests/security.test.mjs` |
+| A3 | Medium | Search: no tolerance for spelling mistakes ("aluminum contaner", "papr cup", "karft bowl" found nothing). | When nothing matches exactly, words of 4+ letters may have 1 typo (8+ letters: 2). Sizes and numbers must still match exactly. | `frontend/src/lib/catalog.js` |
+| A4 | Medium | Search: "500ml" also matched "1500 ml", "8 oz" matched "18 oz". | A term that starts with a number matches whole numbers only. | `frontend/src/lib/catalog.js` |
+| A5 | Medium | No way to unsubscribe from the newsletter. | `POST /api/newsletter/unsubscribe` (rate-limited; same answer whether or not the address signed up, so the list can't be probed), `/unsubscribe` page (noindex; `?email=` fills it in for future newsletter links), a link under the footer sign-up, and an "Unsubscribed" column and CSV field in Admin → Enquiries → Newsletter. | `backend/server.js`, `frontend/src/pages/Unsubscribe.jsx`, `frontend/src/App.jsx`, `frontend/src/components/layout/Footer.jsx`, `frontend/src/admin/pages/Enquiries.jsx` |
+| A6 | Medium | No payment-gateway groundwork. | `backend/lib/payments.js` and `POST /api/payments/webhook`, **off** (404) unless `PAYMENT_PROVIDER` and `PAYMENT_WEBHOOK_SECRET` are set. HMAC-SHA256 signature over the raw body with a 5-minute timestamp window (no replays), each event id recorded in the same transaction as the order change (a resent webhook changes nothing), amount and currency must equal the order total, allowed payment transitions only. No card data ever reaches the site. | `backend/lib/payments.js`, `backend/server.js` |
+| A7 | Medium | Admin: no bulk category change or bulk stock change. | Bulk "Move to…" (top-level categories; clears the old subcategory) and "Mark in stock / out of stock". Products with a stock count are skipped and the admin is told why: counted stock decides availability. Both are written to the audit log. | `frontend/src/admin/firebaseAdmin.js`, `frontend/src/admin/pages/Products.jsx` |
+| A8 | Medium | First visit: the app's code started downloading only after the catalogue had been read from Firestore (up to 2.5 s later). | `modulepreload` hints for the app, Firebase and Firestore lite, so they download in parallel. They still run in the same order. | `frontend/vite.config.js` |
+| A9 | Low | Sitemap built from the bundled catalogue, with today's date on every URL on every build. | Built from the live Firestore catalogue (active products, public read), with each product's real `updatedAt`; falls back to the bundled file without a connection (`SITEMAP_OFFLINE=1` forces that). | `frontend/scripts/generate-seo-files.mjs`, `frontend/public/sitemap.xml` |
+| A10 | Low | robots.txt didn't exclude `/account`, `/order-confirmation`, `/compare`, `/unsubscribe`. | Added (the pages were already noindex). | same, `frontend/public/robots.txt` |
+| A11 | Low | Product structured data had no shipping details (Merchant Center warning). | `OfferShippingDetails`: UAE, delivery fee from the store's delivery settings. No delivery times or return days were added: they aren't defined anywhere, and weren't invented. | `frontend/src/lib/seo.js` |
+
+### 7.2 Found, not changed (needs the owner)
+
+- **Product data: 12 URLs disagree with their titles**, the original store has the same mismatch, and nothing says which is right:
+  - `7-oz-white-single-wall-paper-cups-50-pieces`: title "25 Pieces". The site shows 25 (from the title), and the price matches the other 25-pack.
+  - `aluminium-round-pot-with-lid-25-cm-5-pieces`: title "25 pieces".
+  - `bio-degradable-12-oz-bowl-10-pieces`: title "25 Pieces".
+  - `kraft-paper-salad-bowl-37-oz-10-pcs`: title "1000 ml – 5 PCS".
+  - `kraft-paper-salad-bowl-26-oz-10-pcs`: title "1300 ML 5 PCS" (26 oz ≈ 770 ml).
+  - `kraft-paper-salad-bowl-32-oz-10pcs`: title "750 ML 5 PCS" (32 oz ≈ 950 ml).
+  - `pet-clear-juice-cup-12-oz-100-pieces-1`: title "10 OZ 50 Pieces".
+  - `pet-clear-juice-cup-14-oz-100-pieces`: title "50 Pieces".
+  - The three printed paper ice cream cups (4, 6 and 8 oz): URL "10", title "50".
+  
+  The owner should confirm the real pack and size for each one. Changing a URL is a production write. It also needs a redirect, from `/product/<old>` to `/product/<new>`, for example through a `redirects` list in `firebase.json`.
+- **"IDEAL PACK16 oz Kraft Paper Noodle Bowl…"**: this title is missing a space.
+- **First-visit speed.** The first page waits for the whole live catalogue (up to 2.5 s) before it renders. Returning visitors use a saved copy. Two options would fix it:
+  - Show the bundled or saved catalogue at once and refresh it in the background. Prices are still checked by the server, which asks the customer to reload if they changed.
+  - Prerender the HTML at build time.
+  
+  Both are product decisions.
+
+### 7.3 Test results (all on the emulators or locally)
+
+| Suite | Result |
+|---|---|
+| Backend unit and API | **130 / 130** (new: unsubscribe, payment webhook ×4, App Check path) |
+| Frontend unit | **26 / 26** |
+| Backend emulator | **18 / 18** (1 skipped, as before) |
+| Frontend emulator (rules, admin) | **21 / 21** (new: bulk category and stock) |
+| Browser: authentication (headless Edge) | **41 / 41** |
+| Browser: cart isolation, two customers | **30 / 30**, incl. 5 rapid account switches on a slow network, 216 frames, 0 showing the wrong cart |
+| Browser: checkout and orders | **41 / 41**, incl. price change and sold out after the page loaded, bank transfer off, minimum order, 3 quick submits = 1 order |
+| Browser: account dashboard | **21 / 21** (earlier today) |
+| SEO crawl, 23 pages | One H1 each, no duplicate titles or descriptions among indexable pages, correct canonicals, private pages noindex, JSON-LD on every public page, no page errors |
+| Overflow at 320, 375, 390, 768, 1024, 1440, 1920 px | No horizontal overflow on Home, Shop, Product, Cart, Login, Contact, Wholesale |
+| Lint / build / `npm audit` | Clean / OK / 0 vulnerabilities |
+
+Test-harness fixes (not site bugs):
+- **Vite 8.4 dev-server lock.** Vite 8.4 allows only one dev server per project, so the test servers now start with `--bypass-lock`.
+- **Cart-ready text.** "Ready for checkout" went away with the page headers; the tests now wait for "Proceed to checkout".
+- **Price-change and sold-out scenarios.** These now run for one customer in one tab, because Firebase allows one signed-in user per site per browser.
+
+### 7.4 Lighthouse 12.6.1, 18 December (mobile unless noted)
+
+| Page | Live: Perf / A11y / BP / SEO | New build: Perf / A11y / BP / SEO | LCP live → new |
+|---|---|---|---|
+| Home | 39 / 97 / 100 / 100 | 41 / 97 / 100 / 100 | 4.9 → 4.5 s |
+| Shop | 42 / 95 / 100 / 100 | 41 / 95 / 100 / 100 | 5.7 → 8.1 s (single run, outlier) |
+| Product | 44 / 97 / 100 / 100 | 47 / 97 / 100 / 100 | 5.4 → 4.7 s |
+| Home, desktop | 60 / 97 / 100 / 100 | 70 / 97 / 100 / 100 | 2.0 → 1.9 s |
+
+**These scores are not comparable with section 1.**
+- Lighthouse's CPU benchmark was about 1,050 today, against 2,000–2,300 in November: the machine was running at half speed with under 1 GB of free memory.
+- The live and new-build runs were made under the same conditions, so they can be compared with each other (except live Product, whose benchmark was 2,258).
+- Each figure is a single run. They should be repeated as medians of 3 on an idle machine before drawing conclusions.
+- The 90+ target is not met on mobile, for the reason in 7.2: client rendering plus the catalogue wait.
+
+### 7.5 Not tested, and why
+
+- **Playwright.** It isn't installed, and installing it means downloading several hundred MB of browsers, which needs your approval. The same flows were scripted with headless Edge over the DevTools protocol.
+- **Firefox and Safari.** They aren't installed, and Safari isn't available on Windows. Edge and Chrome were used.
+- **Google sign-in, real emails, live checkout and the live order server.** These need the order server deployed, which needs Blaze (see `LAUNCH_CHECKLIST.md`).
+- **Payment gateway end to end.** It can't be tested without a chosen provider and its test credentials. The webhook is tested with a test secret.

@@ -136,6 +136,8 @@ The server works out the client address from `TRUST_PROXY_HOPS` (SECURITY_REPORT
 
 ## 12. Payments (when card payments are added)
 
+- [ ] The webhook groundwork exists (`backend/lib/payments.js`, `POST /api/payments/webhook`) and stays **off** until both `PAYMENT_PROVIDER` and `PAYMENT_WEBHOOK_SECRET` are set (put the secret in Secret Manager). A gateway adapter must turn the provider's webhook into the neutral event described in that file, signed as `X-Payment-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "t.body">`. Test it with the provider's sandbox keys before any live key, and only with the owner's approval.
+
 Card payments are not built: today it's cash on delivery and bank transfer only. Requirements for a provider (for example a UAE gateway, or Stripe):
 
 - The order is created **unpaid**. It's marked paid **only** from the provider's server-to-server webhook, after checking the webhook's **signature** and that the amount and currency match the order. The browser's "success" page never marks anything paid. The rules already refuse staff payment changes for online methods.
