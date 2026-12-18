@@ -12,7 +12,8 @@ import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import { useAuth } from '../context/auth';
 import { useCart } from '../context/cart';
 import { siteInfo, whatsappLink } from '../data/site';
-import { showAlert, toast } from '../lib/alert';
+import { askConfirm, showAlert, toast } from '../lib/alert';
+import { refreshStorefront } from '../data/runtime';
 import { api, isApiConfigured } from '../lib/api';
 import { formatAED, imageUrl } from '../lib/catalog';
 import { cartKeyOf, orderLines, totalsFor } from '../lib/pricing';
@@ -218,6 +219,17 @@ function CheckoutForm() {
       toast(`Order ${data.order.orderId} placed`);
     } catch (error) {
       if (!shown.current) return;
+      // The page has older prices, delivery, VAT or stock than the server: load the new ones, so
+      // the customer sees the real cart and total before ordering. Their cart is kept.
+      if (error.code === 'prices_changed' || error.code === 'out_of_stock') {
+        const prices = error.code === 'prices_changed';
+        const reload = await askConfirm({ title: prices ? 'Prices have changed' : 'Out of stock', message: `${error.message} We’ll reload the page with the latest ${prices ? 'prices' : 'stock'}; your cart stays as it is.`, confirmLabel: prices ? 'Show new prices' : 'Update my cart', cancelLabel: 'Not now' });
+        if (reload) {
+          await refreshStorefront();
+          window.location.reload();
+        }
+        return;
+      }
       // 422: the coupon can't be used any more (expired, used up, switched off). Show why and
       // drop it, so the customer can place the order without it.
       if (error.status === 422 && coupon) setCoupon(null);

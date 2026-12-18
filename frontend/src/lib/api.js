@@ -10,9 +10,11 @@ export const API_BASE = (configured || fallback || '').replace(/\/$/, '');
 export const isApiConfigured = Boolean(configured || fallback);
 
 export class ApiError extends Error {
-  constructor(message, { status = 0, unavailable = false } = {}) {
+  constructor(message, { status = 0, unavailable = false, code } = {}) {
     super(message);
     this.status = status;
+    // Set by the server for problems the page can fix, like 'prices_changed'.
+    this.code = code;
     // True when the API could not be reached at all, so another channel (WhatsApp) should be offered.
     this.unavailable = unavailable;
   }
@@ -50,6 +52,7 @@ export async function api(path, { method = 'GET', body, token, timeout = 15000, 
   if (!response.ok || !data) {
     throw new ApiError(data?.error || 'The request could not be completed.', {
       status: response.status,
+      code: typeof data?.code === 'string' ? data.code : undefined,
       unavailable: !data || response.status >= 500,
     });
   }

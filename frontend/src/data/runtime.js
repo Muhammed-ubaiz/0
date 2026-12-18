@@ -92,6 +92,21 @@ export async function loadStorefront() {
   }
 }
 
+/**
+ * Reads the store's content again now and saves it for the next page load. Used when the server
+ * says prices changed: the page then reloads with them. Resolves false if it couldn't be read.
+ */
+export async function refreshStorefront() {
+  try {
+    const data = await readFirestore();
+    if (!data) return false;
+    save(data);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const digits = (value) => String(value ?? '').replace(/[^\d]/g, '');
 
 /** Applies settings that live in plain modules (contact details, delivery fee, announcements). */

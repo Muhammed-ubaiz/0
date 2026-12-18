@@ -102,7 +102,7 @@ const tooMany = (res, result) => {
 };
 
 const sendError = (res, err, fallback) => {
-  if (err instanceof InvalidRequest) return res.status(err.status).json({ error: err.message });
+  if (err instanceof InvalidRequest) return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
   console.error(fallback, err);
   return res.status(500).json({ error: fallback });
 };
@@ -301,7 +301,7 @@ app.post('/api/orders', needStore, rateLimit({ name: 'order-ip', windowMs: 10 * 
 
       const taken = handles.map((handle, i) => (docs[i] ? moveStock(docs[i], order.items.filter((line) => line.handle === handle), -1) : { patch: null, moves: [] }));
       const short = taken.find((result) => result.short)?.short;
-      if (short) throw new InvalidRequest(short.left > 0 ? `Only ${short.left} left of ${short.title}. Please lower the quantity.` : `${short.title} is out of stock. Please remove it from your cart.`, 409);
+      if (short) throw new InvalidRequest(short.left > 0 ? `Only ${short.left} left of ${short.title}. Please lower the quantity.` : `${short.title} is out of stock. Please remove it from your cart.`, 409, 'out_of_stock');
       taken.forEach(({ patch, moves }, i) => {
         if (!patch) return; // stock not tracked for this product
         tx.update('products', handles[i], patch);
@@ -329,7 +329,7 @@ app.post('/api/orders', needStore, rateLimit({ name: 'order-ip', windowMs: 10 * 
     if (notifications) await settle(notifications.orderPlaced(order));
     return res.status(201).json({ success: true, message: 'Order placed successfully', order });
   } catch (err) {
-    if (err instanceof InvalidRequest) return res.status(err.status).json({ error: err.message });
+    if (err instanceof InvalidRequest) return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
     if (err instanceof Conflict) {
       const existing = await store.get('orders', order.orderId);
       if (existing) return res.status(200).json({ success: true, message: 'Order already received', order: existing });

@@ -103,3 +103,25 @@ test('newsletter sign-ups need only a valid email', () => {
   assert.equal(signup.email, 'news@cafe.ae');
   assert.throws(() => buildEnquiry({ type: 'newsletter', email: 'a@b' }), /email/);
 });
+
+test('a product marked out of stock can’t be ordered, unless its stock is counted (checked when saving)', () => {
+  const items = new Map([
+    ['gone', { handle: 'gone', title: 'Gone Cup', price: 5, in_stock: false }],
+    ['counted', { handle: 'counted', title: 'Counted Cup', price: 5, in_stock: false, stock: 4 }],
+    ['sizes', { handle: 'sizes', title: 'Sized Cup', price: 5, variants: [{ name: '8 oz', in_stock: false }, { name: '12 oz' }] }],
+    ['closed', { handle: 'closed', title: 'Closed Cup', price: 5, in_stock: false, variants: [{ name: '8 oz' }, { name: '16 oz', in_stock: true }] }],
+  ]);
+  const order = (handle, variant) => buildOrder({ ...valid(), items: [{ handle, quantity: 1, ...(variant ? { variant } : {}) }] }, (h) => items.get(h));
+  const soldOut = (handle, variant) => assert.throws(() => order(handle, variant), (err) => err.status === 409 && err.code === 'out_of_stock' && /out of stock/.test(err.message));
+  soldOut('gone');
+  assert.equal(order('counted').items.length, 1, 'counted stock is checked in the save transaction');
+  soldOut('sizes', '8-oz');
+  assert.equal(order('sizes', '12-oz').items[0].variant, '12 oz');
+  soldOut('closed', '8-oz'); // no setting of its own: the product's applies
+  assert.equal(order('closed', '16-oz').items.length, 1);
+});
+
+test('a changed total is marked so the website can load the new prices', () => {
+  assert.throws(() => buildOrder({ ...valid(), expectedTotal: 1 }, find), (err) => err.status === 409 && err.code === 'prices_changed');
+  assert.equal(buildOrder({ ...valid(), expectedTotal: 31 }, find).totalAmount, 31);
+});

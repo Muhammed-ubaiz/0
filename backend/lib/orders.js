@@ -91,15 +91,27 @@ function longText(value, { min = 0, max }) {
 }
 
 class InvalidRequest extends Error {
-  constructor(message, status = 400) {
+  // `code` lets the website react (for example 'prices_changed': load the new prices).
+  constructor(message, status = 400, code) {
     super(message);
     this.status = status;
+    if (code) this.code = code;
   }
 }
 
-const fail = (message, status) => {
-  throw new InvalidRequest(message, status);
+const fail = (message, status, code) => {
+  throw new InvalidRequest(message, status, code);
 };
+
+const counted = (stock) => stock != null && stock !== '' && !Number.isNaN(Number(stock));
+/**
+ * Marked out of stock where stock isn't counted. Counted stock is checked when the order is
+ * saved, in the same transaction that takes it (moveStock), so two buyers can't share the last one.
+ */
+function markedSoldOut(product, variant) {
+  if (counted(variant?.stock) || counted(product.stock)) return false;
+  return variant && 'in_stock' in variant ? variant.in_stock === false : product.in_stock === false;
+}
 
 /**
  * A new order number. With an idempotency key the number is derived from it,
@@ -146,6 +158,7 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
     if (!canSell(product, mode)) fail(`${product.title} is not sold ${mode === 'wholesale' ? 'wholesale' : 'in the retail store'}. Please review your cart.`, 409);
     const variant = findVariant(product, item.variant);
     if (!variant && (item.variant || variantsOf(product).length)) fail(`Please choose an option for ${product.title}.`, 409);
+    if (markedSoldOut(product, variant)) fail(`${product.title}${variant ? ` (${variant.name})` : ''} is out of stock. Please remove it from your cart.`, 409, 'out_of_stock');
     const key = `${product.handle}:${mode}${variant ? `:${variant.id}` : ''}`;
     const total = (lines.get(key)?.quantity ?? 0) + quantity;
     if (total > MAX_QUANTITY) fail(`Quantities must be whole numbers from 1 to ${MAX_QUANTITY}.`);
@@ -190,7 +203,7 @@ export function buildOrder(body, findProduct, { idempotencyKey, now = new Date()
 
   // The customer saw a total before submitting; if the catalogue changed since, ask them to check.
   if (expectedTotal != null && Math.abs(Number(expectedTotal) - totalAmount) > 0.009) {
-    fail(`Prices have changed since you loaded the page. The new total is AED ${totalAmount.toFixed(2)}. Please review your cart and place the order again.`, 409);
+    fail(`Prices have changed since you loaded the page. The new total is AED ${totalAmount.toFixed(2)}. Please review your cart and place the order again.`, 409, 'prices_changed');
   }
 
   return {
