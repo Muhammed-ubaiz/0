@@ -2,11 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Heart, ShoppingCart } from 'lucide-react';
 import { useCart, useWishlist } from '../../context/cart';
-import { discountPercent, formatAED, imageUrl, specLine } from '../../lib/catalog';
+import fit from '../../data/image-fit.json';
+import { discountPercent, formatAED, hostedName, imageUrl, specLine } from '../../lib/catalog';
 import { isValidPrice, originalPrice } from '../../lib/productData';
 import { hasVariants, retailPriceRange } from '../../lib/wholesale';
 
 const srcSet = (url) => [240, 360, 480].map((width) => `${imageUrl(url, width)} ${width}w`).join(', ');
+
+// Many product photos carry a wide white margin. On phones the photo is zoomed (and re-centred) by the
+// amount measured for it in data/image-fit.json (scripts/image-fit.py), so the product fills most of the
+// tile without being stretched or cropped. Photos not listed (already full, or not hosted) stay as they are.
+// The white-background blend sits on the zoomed wrapper (a transform would cut the photo off from the tile).
+const fitStyle = (url) => {
+  const zoom = fit[hostedName(url)];
+  return zoom ? { '--fit': `translate(${zoom[1]}%, ${zoom[2]}%) scale(${zoom[0]})` } : undefined;
+};
 
 /**
  * Compact homepage product card: photo on a soft tile, a red badge only for a real discount, name,
@@ -37,18 +47,20 @@ export function MiniProductCard({ product, priority = false }) {
     <article className="group relative flex h-full flex-col rounded-[16px] bg-white p-2 ring-1 ring-line transition-shadow duration-200 hover:shadow-[0_12px_28px_-16px_rgb(0_35_77/0.35)] sm:p-2.5">
       <div className="relative aspect-square overflow-hidden rounded-[12px] bg-mist">
         {/* Same link as the name: clickable, but skipped by keyboard and screen readers so it isn't announced twice. */}
-        <Link to={link} tabIndex={-1} aria-hidden="true" className="absolute inset-0 p-3 sm:p-4">
-          <img
-            src={imageUrl(product.image, 360)}
-            srcSet={srcSet(product.image)}
-            sizes="(min-width: 1024px) 15vw, (min-width: 640px) 28vw, 44vw"
-            width="360"
-            height="360"
-            alt=""
-            loading={priority ? 'eager' : 'lazy'}
-            decoding="async"
-            className="size-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-[1.06]"
-          />
+        <Link to={link} tabIndex={-1} aria-hidden="true" className="absolute inset-0 p-[4%] md:p-4">
+          <div style={fitStyle(product.image)} className="size-full mix-blend-multiply max-md:[transform:var(--fit,none)]">
+            <img
+              src={imageUrl(product.image, 360)}
+              srcSet={srcSet(product.image)}
+              sizes="(min-width: 1024px) 15vw, (min-width: 640px) 28vw, 44vw"
+              width="360"
+              height="360"
+              alt=""
+              loading={priority ? 'eager' : 'lazy'}
+              decoding="async"
+              className="size-full object-contain transition-transform duration-300 group-hover:scale-[1.06]"
+            />
+          </div>
         </Link>
         {off > 0 && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-red px-2 py-[3px] text-[10.5px] font-bold text-white">−{off}%</span>}
         {product.in_stock === false && <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white px-2 py-[3px] text-[10.5px] font-bold text-red ring-1 ring-red/20">Out of stock</span>}
