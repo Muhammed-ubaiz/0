@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Banknote, PackageCheck, Truck } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Banknote, PackageCheck, Truck } from 'lucide-react';
 import { heroImage, homeSlides } from '../../data/hero';
 import { runtime } from '../../data/runtime';
 import { siteInfo } from '../../data/site';
@@ -13,7 +13,7 @@ const SWIPE = 50; // px a finger must travel to change slide
 const PHONE = '(max-width: 767px)';
 const LAPTOP = '(max-width: 1280px)';
 // The banner fills the window below the header, within these limits (px), with a small gap underneath.
-const FIT = { min: 440, minPhone: 400, max: 880, gap: 16 };
+const FIT = { min: 440, max: 880, minPhone: 400, maxPhone: 760, gap: 16 };
 
 // Offers on the homepage can be switched off in the admin (Banners & homepage → Homepage content).
 const offersOn = runtime()?.homepage?.saleHero?.enabled !== false;
@@ -155,14 +155,101 @@ function DealsSlide() {
   );
 }
 
+/** True on phones (under 768px); follows the window as it's resized. */
+function usePhone() {
+  const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches);
+  useEffect(() => {
+    const query = window.matchMedia(PHONE);
+    const change = () => setPhone(query.matches);
+    query.addEventListener('change', change);
+    return () => query.removeEventListener('change', change);
+  }, []);
+  return phone;
+}
+
+/** True while an element is at least `ratio` times as tall as it is wide; follows its size. */
+function useTall(ref, ratio) {
+  const [tall, setTall] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width) setTall(height / width >= ratio);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, ratio]);
+  return tall;
+}
+
+/**
+ * The phone banner: the product photo across the top, then a royal-blue panel with an upward curve holding
+ * the label, heading, line of text and button. Built-in slides use their product-only photo (mobile.top);
+ * a dashboard banner uses its own phone photo.
+ */
+function CurveSlide({ slide, eager }) {
+  const copy = { ...slide, ...slide.mobile };
+  // The photo takes the space the words leave. Wide space: the product-only crop (mobile.top); tall space
+  // (a tall phone): the portrait phone photo, products in its lower half, so nothing is cut off the sides.
+  const box = useRef(null);
+  const tall = useTall(box, 0.72);
+  const portrait = (slide.image.urls ?? heroImage(slide.image.name)).mobile;
+  const picture = !tall && slide.mobile?.top ? slide.mobile.top : portrait;
+  const lines = copy.title.split(/(?<=\.)\s+/);
+  return (
+    <div className="on-dark absolute inset-0 flex flex-col bg-brand">
+      <div ref={box} className="relative min-h-[190px] flex-1 overflow-hidden bg-[#dbe6f0]">
+        <img
+          src={picture}
+          alt={slide.image.alt}
+          width="800"
+          height="466"
+          loading={eager ? 'eager' : 'lazy'}
+          fetchPriority={eager ? 'high' : undefined}
+          decoding="async"
+          draggable="false"
+          className={`absolute inset-0 size-full object-cover ${picture === portrait ? 'object-[50%_100%]' : 'object-[50%_45%]'}`}
+        />
+      </div>
+      <svg aria-hidden="true" viewBox="0 0 400 36" preserveAspectRatio="none" className="relative -mt-[30px] block h-[31px] w-full shrink-0 fill-brand">
+        <path d="M0 36V24C96 6 236-4 400 12V36Z" />
+      </svg>
+      <div className="flex shrink-0 flex-col px-[18px] pb-9 min-[360px]:pb-5 min-[375px]:px-5">
+        {copy.eyebrow && <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#b9d3f2] min-[375px]:text-[10.5px]">{copy.eyebrow}</p>}
+        <h2 className="mt-1.5 text-[clamp(26px,7.7vw,32px)] font-bold leading-[1.1] tracking-[-0.025em] text-white">
+          {lines.map((line) => (
+            <span key={line} className="block">{line}</span>
+          ))}
+        </h2>
+        {copy.text && <p className="mt-2 line-clamp-3 text-[13px] leading-snug text-[#c8dcf5] min-[375px]:text-[14px]">{copy.text}</p>}
+        {copy.primary && (
+          <Link
+            to={copy.primary.to}
+            {...(/^https?:/.test(copy.primary.to) ? { reloadDocument: true, target: '_blank', rel: 'noreferrer' } : {})}
+            className="mt-4 inline-flex h-11 w-fit shrink-0 items-center gap-2 rounded-[10px] bg-white px-4 text-[14px] font-bold text-navy shadow-[0_6px_16px_-10px_rgb(0_0_0/0.5)] transition duration-150 hover:bg-sky active:scale-[0.97]"
+          >
+            {copy.primary.label}
+            <ArrowUpRight size={17} strokeWidth={2.2} aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * The homepage hero: a rounded banner of two or three slides with dots. The photo slides come from the
  * admin's homepage banners (or the built-in ones); while products are on offer a deals slide is added and
  * a badge shows the biggest real discount. Pauses on hover and focus, and for reduced motion.
  */
 export default function HeroSlider() {
-  const total = slides.length;
-  const [current, setCurrent] = useState(0);
+  // Phones: photo slides only, as split banners (their offers are on the cards under the banner).
+  const phone = usePhone();
+  const list = phone ? photoSlides : slides;
+  const total = list.length;
+  const [chosen, setCurrent] = useState(0);
+  const current = chosen % total;
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const reduce = useReducedMotion();
@@ -171,8 +258,8 @@ export default function HeroSlider() {
   const [height, setHeight] = useState();
   const paused = hovered || focused || reduce;
 
-  const next = useCallback(() => setCurrent((now) => (now + 1) % total), [total]);
-  const previous = useCallback(() => setCurrent((now) => (now - 1 + total) % total), [total]);
+  const next = useCallback(() => setCurrent((now) => ((now % total) + 1) % total), [total]);
+  const previous = useCallback(() => setCurrent((now) => ((now % total) - 1 + total) % total), [total]);
 
   useEffect(() => {
     if (paused || total < 2) return undefined;
@@ -186,7 +273,7 @@ export default function HeroSlider() {
       const size = window.matchMedia(PHONE).matches ? 'mobile' : window.matchMedia(LAPTOP).matches ? 'medium' : 'large';
       photoSlides.slice(1).forEach((slide) => {
         const image = new Image();
-        image.src = (slide.image.urls ?? heroImage(slide.image.name))[size];
+        image.src = (size === 'mobile' && slide.mobile?.top) || (slide.image.urls ?? heroImage(slide.image.name))[size];
       });
     };
     const idle = window.requestIdleCallback ?? ((callback) => setTimeout(callback, 1500));
@@ -194,7 +281,7 @@ export default function HeroSlider() {
     return () => (window.cancelIdleCallback ?? clearTimeout)(id);
   }, []);
 
-  // Fill the first screen: the screen height minus everything above the banner (announcement bar, header)
+  // The banner fills the first screen: the screen height minus everything above the banner (announcement bar, header)
   // and, on phones and tablets, the tab bar fixed to the bottom. The height itself is left to CSS (100svh,
   // the screen with the address bar showing), so it stays right when the window height changes and doesn't
   // jump while the address bar slides away. Only the space taken by the header and tab bar is measured here.
@@ -205,13 +292,37 @@ export default function HeroSlider() {
       const top = el.getBoundingClientRect().top + window.scrollY;
       const tabs = document.querySelector('nav[aria-label="Shortcuts"]');
       const covered = tabs && getComputedStyle(tabs).position === 'fixed' ? tabs.getBoundingClientRect().height : 0;
-      const min = window.matchMedia(PHONE).matches ? FIT.minPhone : FIT.min;
-      setHeight(`clamp(${min}px, calc(100svh - ${Math.round(top + covered + FIT.gap)}px), ${FIT.max}px)`);
+      const phone = window.matchMedia(PHONE).matches;
+      const min = phone ? FIT.minPhone : FIT.min;
+      setHeight(`clamp(${min}px, calc(100svh - ${Math.round(top + covered + FIT.gap)}px), ${phone ? FIT.maxPhone : FIT.max}px)`);
     };
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
   }, []);
+
+  // On phones the WhatsApp button (fixed bottom right) can land on the banner on short screens: while it
+  // would, the page gets a class that fades the button out (StoreLayout), and it comes back on scroll.
+  useEffect(() => {
+    if (!phone) return undefined;
+    const root = document.documentElement;
+    const check = () => {
+      const button = document.querySelector('a[aria-label="Chat with us on WhatsApp"]');
+      const el = frame.current;
+      if (!button || !el) return;
+      const a = button.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      root.classList.toggle('wa-over-hero', a.top < b.bottom && b.top < a.bottom);
+    };
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return () => {
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+      root.classList.remove('wa-over-hero');
+    };
+  }, [phone]);
 
   const onPointerUp = (event) => {
     const start = pointer.current;
@@ -222,18 +333,18 @@ export default function HeroSlider() {
     if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy) * 1.2) (dx < 0 ? next : previous)();
   };
 
-  const slide = slides[current];
-  const dark = slide.type !== 'deals' && slide.theme === 'dark';
+  const slide = list[current];
+  const dark = phone || (slide.type !== 'deals' && slide.theme === 'dark'); // phones: dots on the blue panel
   return (
     <section className="pt-3 sm:pt-5" aria-label="Featured">
       <h1 className="sr-only">Ideal Pack: wholesale and retail packaging supplies across the UAE</h1>
-      <div className="shell">
+      <div className="shell max-md:px-3">
         <div
           ref={frame}
           style={height ? { height } : undefined}
           aria-roledescription="carousel"
           aria-label="Featured"
-          className="relative h-[460px] touch-pan-y select-none overflow-hidden rounded-[20px] bg-sky sm:h-[440px] md:h-[380px] lg:h-[420px] lg:rounded-[24px]"
+          className="relative h-[calc(clamp(190px,50vw,214px)+206px)] touch-pan-y select-none overflow-hidden rounded-[20px] bg-brand max-[359px]:h-[calc(190px+228px)] md:h-[380px] md:bg-sky md:rounded-[20px] lg:h-[420px] lg:rounded-[24px]"
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
           onFocus={() => setFocused(true)}
@@ -259,14 +370,14 @@ export default function HeroSlider() {
                 exit={{ opacity: 0, transition: { duration: reduce ? 0.1 : 0.25, ease: 'easeOut' } }}
                 transition={{ duration: reduce ? 0.15 : 0.6, delay: reduce ? 0 : 0.1, ease: [0.4, 0, 0.2, 1] }}
               >
-                {slide.type === 'deals' ? <DealsSlide /> : <PhotoSlide slide={slide} eager={current === 0} />}
+                {slide.type === 'deals' ? <DealsSlide /> : phone ? <CurveSlide slide={slide} eager={current === 0} /> : <PhotoSlide slide={slide} eager={current === 0} />}
               </motion.div>
             </AnimatePresence>
           </div>
 
           {/* The biggest real discount on offer today, on the photo slides: over the photo at the bottom on phones
               (the text fills the top there), top right on larger screens. */}
-          {best > 0 && slide.type !== 'deals' && (
+          {best > 0 && !phone && slide.type !== 'deals' && (
             <Link
               to="/offers"
               className="absolute bottom-11 right-3 z-10 flex flex-col items-center rounded-xl bg-navy px-3 py-2 text-center text-white shadow-[0_10px_24px_-12px_rgb(0_35_77/0.7)] transition-transform hover:-translate-y-0.5 sm:right-5 sm:px-4 sm:py-3 md:bottom-auto md:top-5 lg:right-6 lg:top-6"
@@ -278,17 +389,17 @@ export default function HeroSlider() {
           )}
 
           {total > 1 && (
-            <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-1.5 sm:bottom-4" role="group" aria-label="Choose slide">
-              {slides.map((item, index) => (
+            <div className="absolute inset-x-0 bottom-2 z-10 flex justify-center gap-1 min-[360px]:max-md:bottom-[32px] min-[360px]:max-md:left-auto min-[360px]:max-md:right-5 md:bottom-4 md:gap-1.5" role="group" aria-label="Choose slide">
+              {list.map((item, index) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setCurrent(index)}
                   aria-label={`Show slide ${index + 1}: ${item.title}`}
                   aria-current={index === current ? 'true' : undefined}
-                  className="grid h-6 place-items-center px-0.5"
+                  className="grid h-5 place-items-center px-0.5 md:h-6"
                 >
-                  <span className={`block h-1.5 rounded-full transition-all duration-300 ${index === current ? `w-6 ${dark ? 'bg-white' : 'bg-navy'}` : `w-1.5 ${dark ? 'bg-white/45' : 'bg-navy/25'}`}`} />
+                  <span className={`block h-1 rounded-full transition-all duration-300 md:h-1.5 ${index === current ? `w-5 md:w-6 ${dark ? 'bg-white' : 'bg-navy'}` : `w-1 md:w-1.5 ${dark ? 'bg-white/45' : 'bg-navy/25'}`}`} />
                 </button>
               ))}
             </div>

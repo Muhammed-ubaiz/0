@@ -43,7 +43,9 @@ const posters = offers.length
 export default function OfferPosters() {
   if (!posters.length) return null;
   return (
-    <section className="py-3 sm:py-4" aria-label={offers.length ? 'Offers' : 'Featured ranges'}>
+    // On phones the offers are already on the cards under the hero banner (HeroOfferCards), so only the
+    // category ranges (no offers) show here.
+    <section className={`py-3 sm:py-4 ${offers.length ? 'max-md:hidden' : ''}`} aria-label={offers.length ? 'Offers' : 'Featured ranges'}>
       <ul className="shell grid grid-cols-2 gap-3 sm:no-scrollbar sm:flex sm:snap-x sm:snap-mandatory sm:gap-4 sm:overflow-x-auto lg:grid lg:grid-cols-3 lg:overflow-visible">
         {posters.map((poster, index) => {
           // On phones every poster after the first is half width: text on top, photo in the bottom corner.

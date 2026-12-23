@@ -5,6 +5,7 @@ import { runtime } from './runtime';
 //   <name>-1920.webp  1920 × 800  desktop
 //   <name>-1280.webp  1280 × 533  laptops and tablets
 //   <name>-mobile.webp 768 × 1000 phones (products in the lower half, space for text above)
+//   <name>-top.webp     800 × ~450 the product arrangement alone, for the photo at the top of the phone banner
 // To replace a photo, overwrite those three files with the same names and sizes.
 
 // Homepage slides are retail only; the wholesale page has its own banner (pages/Wholesale.jsx).
@@ -16,6 +17,14 @@ export const heroSlides = [
     title: 'Packaging That Elevates Your Business',
     text: 'Discover premium packaging solutions for every business, every occasion, and every need.',
     primary: { label: 'Shop Now', to: '/shop' },
+    // Phones: the product photo on top, these words and the button underneath on a curved blue panel.
+    mobile: {
+      eyebrow: 'The smart packaging choice',
+      title: 'Your Business. Our Packaging.',
+      text: 'Everything you need to pack, protect and deliver.',
+      primary: { label: 'Shop Collection', to: '/shop' },
+      top: '/hero/retail-top.webp',
+    },
     image: {
       name: 'retail',
       alt: 'Paper cups, takeaway food boxes, shopping bags, tissue boxes and disposable food containers on a light blue background',
@@ -31,6 +40,9 @@ export const heroSlides = [
     title: 'Fresh Ideas. Better Packaging.',
     text: 'Explore our range of practical and reliable food packaging solutions.',
     primary: { label: 'Explore Collection', to: '/food-packaging' },
+    mobile: {
+      top: '/hero/wholesale-top.webp',
+    },
     image: {
       // Shared with the wholesale page banner until a dedicated food-packaging photo is added.
       name: 'wholesale',

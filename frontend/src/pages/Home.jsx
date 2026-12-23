@@ -1,5 +1,6 @@
 import { Sparkles } from 'lucide-react';
 import CategoryRail from '../components/home/CategoryRail';
+import HeroOfferCards from '../components/home/HeroOfferCards';
 import HeroSlider from '../components/home/HeroSlider';
 import NewsletterBand from '../components/home/NewsletterBand';
 import OfferPosters from '../components/home/OfferPosters';
@@ -58,6 +59,7 @@ export default function Home() {
         description={`${retailProducts.length} packaging products for homes and businesses: food containers, aluminium foil, kraft and paper packaging, cleaning and hygiene supplies. Delivered across all 7 emirates from Sharjah.`}
       />
       <HeroSlider />
+      {shown('promo') && <HeroOfferCards />}
       {shown('categories') && <CategoryRail title={titled('categories', 'Shop by Category')} featured={config.get('categories')?.handles ?? []} />}
       {shown('offers') && (
         <ProductRow
