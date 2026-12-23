@@ -13,6 +13,7 @@ const blank = (channel, category) => ({
   title: '', handle: '', sku: '', channel, status: 'active', category: category ?? '', subcategory: '', shortDescription: '', description: '', images: [],
   regularPrice: '', salePrice: '', stock: '', lowStockThreshold: '10', size: '', material: '', color: '', packQuantity: '', variants: [],
   flags: { featured: false, bestSeller: false, newArrival: false }, seo: { title: '', description: '' }, vendor: 'Ideal Pack',
+  promo: { hero: 'auto', title: '', priority: '', background: 'blue' },
   wholesale: { price: '', moq: '1', cartonQty: '', unitsPerCarton: '', bulkStock: '', tiers: [], quote: true, available: true, enquiryNote: '' },
 });
 
@@ -30,6 +31,7 @@ function toForm(product) {
     lowStockThreshold: text(product.lowStockThreshold ?? 10),
     packQuantity: text(product.packQuantity),
     flags: { featured: false, bestSeller: false, newArrival: false, ...product.flags },
+    promo: { ...blank().promo, ...product.promo, priority: text(product.promo?.priority) },
     seo: { title: product.seo?.title ?? '', description: product.seo?.description ?? '' },
     variants: product.variants ?? [],
     wholesale: {
@@ -164,6 +166,31 @@ export default function ProductForm({ product, channel, categories, onClose, onS
             <div className="grid gap-3 sm:grid-cols-2">
               <Input label="Regular price (AED)" required type="number" min="0" step="0.01" inputMode="decimal" {...bind('regularPrice')} />
               <Input label="Sale price (AED)" type="number" min="0" step="0.01" inputMode="decimal" hint="Leave empty when not on sale. Must be below the regular price." {...bind('salePrice')} />
+            </div>
+          </Card>
+        )}
+
+        {retail && (
+          <Card title="Homepage sale poster">
+            <p className="mb-3 text-[12.5px] text-ink/65">
+              {form.salePrice
+                ? 'This product is on sale, so it can appear as a poster with its discount in the hero at the top of the homepage while it is in stock.'
+                : 'With no product on sale, the hero shows popular products (and any set to Featured here) at their normal price. Give this product a sale price to show it with a discount.'}
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Select label="Show in hero section" value={form.promo.hero} onChange={(event) => set({ promo: { ...form.promo, hero: event.target.value } })} hint="Once any product is featured, only featured products show.">
+                <option value="auto">Automatic</option>
+                <option value="show">Featured: always show</option>
+                <option value="hide">Poster off</option>
+              </Select>
+              <Input label="Poster title" maxLength={40} placeholder={form.title.slice(0, 40)} value={form.promo.title} onChange={(event) => set({ promo: { ...form.promo, title: event.target.value } })} hint="Short name on the poster. Empty uses the product name." />
+              <Input label="Display priority" type="number" min="1" max="99" step="1" inputMode="numeric" value={form.promo.priority} onChange={(event) => set({ promo: { ...form.promo, priority: event.target.value } })} hint="1 shows first. Empty: after numbered ones, biggest discount first." />
+              <Select label="Card background" value={form.promo.background} onChange={(event) => set({ promo: { ...form.promo, background: event.target.value } })}>
+                <option value="blue">Blue</option>
+                <option value="royal">Royal blue</option>
+                <option value="navy">Navy</option>
+                <option value="ocean">Ocean teal</option>
+              </Select>
             </div>
           </Card>
         )}

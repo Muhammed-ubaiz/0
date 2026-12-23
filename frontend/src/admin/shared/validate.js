@@ -190,6 +190,7 @@ export function productInput(body, { categories }) {
     packQuantity: int(body.packQuantity, 'Pack quantity', { min: 1, max: MAX_PACK }),
     variants: options,
     flags: { featured: bool(body.flags?.featured), bestSeller: bool(body.flags?.bestSeller), newArrival: bool(body.flags?.newArrival) },
+    promo: promoInput(body.promo),
     seo: { title: str(body.seo?.title, 'SEO title', { max: 70 }), description: str(body.seo?.description, 'Meta description', { max: 160 }) },
     vendor: str(body.vendor || 'Ideal Pack', 'Brand', { max: 80 }),
     wholesale: {
@@ -203,6 +204,29 @@ export function productInput(body, { categories }) {
       available: w.available !== false && w.available !== 'false',
       enquiryNote: str(w.enquiryNote, 'Bulk enquiry note', { max: 300 }),
     },
+  };
+}
+
+// ---- Homepage sale poster ----------------------------------------------------------
+
+// Card colours for the sale hero's posters (the classes live in components/home/SaleHero.jsx).
+export const POSTER_BACKGROUNDS = ['blue', 'royal', 'navy', 'ocean'];
+const HERO_MODES = ['auto', 'show', 'hide'];
+
+/**
+ * How a product appears in the homepage sale hero while it is on sale (a sale price, in stock):
+ * hero 'auto' (shown with the other offers), 'show' (featured: once any product is featured,
+ * only featured ones show) or 'hide' (never). The title replaces the product name on the poster.
+ */
+export function promoInput(value) {
+  const promo = value && typeof value === 'object' ? value : {};
+  const priority = promo.priority === '' || promo.priority == null ? null : Number(promo.priority);
+  if (priority != null && (!Number.isInteger(priority) || priority < 1 || priority > 99)) fail('Poster priority must be a whole number from 1 to 99.');
+  return {
+    hero: HERO_MODES.includes(promo.hero) ? promo.hero : 'auto',
+    title: str(promo.title, 'Poster title', { max: 40 }),
+    priority,
+    background: POSTER_BACKGROUNDS.includes(promo.background) ? promo.background : 'blue',
   };
 }
 
@@ -371,7 +395,15 @@ export function homepageInput(body, { isRetailHandle }) {
     };
   });
   const announcements = (Array.isArray(body.announcements) ? body.announcements : []).slice(0, 6).map((text) => str(text, 'Announcement', { min: 3, max: 120 }));
-  return { sections: clean, announcements };
+  const hero = body.saleHero && typeof body.saleHero === 'object' ? body.saleHero : {};
+  const saleHero = {
+    enabled: hero.enabled !== false && hero.enabled !== 'false',
+    heading: str(hero.heading, 'Sale heading', { max: 40 }) || 'GRAND PACKAGING SALE',
+    subtitle: str(hero.subtitle, 'Sale subtitle', { max: 60 }) || 'Big Deals. Better Packaging.',
+    popularHeading: str(hero.popularHeading, 'Heading without offers', { max: 40 }) || 'POPULAR PACKAGING PICKS',
+    popularSubtitle: str(hero.popularSubtitle, 'Subtitle without offers', { max: 60 }) || 'Quality packaging for every business.',
+  };
+  return { sections: clean, announcements, saleHero };
 }
 
 // A calendar date (YYYY-MM-DD), or '' when not set.

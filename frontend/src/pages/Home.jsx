@@ -1,7 +1,7 @@
 import CategoryRail from '../components/home/CategoryRail';
-import HeroSlider from '../components/home/HeroSlider';
 import ProductShelf from '../components/home/ProductShelf';
 import PromoBanners from '../components/home/PromoBanners';
+import SaleHero from '../components/home/SaleHero';
 import ServiceStrip from '../components/home/ServiceStrip';
 import WholesaleBanner from '../components/home/WholesaleBanner';
 import WhyChoose from '../components/home/WhyChoose';
@@ -89,7 +89,8 @@ export default function Home() {
         jsonLd={organizationLd()}
         description={`${retailProducts.length} packaging products for homes and businesses: food containers, aluminium foil, kraft and paper packaging, cleaning and hygiene supplies. Delivered across all 7 emirates from Sharjah.`}
       />
-      <HeroSlider />
+      {/* The sale campaign with posters for products on offer; the homepage slides when nothing is on offer. */}
+      <SaleHero />
       <ServiceStrip />
       {/* The first two sections render at once; the rest when they come near the screen. */}
       {order.filter((key) => key !== 'why').map((key, index) => (index < 2 ? RENDER[key]?.() : RENDER[key] && <Deferred key={key} minHeight={520}>{RENDER[key]()}</Deferred>))}

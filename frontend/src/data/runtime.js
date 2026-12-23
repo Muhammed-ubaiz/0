@@ -40,6 +40,9 @@ async function readFirestore() {
     fs.getDoc(fs.doc(db, 'settings', 'site')).then((d) => (d.exists() ? d.data() : null)),
     fs.getDoc(fs.doc(db, 'settings', 'homepage')).then((d) => (d.exists() ? d.data() : null)),
   ]);
+  // Products or categories couldn't be read (offline, or the daily free quota is used up): report
+  // nothing, so this browser's saved copy is kept instead of being overwritten with an empty one.
+  if (products.status === 'rejected' || categories.status === 'rejected') return null;
   const iso = new Date().toISOString();
   const activeCategories = (value(categories) ?? []).filter((category) => category.active !== false);
   const open = new Set(activeCategories.map((category) => category.handle ?? category.id));

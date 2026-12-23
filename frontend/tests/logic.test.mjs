@@ -118,3 +118,58 @@ test('checkout rules reject blank and whitespace-only fields', () => {
   assert.deepEqual(Object.keys(errors).sort(), ['address', 'email', 'name', 'phone']);
   assert.deepEqual(validate({ name: 'Sara', email: 'sara@cafe.ae', phone: '050 123 4567', address: 'Street 12, Al Nahda' }, { name: rules.name, email: rules.email, phone: rules.phone, address: rules.address }), {});
 });
+
+test('homepage deals: real sale prices only, in stock, biggest discount first', async () => {
+  const { dealProducts } = await import('../src/lib/deals.js');
+  const product = (handle, price, was, extra = {}) => ({ handle, title: handle, price, compare_at_price: was, category: 'cups', channel: 'retail', image: `${handle}.png`, ...extra });
+  const list = [
+    product('ten-off', 9, 10),
+    product('half-off', 5, 10),
+    product('no-offer', 8, null),
+    product('higher-than-was', 12, 10),
+    product('sold-out', 4, 10, { in_stock: false }),
+    product('options-differ', 6, 10, { variants: [{ id: 'a', name: 'Small', price: 6 }, { id: 'b', name: 'Large', price: 3 }] }),
+  ];
+  assert.deepEqual(dealProducts(list).map((item) => item.handle), ['half-off', 'ten-off']);
+  assert.deepEqual(dealProducts(list, 1).map((item) => item.handle), ['half-off']);
+  assert.deepEqual(dealProducts([product('none', 8, null)]), []);
+});
+
+test('sale hero posters: offers only, hidden ones left out, featured ones first-class, then priority', async () => {
+  const { heroPosters } = await import('../src/lib/deals.js');
+  const product = (handle, price, was, promo, extra = {}) => ({ handle, title: handle, price, compare_at_price: was, category: 'cups', channel: 'retail', image: `${handle}.png`, promo, ...extra });
+  const list = [
+    product('auto-10', 9, 10, { hero: 'auto' }),
+    product('auto-50', 5, 10, undefined),
+    product('hidden', 4, 10, { hero: 'hide' }),
+    product('no-offer', 8, null, { hero: 'show' }),
+    product('sold-out', 4, 10, { hero: 'show' }, { in_stock: false }),
+    product('prio-2', 8, 10, { hero: 'auto', priority: 2 }),
+  ];
+  // No featured product on offer: every offer except hidden ones; priority 2 first, then by discount.
+  assert.deepEqual(heroPosters(list).map((item) => item.handle), ['prio-2', 'auto-50', 'auto-10']);
+  // Featured products on offer: only those.
+  const featured = [...list, product('featured-20', 8, 10, { hero: 'show', priority: 5 }), product('featured-30', 7, 10, { hero: 'show' })];
+  assert.deepEqual(heroPosters(featured).map((item) => item.handle), ['featured-20', 'featured-30']);
+  // Nothing on offer: no posters, so the page shows its normal hero.
+  assert.deepEqual(heroPosters([product('none', 8, null, { hero: 'show' })]), []);
+});
+
+test('hero posters without offers: popular products at their normal price, Featured ones only once set', async () => {
+  const { popularPosters } = await import('../src/lib/deals.js');
+  const product = (handle, promo, extra = {}) => ({ handle, title: handle, price: 10, category: 'cups', channel: 'retail', image: `${handle}.png`, promo, ...extra });
+  const a = product('popular-a');
+  const b = product('popular-b', { priority: 1 });
+  const hidden = product('hidden', { hero: 'hide' });
+  const soldOut = product('sold-out', undefined, { in_stock: false });
+  const noPhoto = product('no-photo', undefined, { image: '' });
+  const other = product('other');
+  const list = [a, b, hidden, soldOut, noPhoto, other];
+  // Popular products only (not every product), duplicates removed, hidden/sold out/no photo left out, priority first.
+  assert.deepEqual(popularPosters(list, [a, b, a, hidden, soldOut, noPhoto]).map((item) => item.handle), ['popular-b', 'popular-a']);
+  // A product set to Featured shows even when it isn't in the popular list, and then only Featured ones show.
+  const featured = product('featured', { hero: 'show' });
+  assert.deepEqual(popularPosters([...list, featured], [a, b]).map((item) => item.handle), ['featured']);
+  // Products the page may not show (not in the list) never appear.
+  assert.deepEqual(popularPosters([a], [a, other]).map((item) => item.handle), ['popular-a']);
+});
