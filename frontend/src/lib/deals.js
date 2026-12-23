@@ -39,16 +39,3 @@ function rankPosters(candidates, max) {
 export function heroPosters(list, max = 12) {
   return rankPosters(dealProducts(list, Infinity), max);
 }
-
-/**
- * Posters for when nothing is on offer: products marked Featured in their poster settings, then
- * the popular products given (featured and best sellers), in stock, with a photo and a real
- * retail price. They show their normal price, never a discount.
- */
-export function popularPosters(list, popular, max = 12) {
-  const candidates = [...new Set([...list.filter((product) => product.promo?.hero === 'show'), ...popular])];
-  return rankPosters(
-    candidates.filter((product) => list.includes(product) && product.in_stock !== false && product.image && retailPriceRange(product).from > 0),
-    max,
-  );
-}

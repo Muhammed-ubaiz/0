@@ -38,7 +38,7 @@ export const DEFAULT_SETTINGS = {
 const DEFAULT_HOMEPAGE = {
   announcements: ['Free UAE delivery on orders over AED 200', 'Cash on delivery available across all 7 emirates', 'Buying in bulk? Ask our team for wholesale pricing'],
   sections: ['categories', 'trending', 'offers', 'best', 'promo', 'new', 'food', 'eco', 'recommended', 'why'].map((key, order) => ({ key, visible: true, order, title: '', handles: [] })),
-  saleHero: { enabled: true, heading: 'GRAND PACKAGING SALE', subtitle: 'Big Deals. Better Packaging.', popularHeading: 'POPULAR PACKAGING PICKS', popularSubtitle: 'Quality packaging for every business.' },
+  saleHero: { enabled: true, heading: 'Big Deals. Small Prices.', subtitle: 'Save more on your packaging essentials.' },
 };
 
 const now = () => new Date().toISOString();

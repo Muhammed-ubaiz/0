@@ -247,7 +247,6 @@ export default function Header() {
             <div className="flex min-w-0 items-center" onMouseEnter={() => delayMega(false)}>
               {nav.map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.to === '/' || item.to === '/contact'} className={navLink(item.accent)}>
-                  {item.accent && <span className="mr-2 size-1.5 rounded-full bg-red ring-2 ring-red/30" aria-hidden="true" />}
                   {item.label}
                 </NavLink>
               ))}

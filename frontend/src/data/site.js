@@ -41,12 +41,12 @@ export const whatsappLink = (message) =>
 export const nav = [
   { label: 'Home', to: '/' },
   { label: 'Shop', to: '/shop' },
-  { label: 'Wholesale', to: '/wholesale' },
-  { label: 'Retail', to: '/retail' },
+  { label: 'Offers', to: '/offers' },
   { label: 'New Arrivals', to: '/new-arrivals' },
-  { label: 'Special Offers', to: '/offers', accent: true },
+  { label: 'Wholesale', to: '/wholesale' },
   { label: 'About Us', to: '/about' },
-  { label: 'Contact Us', to: '/contact' },
+  // Orders and their tracking live in the account (sign-in first when signed out).
+  { label: 'Track Order', to: '/account?tab=orders' },
 ];
 
 export const announcements = [

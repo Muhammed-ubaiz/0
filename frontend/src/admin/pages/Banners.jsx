@@ -166,7 +166,7 @@ function HomepageEditor() {
   const base = homepage.data;
   const form = draft ?? (base && {
     announcements: base.announcements ?? [],
-    saleHero: { enabled: true, heading: 'GRAND PACKAGING SALE', subtitle: 'Big Deals. Better Packaging.', popularHeading: 'POPULAR PACKAGING PICKS', popularSubtitle: 'Quality packaging for every business.', ...base.saleHero },
+    saleHero: { enabled: true, heading: 'Big Deals. Small Prices.', subtitle: 'Save more on your packaging essentials.', ...base.saleHero },
     sections: Object.keys(SECTION_NAMES).map((key, index) => ({ key, visible: true, title: '', handles: [], order: index, ...(base.sections ?? []).find((section) => section.key === key) })).sort((a, b) => a.order - b.order),
   });
   const update = (patch) => setDraft({ ...form, ...patch });
@@ -199,18 +199,16 @@ function HomepageEditor() {
   return (
     <div className="space-y-4">
       <ErrorNote error={homepage.error || catalogue.error} />
-      <Card title="Sale hero" actions={<span className="text-[12px] text-ink/65">Top of the homepage</span>}>
+      <Card title="Homepage offers" actions={<span className="text-[12px] text-ink/65">Hero deals slide and offer posters</span>}>
         <Toggle
-          label="Show the poster hero"
-          description="Shows posters for products on sale, with their discount (set a sale price, and the poster options, in each product). With no product on sale it shows popular products at their normal price under the second heading. With this off, the homepage slides show instead."
+          label="Show offers on the homepage"
+          description="While products have a sale price: a deals slide and an Up to % badge in the hero, offers first in Top Picks, and offer posters (set up in each product). With nothing on sale, or with this off, none of these show and the posters show categories instead."
           checked={form.saleHero.enabled}
           onChange={(enabled) => update({ saleHero: { ...form.saleHero, enabled } })}
         />
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Input label="Main heading" value={form.saleHero.heading} maxLength={40} onChange={(event) => update({ saleHero: { ...form.saleHero, heading: event.target.value } })} hint="For example GRAND PACKAGING SALE" />
-          <Input label="Subtitle" value={form.saleHero.subtitle} maxLength={60} onChange={(event) => update({ saleHero: { ...form.saleHero, subtitle: event.target.value } })} hint="For example Big Deals. Better Packaging." />
-          <Input label="Heading when nothing is on sale" value={form.saleHero.popularHeading} maxLength={40} onChange={(event) => update({ saleHero: { ...form.saleHero, popularHeading: event.target.value } })} hint="For example POPULAR PACKAGING PICKS" />
-          <Input label="Subtitle when nothing is on sale" value={form.saleHero.popularSubtitle} maxLength={60} onChange={(event) => update({ saleHero: { ...form.saleHero, popularSubtitle: event.target.value } })} hint="For example Quality packaging for every business." />
+          <Input label="Deals slide heading" value={form.saleHero.heading} maxLength={40} onChange={(event) => update({ saleHero: { ...form.saleHero, heading: event.target.value } })} hint="For example Big Deals. Small Prices." />
+          <Input label="Deals slide subtitle" value={form.saleHero.subtitle} maxLength={60} onChange={(event) => update({ saleHero: { ...form.saleHero, subtitle: event.target.value } })} hint="For example Save more on your packaging essentials." />
         </div>
       </Card>
       <Card title="Announcement bar" actions={<span className="text-[12px] text-ink/65">Up to 6 rotating messages</span>}>

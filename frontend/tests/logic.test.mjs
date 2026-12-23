@@ -154,22 +154,3 @@ test('sale hero posters: offers only, hidden ones left out, featured ones first-
   // Nothing on offer: no posters, so the page shows its normal hero.
   assert.deepEqual(heroPosters([product('none', 8, null, { hero: 'show' })]), []);
 });
-
-test('hero posters without offers: popular products at their normal price, Featured ones only once set', async () => {
-  const { popularPosters } = await import('../src/lib/deals.js');
-  const product = (handle, promo, extra = {}) => ({ handle, title: handle, price: 10, category: 'cups', channel: 'retail', image: `${handle}.png`, promo, ...extra });
-  const a = product('popular-a');
-  const b = product('popular-b', { priority: 1 });
-  const hidden = product('hidden', { hero: 'hide' });
-  const soldOut = product('sold-out', undefined, { in_stock: false });
-  const noPhoto = product('no-photo', undefined, { image: '' });
-  const other = product('other');
-  const list = [a, b, hidden, soldOut, noPhoto, other];
-  // Popular products only (not every product), duplicates removed, hidden/sold out/no photo left out, priority first.
-  assert.deepEqual(popularPosters(list, [a, b, a, hidden, soldOut, noPhoto]).map((item) => item.handle), ['popular-b', 'popular-a']);
-  // A product set to Featured shows even when it isn't in the popular list, and then only Featured ones show.
-  const featured = product('featured', { hero: 'show' });
-  assert.deepEqual(popularPosters([...list, featured], [a, b]).map((item) => item.handle), ['featured']);
-  // Products the page may not show (not in the list) never appear.
-  assert.deepEqual(popularPosters([a], [a, other]).map((item) => item.handle), ['popular-a']);
-});

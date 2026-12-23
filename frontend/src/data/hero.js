@@ -13,8 +13,8 @@ export const heroSlides = [
     id: 'everyday',
     theme: 'light',
     eyebrow: 'Everyday packaging essentials',
-    title: 'Premium Packaging for Every Need',
-    text: 'Discover quality packaging essentials for your everyday needs.',
+    title: 'Packaging That Elevates Your Business',
+    text: 'Discover premium packaging solutions for every business, every occasion, and every need.',
     primary: { label: 'Shop Now', to: '/shop' },
     image: {
       name: 'retail',

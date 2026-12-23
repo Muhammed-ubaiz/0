@@ -209,8 +209,8 @@ export function productInput(body, { categories }) {
 
 // ---- Homepage sale poster ----------------------------------------------------------
 
-// Card colours for the sale hero's posters (the classes live in components/home/SaleHero.jsx).
-export const POSTER_BACKGROUNDS = ['blue', 'royal', 'navy', 'ocean'];
+// Colours for the homepage offer posters (the classes live in components/home/OfferPosters.jsx).
+export const POSTER_BACKGROUNDS = ['auto', 'ice', 'cream', 'mint', 'lavender', 'peach'];
 const HERO_MODES = ['auto', 'show', 'hide'];
 
 /**
@@ -226,7 +226,7 @@ export function promoInput(value) {
     hero: HERO_MODES.includes(promo.hero) ? promo.hero : 'auto',
     title: str(promo.title, 'Poster title', { max: 40 }),
     priority,
-    background: POSTER_BACKGROUNDS.includes(promo.background) ? promo.background : 'blue',
+    background: POSTER_BACKGROUNDS.includes(promo.background) ? promo.background : 'auto',
   };
 }
 
@@ -398,10 +398,8 @@ export function homepageInput(body, { isRetailHandle }) {
   const hero = body.saleHero && typeof body.saleHero === 'object' ? body.saleHero : {};
   const saleHero = {
     enabled: hero.enabled !== false && hero.enabled !== 'false',
-    heading: str(hero.heading, 'Sale heading', { max: 40 }) || 'GRAND PACKAGING SALE',
-    subtitle: str(hero.subtitle, 'Sale subtitle', { max: 60 }) || 'Big Deals. Better Packaging.',
-    popularHeading: str(hero.popularHeading, 'Heading without offers', { max: 40 }) || 'POPULAR PACKAGING PICKS',
-    popularSubtitle: str(hero.popularSubtitle, 'Subtitle without offers', { max: 60 }) || 'Quality packaging for every business.',
+    heading: str(hero.heading, 'Sale heading', { max: 40 }) || 'Big Deals. Small Prices.',
+    subtitle: str(hero.subtitle, 'Sale subtitle', { max: 60 }) || 'Save more on your packaging essentials.',
   };
   return { sections: clean, announcements, saleHero };
 }

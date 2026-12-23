@@ -66,7 +66,7 @@ export default function SearchBox({ className = '', size = 'md', inputId }) {
       <form
         role="search"
         onSubmit={submit}
-        className={`flex items-center rounded-md border-2 border-brand/80 bg-white transition-colors hover:border-brand focus-within:border-blue focus-within:ring-2 focus-within:ring-blue/15 ${large ? 'h-12' : 'h-11'}`}
+        className={`flex items-center rounded-full border-2 border-brand/80 bg-white transition-colors hover:border-brand focus-within:border-blue focus-within:ring-2 focus-within:ring-blue/15 ${large ? 'h-12' : 'h-11'}`}
       >
         <Search size={18} className="ml-3.5 shrink-0 text-ink/65" aria-hidden="true" />
         <input
@@ -91,7 +91,7 @@ export default function SearchBox({ className = '', size = 'md', inputId }) {
         />
         <button
           type="submit"
-          className={`m-1 flex shrink-0 items-center justify-center gap-2 rounded-[5px] bg-brand font-semibold text-white transition-colors hover:bg-navy ${large ? 'h-10 px-5 text-[14px]' : 'size-9'}`}
+          className={`m-1 flex shrink-0 items-center justify-center gap-2 rounded-full bg-brand font-semibold text-white transition-colors hover:bg-navy ${large ? 'h-10 px-5 text-[14px]' : 'size-9'}`}
         >
           {large ? 'Search' : <Search size={17} aria-hidden="true" />}
           {!large && <span className="sr-only">Search</span>}

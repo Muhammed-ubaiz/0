@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, Box, Coffee, CookingPot, Disc, GlassWater, HandHeart, Layers, Leaf, Package, ShoppingBag, SprayCan, Trash2,
+  Box, Coffee, CookingPot, Disc, GlassWater, HandHeart, Layers, LayoutGrid, Leaf, Package, ShoppingBag, SprayCan, Trash2,
 } from 'lucide-react';
 import { categoriesBySize } from '../../lib/catalog';
 
@@ -20,41 +20,55 @@ const ICONS = {
   'tissue-products': Layers,
 };
 
-/** "Shop by category": all categories at once. Desktop: two rows of icon cards. Phones: a 4-column icon grid. */
-// featured: category handles chosen on the dashboard; otherwise categories marked Featured; otherwise all.
+// Soft circle colours, taking turns, each with a matching icon colour.
+const TONES = [
+  'bg-[#e3eefc] text-[#1f5fae]',
+  'bg-[#fdeee2] text-[#b4581c]',
+  'bg-[#e2f4ea] text-[#1f7a4a]',
+  'bg-[#eee9fc] text-[#5b44b0]',
+  'bg-[#fdf3d8] text-[#9a6b00]',
+  'bg-[#fde6ea] text-[#b23348]',
+];
+
+const MAX = 9; // plus "View All"
+
+/**
+ * "Shop by category" as a row of round icons with short labels, ending in View All. Two rows of five on
+ * phones, one row that scrolls sideways on tablets, and one line on computers. featured: category handles chosen on the dashboard;
+ * otherwise categories marked Featured; otherwise all, in display order.
+ */
 export default function CategoryRail({ title = 'Shop by Category', featured = [] }) {
   const chosen = featured.map((handle) => categoriesBySize.find((category) => category.handle === handle)).filter(Boolean);
   const marked = categoriesBySize.filter((category) => category.featured);
-  const list = chosen.length ? chosen : marked.length ? marked : categoriesBySize;
+  const list = (chosen.length ? chosen : marked.length ? marked : categoriesBySize).slice(0, MAX);
+  const circle = 'grid size-[52px] place-items-center rounded-full ring-1 ring-black/[0.04] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:shadow-[0_8px_18px_-10px_rgb(0_35_77/0.4)] sm:size-[68px] lg:size-[74px]';
+  const label = 'mt-1.5 block text-center text-[10px] font-semibold leading-tight text-navy group-hover:text-brand min-[360px]:text-[10.5px] sm:mt-2 sm:text-[12.5px]';
   return (
-    <section className="bg-white py-8 lg:py-10" aria-labelledby="home-categories">
+    <section className="pb-2 pt-6 lg:pt-7" aria-labelledby="home-categories">
+      <h2 id="home-categories" className="sr-only">{title}</h2>
       <div className="shell">
-        <div className="mb-5 flex items-end justify-between gap-4">
-          <h2 id="home-categories" className="text-[22px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[28px]">{title}</h2>
-          <Link to="/categories" className="group inline-flex items-center gap-1 text-[13.5px] font-bold text-brand hover:text-navy">
-            All categories <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-          </Link>
-        </div>
-        <ul className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-3 sm:gap-2.5 md:grid-cols-4 lg:grid-cols-6 lg:gap-3">
-          {list.map((category) => {
+        <ul className="no-scrollbar grid grid-cols-5 gap-x-0.5 gap-y-4 min-[360px]:gap-x-1 pb-2 sm:-mx-1 sm:flex sm:snap-x sm:gap-3 sm:overflow-x-auto sm:px-1 xl:justify-between xl:gap-2 xl:overflow-visible">
+          {list.map((category, index) => {
             const Icon = ICONS[category.handle] ?? Package;
             return (
-              <li key={category.handle}>
-                <Link
-                  to={`/category/${category.handle}`}
-                  className="group flex h-full flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-3 sm:rounded-md sm:border sm:border-line sm:bg-white sm:p-2.5 sm:text-left sm:transition-[border-color,box-shadow] sm:duration-200 sm:hover:border-brand sm:hover:shadow-lift"
-                >
-                  <span className="grid size-14 shrink-0 place-items-center rounded-md bg-sky text-brand sm:size-12 transition-colors duration-200 group-hover:bg-brand group-hover:text-white">
-                    <Icon size={24} strokeWidth={1.6} aria-hidden="true" />
+              <li key={category.handle} className="min-w-0 sm:w-[92px] sm:shrink-0 sm:snap-start lg:w-[104px]">
+                <Link to={`/category/${category.handle}`} className="group flex flex-col items-center">
+                  <span className={`${circle} ${TONES[index % TONES.length]}`}>
+                    <Icon size={26} strokeWidth={1.6} className="size-[22px] sm:size-[26px]" aria-hidden="true" />
                   </span>
-                  <span className="min-w-0">
-                    <span className="block text-[11.5px] font-bold leading-tight text-navy group-hover:text-brand sm:text-[13.5px] sm:leading-snug">{category.name}</span>
-                    <span className="hidden text-[12px] text-ink/65 sm:block">{category.retail_count} items</span>
-                  </span>
+                  <span className={label}>{category.name}</span>
                 </Link>
               </li>
             );
           })}
+          <li className="min-w-0 sm:w-[92px] sm:shrink-0 sm:snap-start lg:w-[104px]">
+            <Link to="/categories" className="group flex flex-col items-center">
+              <span className={`${circle} bg-white text-navy ring-line`}>
+                <LayoutGrid size={24} strokeWidth={1.6} className="size-[21px] sm:size-[24px]" aria-hidden="true" />
+              </span>
+              <span className={label}>View All</span>
+            </Link>
+          </li>
         </ul>
       </div>
     </section>

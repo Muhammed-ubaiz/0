@@ -7,7 +7,7 @@ import { applyStorefront, loadStorefront, withBundled } from './data/runtime'
 // (the Content-Security-Policy allows no inline onload handler for that).
 const font = document.createElement('link')
 font.rel = 'stylesheet'
-font.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap'
+font.href = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400..800&display=swap'
 document.head.append(font)
 
 // The store's live content (from the admin dashboard) loads first, then the app starts.

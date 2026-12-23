@@ -16,12 +16,12 @@
     <meta property="og:locale" content="en_AE" />
     <meta name="twitter:card" content="summary" />
     <!-- Product photos are served from Shopify's image server; connect early. -->
-    <!-- Brand font: Plus Jakarta Sans (allowed by the Content-Security-Policy in firebase.json).
+    <!-- Brand fonts: Plus Jakarta Sans, and Fraunces for the homepage hero headings (allowed by the Content-Security-Policy in firebase.json).
          Preloaded here so it doesn't block the first paint; src/main.jsx applies it. display=swap
          shows text in the system font until it arrives. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap" />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400..800&display=swap" />
     <!-- home-only:start (the build removes this block from app.html, the page every other URL gets).
          The first homepage slide, by screen size, as in components/home/HeroSlider.jsx: found
          before the app runs instead of after. -->
