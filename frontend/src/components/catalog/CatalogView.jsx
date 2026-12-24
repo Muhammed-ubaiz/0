@@ -9,7 +9,8 @@ import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import { startingPrice } from '../../lib/wholesale';
 
-const PAGE_SIZE = 24;
+// 30 fills every row at 2, 3 and 5 columns (phones, tablets, computers).
+const PAGE_SIZE = 30;
 const VIEW_KEY = 'idealpack_view';
 
 const SORTS = [
@@ -110,7 +111,7 @@ function FilterSection({ title, children, defaultOpen = true }) {
 
 function CheckRow({ checked, onChange, label, count }) {
   return (
-    <label className={`flex cursor-pointer items-center gap-2.5 rounded py-1.5 text-[13.5px] ${count === 0 && !checked ? 'opacity-45' : ''}`}>
+    <label className={`flex cursor-pointer items-center gap-2.5 rounded-sm py-1.5 text-[13.5px] ${count === 0 && !checked ? 'opacity-45' : ''}`}>
       <input type="checkbox" checked={checked} onChange={onChange} disabled={count === 0 && !checked} className="size-4 shrink-0 rounded-sm accent-[var(--color-brand)]" />
       <span className={`min-w-0 flex-1 truncate ${checked ? 'font-semibold text-navy' : 'text-ink/80'}`}>{label}</span>
       <span className="shrink-0 font-mono text-[11.5px] text-ink/65">{count}</span>
@@ -420,7 +421,7 @@ export default function CatalogView({ lockedCategory, base = retailProducts, kee
             </label>
             <div className="hidden rounded-md border border-line p-0.5 sm:flex" role="group" aria-label="Layout">
               {[['grid', LayoutGrid, 'Grid view'], ['list', List, 'List view']].map(([value, Icon, label]) => (
-                <button key={value} type="button" onClick={() => setView(value)} aria-pressed={view === value} aria-label={label} className={`grid size-8 place-items-center rounded transition-colors ${view === value ? 'bg-brand text-white' : 'text-ink/65 hover:text-navy'}`}>
+                <button key={value} type="button" onClick={() => setView(value)} aria-pressed={view === value} aria-label={label} className={`grid size-8 place-items-center rounded-sm transition-colors ${view === value ? 'bg-brand text-white' : 'text-ink/65 hover:text-navy'}`}>
                   <Icon size={16} />
                 </button>
               ))}
@@ -442,7 +443,7 @@ export default function CatalogView({ lockedCategory, base = retailProducts, kee
         <div className="mt-4">
           {visible.length ? (
             <>
-              <ul key={`${page}-${sort}-${view}`} className={view === 'list' ? 'grid gap-3' : 'grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5'}>
+              <ul key={`${page}-${sort}-${view}`} className={view === 'list' ? 'grid gap-3' : 'grid grid-cols-2 gap-2 min-[360px]:gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5'}>
                 {visible.map((product, index) => (
                   <motion.li key={product.handle} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: Math.min(index, 8) * 0.03 }}>
                     <ProductCard product={product} layout={view === 'list' ? 'list' : 'grid'} priority={index < 4} variant={cardVariant} />

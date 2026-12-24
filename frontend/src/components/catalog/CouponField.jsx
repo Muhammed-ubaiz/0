@@ -40,7 +40,7 @@ export default function CouponField({ cart, cartKey, email, applied, onApply }) 
     return (
       <p className="mt-4 flex items-center justify-between gap-3 rounded-md border border-success/30 bg-white px-3 py-2.5 text-[13.5px] text-success">
         <span className="flex items-center gap-2 font-semibold"><Check size={16} aria-hidden="true" /> {applied.code} applied · −{formatAED(applied.discount)}</span>
-        <button type="button" onClick={() => { onApply(null); toast('Coupon removed', { tone: 'info' }); }} aria-label="Remove coupon" className="grid size-7 place-items-center rounded text-ink/65 hover:bg-mist hover:text-navy">
+        <button type="button" onClick={() => { onApply(null); toast('Coupon removed', { tone: 'info' }); }} aria-label="Remove coupon" className="grid size-7 place-items-center rounded-sm text-ink/65 hover:bg-mist hover:text-navy">
           <X size={15} />
         </button>
       </p>

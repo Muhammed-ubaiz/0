@@ -14,18 +14,19 @@ export default function ProductShelf({ id, eyebrow, title, tabs, tinted = false,
   if (!tab) return null;
 
   return (
-    <section className={`py-10 lg:py-14 ${tinted ? 'bg-mist' : 'bg-white'}`} aria-labelledby={id}>
+    <section className={`py-3 sm:py-4 ${tinted ? 'mt-4 lg:mt-6' : ''}`} aria-labelledby={id}>
       <div className="shell">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line lg:mb-6">
-          <div className="pb-3">
+        <div className="rounded-[20px] bg-white p-3 shadow-card ring-1 ring-line/60 min-[360px]:p-4 sm:p-5 lg:p-6">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 sm:mb-4">
+          <div className="min-w-0">
             {eyebrow && <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-blue">{eyebrow}</p>}
-            <h2 id={id} className="mt-1 text-[22px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[28px]">{title}</h2>
+            <h2 id={id} className="text-[16px] font-extrabold leading-tight tracking-[-0.02em] text-navy min-[360px]:text-[18px] sm:text-[21px]">{title}</h2>
           </div>
-          <Link to={tab.linkTo} aria-label={`View all ${title}${usable.length > 1 ? `: ${tab.label}` : ''}`} className="group mb-3 inline-flex shrink-0 items-center gap-1.5 rounded-md border border-brand/25 px-3.5 py-2 text-[13.5px] font-bold text-brand transition-colors hover:bg-brand hover:text-white">
+          <Link to={tab.linkTo} aria-label={`View all ${title}${usable.length > 1 ? `: ${tab.label}` : ''}`} className="group inline-flex shrink-0 items-center gap-1 text-[12px] font-bold text-brand hover:text-navy min-[360px]:text-[13px]">
             View all <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
           {usable.length > 1 && (
-            <div className="no-scrollbar -mb-px flex w-full gap-1 overflow-x-auto" role="tablist" aria-label={`${title}: choose a range`}>
+            <div className="no-scrollbar flex w-full gap-1 overflow-x-auto border-b border-line" role="tablist" aria-label={`${title}: choose a range`}>
               {usable.map((item) => (
                 <button
                   key={item.key}
@@ -46,6 +47,7 @@ export default function ProductShelf({ id, eyebrow, title, tabs, tinted = false,
         </div>
         <div id={`${id}-panel`} role={usable.length > 1 ? 'tabpanel' : undefined}>
           <ProductCarousel key={tab.key} products={tab.items} badge={tab.badge ?? badge} highlightPrice={tab.highlightPrice ?? highlightPrice} label={`${title}: ${tab.label}`} />
+        </div>
         </div>
       </div>
     </section>

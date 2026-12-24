@@ -13,7 +13,7 @@ export default function CompareBar() {
     <div className="fixed bottom-[76px] left-1/2 z-30 flex w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-md border border-line bg-white p-2.5 shadow-panel lg:bottom-5">
       <div className="flex shrink-0 -space-x-2">
         {items.map((product) => (
-          <img key={product.handle} src={imageUrl(product.image, 80)} alt="" width="36" height="36" className="size-9 rounded border border-line bg-white object-contain p-0.5" />
+          <img key={product.handle} src={imageUrl(product.image, 80)} alt="" width="36" height="36" className="size-9 rounded-sm border border-line bg-white object-contain p-0.5" />
         ))}
       </div>
       <p className="min-w-0 flex-1 text-[13px] font-semibold text-navy">

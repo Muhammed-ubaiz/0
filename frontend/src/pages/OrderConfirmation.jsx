@@ -61,7 +61,7 @@ function Confirmation({ orderId }) {
   const payment = PAYMENT[order.paymentMethod] ?? { name: order.paymentMethod, next: '' };
   const row = 'flex justify-between gap-4';
   return (
-    <div className="bg-mist">
+    <div className="bg-white">
       <Seo title="Order received" noindex />
       <div className="shell max-w-3xl py-10 lg:py-14">
         <div className="text-center">

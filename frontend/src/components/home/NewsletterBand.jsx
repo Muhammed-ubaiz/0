@@ -1,7 +1,7 @@
 import { Mail } from 'lucide-react';
 import NewsletterForm from '../ui/NewsletterForm';
 
-/** "Stay in the Loop": the newsletter sign-up as a dark blue rounded band near the end of the homepage. */
+/** "Stay in the Loop": the newsletter sign-up as a dark blue rounded-sm band near the end of the homepage. */
 export default function NewsletterBand() {
   return (
     <section className="py-3 sm:py-4" aria-labelledby="home-newsletter">

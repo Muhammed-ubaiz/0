@@ -94,7 +94,7 @@ export default function QuickView({ product, onClose }) {
             {onSale && (
               <>
                 <s className="text-[15px] text-ink/70">{formatAED(product.compare_at_price)}</s>
-                <span className="rounded bg-red px-2 py-0.5 text-[11.5px] font-semibold text-white">{off}% off</span>
+                <span className="rounded-sm bg-red px-2 py-0.5 text-[11.5px] font-semibold text-white">{off}% off</span>
               </>
             )}
             {!variant && specs.pricePerPiece && <span className="font-mono text-[12px] text-ink/70">{formatAED(specs.pricePerPiece)}/pc</span>}

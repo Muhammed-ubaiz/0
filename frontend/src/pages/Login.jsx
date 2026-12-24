@@ -176,7 +176,7 @@ export default function Login() {
                 </div>
 
                 <label className="flex w-fit cursor-pointer items-center gap-2.5 text-[14px] text-ink/80">
-                  <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="size-4 cursor-pointer rounded accent-blue" />
+                  <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="size-4 cursor-pointer rounded-sm accent-blue" />
                   Remember me
                 </label>
 

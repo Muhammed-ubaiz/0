@@ -1,4 +1,4 @@
-const bar = 'animate-pulse rounded bg-navy/[0.07] motion-reduce:animate-none';
+const bar = 'animate-pulse rounded-sm bg-navy/[0.07] motion-reduce:animate-none';
 
 /** Grey outlines of a page while its code or data loads. A full screen tall, so the footer doesn't jump. */
 export default function PageSkeleton() {

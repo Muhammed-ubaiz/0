@@ -239,7 +239,7 @@ function CurveSlide({ slide, eager }) {
 }
 
 /**
- * The homepage hero: a rounded banner of two or three slides with dots. The photo slides come from the
+ * The homepage hero: a rounded-sm banner of two or three slides with dots. The photo slides come from the
  * admin's homepage banners (or the built-in ones); while products are on offer a deals slide is added and
  * a badge shows the biggest real discount. Pauses on hover and focus, and for reduced motion.
  */

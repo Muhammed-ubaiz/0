@@ -391,7 +391,7 @@ function CheckoutForm() {
             <ul className="mt-5 max-h-64 space-y-3 overflow-y-auto border-t border-line pt-4">
               {cart.map((item) => (
                 <li key={item.key} className="flex items-center gap-3">
-                  <img src={imageUrl(item.image, 96)} alt="" width="44" height="44" className="size-11 shrink-0 rounded border border-line object-contain p-0.5" />
+                  <img src={imageUrl(item.image, 96)} alt="" width="44" height="44" className="size-11 shrink-0 rounded-sm border border-line object-contain p-0.5" />
                   <span className="line-clamp-1 flex-1 text-[13px] text-navy">{item.quantity} × {item.title}{item.variantName ? ` (${item.variantName})` : ''}</span>
                   <span className="shrink-0 font-mono text-[12.5px] text-navy">{formatAED(lineTotal(item.price, item.quantity))}</span>
                 </li>

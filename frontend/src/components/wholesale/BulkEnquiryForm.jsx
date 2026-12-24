@@ -108,13 +108,13 @@ export default function BulkEnquiryForm({ items, setItems }) {
               const product = getProduct(handle);
               return (
                 <li key={handle} className="flex flex-wrap items-center gap-3 p-3">
-                  <img src={imageUrl(product.image, 120)} alt="" width="48" height="48" className="size-12 shrink-0 rounded border border-line object-contain p-0.5" />
+                  <img src={imageUrl(product.image, 120)} alt="" width="48" height="48" className="size-12 shrink-0 rounded-sm border border-line object-contain p-0.5" />
                   <span className="min-w-0 flex-1 basis-40">
                     <Link to={`/product/${handle}`} className="line-clamp-2 text-[13.5px] font-semibold leading-snug text-navy hover:text-blue">{shortTitle(product)}</Link>
                     <span className="block font-mono text-[12px] text-ink/65">{formatAED(unitPrice(product, 'wholesale', quantity))} per pack</span>
                   </span>
                   <QuantityStepper size="sm" value={quantity} onChange={(next) => setQuantity(handle, next)} />
-                  <button type="button" onClick={() => remove(handle)} aria-label={`Remove ${product.title} from quote list`} className="grid size-8 place-items-center rounded text-ink/65 hover:bg-mist hover:text-red">
+                  <button type="button" onClick={() => remove(handle)} aria-label={`Remove ${product.title} from quote list`} className="grid size-8 place-items-center rounded-sm text-ink/65 hover:bg-mist hover:text-red">
                     <Trash2 size={16} />
                   </button>
                 </li>

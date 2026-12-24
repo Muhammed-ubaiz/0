@@ -298,7 +298,7 @@ function ProductView({ handle }) {
             {canRetail && canTrade && (
               <div className="mt-4 grid grid-cols-2 gap-1 rounded-md border border-line p-1" role="group" aria-label="Buying as">
                 {[['retail', 'Retail'], ['wholesale', 'Wholesale']].map(([value, label]) => (
-                  <button key={value} type="button" aria-pressed={mode === value} onClick={() => switchMode(value)} className={`h-9 rounded text-[13.5px] font-bold transition-colors ${mode === value ? 'bg-brand text-white' : 'text-navy hover:bg-mist'}`}>
+                  <button key={value} type="button" aria-pressed={mode === value} onClick={() => switchMode(value)} className={`h-9 rounded-sm text-[13.5px] font-bold transition-colors ${mode === value ? 'bg-brand text-white' : 'text-navy hover:bg-mist'}`}>
                     {label}
                   </button>
                 ))}
