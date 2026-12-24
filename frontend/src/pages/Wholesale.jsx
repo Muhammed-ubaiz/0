@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import { BadgeCheck, Building2, ClipboardList, Lock, Mail, PhoneCall, ShoppingCart, Truck } from 'lucide-react';
+import { BadgeCheck, Boxes, Building2, ClipboardList, Lock, Mail, PhoneCall, ShoppingCart, Truck } from 'lucide-react';
 import CatalogView from '../components/catalog/CatalogView';
+import HeroSlider from '../components/home/HeroSlider';
 import WholesaleModal from '../components/layout/WholesaleModal';
 import Seo from '../components/ui/Seo';
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import BulkEnquiryForm from '../components/wholesale/BulkEnquiryForm';
 import { useAuth } from '../context/auth';
 import { QuoteContext } from '../context/quote';
+import { wholesaleSlides } from '../data/hero';
 import { contact, whatsappLink } from '../data/site';
 import { vatNote } from '../lib/pricing';
-import { getProduct, wholesaleProducts } from '../lib/catalog';
+import { getProduct, shortTitle, wholesaleCategories, wholesaleProducts } from '../lib/catalog';
 import { breadcrumbLd, itemListLd } from '../lib/seo';
 import { toast } from '../lib/alert';
 
@@ -19,6 +21,24 @@ const STEPS = [
   { icon: Building2, title: 'Open a business account', text: 'Register and add your shop name and address. Wholesale packs unlock straight away.' },
   { icon: ShoppingCart, title: 'Order packs or request a quote', text: 'Add packs to your cart at the listed price, or send a quote list for larger volumes.' },
   { icon: Truck, title: 'Delivery and payment', text: 'We deliver across the UAE. Pay cash on delivery or by bank transfer.' },
+];
+
+// Banner: the wholesale photo slide, then three bulk packs from different categories (photos only, no prices):
+// kraft, eco-friendly and black-base packs first while those categories have stock, then the largest others.
+const PICK_FIRST = ['kraft-products', 'eco-friendly-products', 'black-base-containers'];
+const rank = (category) => (PICK_FIRST.includes(category.handle) ? PICK_FIRST.indexOf(category.handle) : PICK_FIRST.length);
+const bulkPicks = [...wholesaleCategories]
+  .sort((a, b) => rank(a) - rank(b))
+  .map((category) => wholesaleProducts.find((product) => product.category === category.handle && product.image && product.in_stock !== false))
+  .filter(Boolean)
+  .slice(0, 3);
+const bannerSlides = wholesaleSlides
+  .map((slide) => (slide.type === 'picks' ? { ...slide, picks: bulkPicks, label: shortTitle, fit: true } : slide))
+  .filter((slide) => slide.type !== 'picks' || slide.picks.length === 3);
+const bannerFacts = [
+  { icon: Truck, text: 'Delivery to all 7 emirates' },
+  { icon: Boxes, text: `${wholesaleProducts.filter((product) => product.in_stock !== false).length} bulk packs in stock` },
+  { icon: Building2, text: 'Business accounts and quotes' },
 ];
 
 // Card prices are per pack; said once here instead of on every card.
@@ -96,8 +116,8 @@ export default function Wholesale() {
         description={`${wholesaleProducts.length} bulk packaging packs for restaurants, hotels, supermarkets and businesses in the UAE. Business accounts, quotes and delivery to all 7 emirates.`}
         jsonLd={[breadcrumbLd([{ label: 'Home', to: '/' }, { label: 'Wholesale', to: '/wholesale' }]), listLd]}
       />
-      {/* Like the shop: no banner, the products start at the top. The title stays for screen readers and search engines. */}
-      <h1 className="sr-only">Wholesale packaging for businesses</h1>
+      {/* The homepage banner design with wholesale slides only; the title is its h1 for screen readers and search engines. */}
+      <HeroSlider slides={bannerSlides} heading="Wholesale packaging for businesses" trust={bannerFacts} />
       <section ref={catalogue} id="wholesale-catalogue" className="scroll-mt-32" aria-label="Wholesale products">
         <div className="shell-wide py-6 lg:py-8">
           <div className="mb-4">

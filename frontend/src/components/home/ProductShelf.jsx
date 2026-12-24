@@ -7,7 +7,7 @@ import ProductCarousel from '../product/ProductCarousel';
  * A homepage product section: title, tabs and a sideways-scrolling row of cards.
  * tabs: [{ key, label, items, linkTo }]. Each tab's "View all" follows its own link.
  */
-export default function ProductShelf({ id, eyebrow, title, tabs, tinted = false, badge, highlightPrice = false }) {
+export default function ProductShelf({ id, eyebrow, title, tabs, tinted = false, badge, highlightPrice = false, cardVariant = 'retail' }) {
   const usable = tabs.filter((tab) => tab.items.length);
   const [key, setKey] = useState(usable[0]?.key);
   const tab = usable.find((item) => item.key === key) ?? usable[0];
@@ -46,7 +46,7 @@ export default function ProductShelf({ id, eyebrow, title, tabs, tinted = false,
           )}
         </div>
         <div id={`${id}-panel`} role={usable.length > 1 ? 'tabpanel' : undefined}>
-          <ProductCarousel key={tab.key} products={tab.items} badge={tab.badge ?? badge} highlightPrice={tab.highlightPrice ?? highlightPrice} label={`${title}: ${tab.label}`} />
+          <ProductCarousel key={tab.key} products={tab.items} badge={tab.badge ?? badge} highlightPrice={tab.highlightPrice ?? highlightPrice} label={`${title}: ${tab.label}`} cardVariant={cardVariant} />
         </div>
         </div>
       </div>

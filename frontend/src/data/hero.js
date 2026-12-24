@@ -8,7 +8,7 @@ import { runtime } from './runtime';
 //   <name>-top.webp     800 × ~450 the product arrangement alone, for the photo at the top of the phone banner
 // To replace a photo, overwrite those three files with the same names and sizes.
 
-// Homepage slides are retail only; the wholesale page has its own banner (pages/Wholesale.jsx).
+// Homepage slides are retail only; the wholesale page has its own slides (wholesaleSlides below).
 export const heroSlides = [
   {
     id: 'everyday',
@@ -50,6 +50,35 @@ export const heroSlides = [
       position: '75% 50%',
       mobilePosition: '50% 100%',
     },
+  },
+];
+
+// The wholesale page banner, kept apart from the homepage slides. The second slide is filled with real
+// wholesale products on the page (pages/Wholesale.jsx), so no retail banner or offer ever shows there.
+export const wholesaleSlides = [
+  {
+    id: 'wholesale',
+    theme: 'dark',
+    eyebrow: 'For restaurants, cafés and businesses',
+    title: 'Wholesale Packaging Solutions',
+    text: 'Premium packaging products at competitive bulk prices.',
+    primary: { label: 'Shop Wholesale', to: '/wholesale#wholesale-catalogue' },
+    mobile: { top: '/hero/wholesale-top.webp' },
+    image: {
+      name: 'wholesale',
+      alt: 'Paper cups, kraft food boxes, aluminium and takeaway containers and paper bags on a deep blue background',
+      position: '75% 50%',
+      mobilePosition: '50% 100%',
+    },
+  },
+  {
+    id: 'bulk',
+    type: 'picks',
+    tone: 'sky',
+    eyebrow: 'Bulk packs',
+    title: 'Buy More. Save More.',
+    text: 'Bulk packaging solutions for restaurants, cafés, and businesses.',
+    primary: { label: 'Explore Wholesale', to: '/wholesale#wholesale-catalogue' },
   },
 ];
 

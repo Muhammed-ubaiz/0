@@ -5,6 +5,7 @@ import ProductShelf from '../components/home/ProductShelf';
 import ProductGallery from '../components/product/ProductGallery';
 import VariantPicker from '../components/product/VariantPicker';
 import WholesaleLock from '../components/product/WholesaleLock';
+import WholesaleProductView from '../components/product/WholesaleProductView';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
 import { Breadcrumbs } from '../components/ui/PageIntro';
@@ -233,19 +234,50 @@ function ProductView({ handle }) {
     },
   ];
 
+  // Both stores: switch between retail and wholesale buying.
+  const modeSwitch = canRetail && canTrade && (
+    <div className={`mt-4 grid grid-cols-2 gap-1 border border-line p-1 ${wholesale ? 'rounded-[12px]' : 'rounded-md'}`} role="group" aria-label="Buying as">
+      {[['retail', 'Retail'], ['wholesale', 'Wholesale']].map(([value, label]) => (
+        <button key={value} type="button" aria-pressed={mode === value} onClick={() => switchMode(value)} className={`h-9 text-[13.5px] font-bold transition-colors ${wholesale ? 'rounded-[9px]' : 'rounded-sm'} ${mode === value ? 'bg-brand text-white' : 'text-navy hover:bg-mist'}`}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  const seo = (
+    <Seo
+      title={name}
+      path={`/product/${product.handle}`}
+      description={`${name}${priced ? `, ${range.varies && !wholesale ? `from ${formatAED(range.from)}` : formatAED(price)}` : ''}. ${product.description.startsWith(product.title) ? 'Delivered across the UAE.' : product.description}`}
+      image={imageUrl(images[0], 1200)}
+      type="product"
+      jsonLd={[
+        productLd(product, mode),
+        breadcrumbLd(crumbs.map((crumb) => crumb.to ? crumb : { ...crumb, to: `/product/${product.handle}` })),
+      ]}
+    />
+  );
+
+  // Wholesale packs have their own B2B layout; the retail page below is unchanged.
+  if (wholesale) {
+    return (
+      <>
+        {seo}
+        <WholesaleProductView
+          page={{
+            product, images, name, sku, variant, variantId, setVariantId, price, moq, quantity, setQuantity, tiers, pack, perPiece,
+            priced, inStock, specs, materials, locked, added, add, buyNow, saved, toggleWishlist, inCompare, toggleCompare,
+            quoteLink, enquiry, crumbs, related, recentProducts, modeSwitch,
+          }}
+        />
+      </>
+    );
+  }
+
   return (
     <>
-      <Seo
-        title={name}
-        path={`/product/${product.handle}`}
-        description={`${name}${priced ? `, ${range.varies && !wholesale ? `from ${formatAED(range.from)}` : formatAED(price)}` : ''}. ${product.description.startsWith(product.title) ? 'Delivered across the UAE.' : product.description}`}
-        image={imageUrl(images[0], 1200)}
-        type="product"
-        jsonLd={[
-          productLd(product, mode),
-          breadcrumbLd(crumbs.map((crumb) => crumb.to ? crumb : { ...crumb, to: `/product/${product.handle}` })),
-        ]}
-      />
+      {seo}
       <div className="shell py-5 pb-24 lg:py-7 lg:pb-12">
         <Breadcrumbs items={crumbs} />
 

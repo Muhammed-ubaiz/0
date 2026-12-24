@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
 import { imageUrl } from '../../lib/catalog';
+import { fitStyle } from '../../lib/imageFit';
 import { useDialog } from '../../lib/useDialog';
 
 function Lightbox({ images, start, title, onClose }) {
@@ -68,8 +69,11 @@ function Lightbox({ images, start, title, onClose }) {
   );
 }
 
-/** Product photos: main image with hover zoom (desktop), thumbnails and a full-screen preview. */
-export default function ProductGallery({ images, title, badge }) {
+/**
+ * Product photos: main image with hover zoom (desktop), thumbnails and a full-screen preview.
+ * fill: rounder corners and the photo zoomed to its product (image-fit), for the wholesale page.
+ */
+export default function ProductGallery({ images, title, badge, fill = false }) {
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -91,17 +95,19 @@ export default function ProductGallery({ images, title, badge }) {
           onMouseMove={onMove}
           onMouseLeave={() => setZoom(null)}
           aria-label="View photos full screen"
-          className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-md border border-line bg-white"
+          className={`group relative block aspect-square w-full cursor-zoom-in overflow-hidden border border-line bg-white ${fill ? 'rounded-[16px] p-[4%] sm:p-[5%]' : 'rounded-md'}`}
         >
+          <span className="block size-full [transform:var(--fit,none)]" style={fill ? fitStyle(images[active]) : undefined}>
           <img
             src={imageUrl(images[active], 1000)}
             alt={title}
             width="1000"
             height="1000"
             fetchPriority="high"
-            className="size-full object-contain p-6 photo-clean transition-transform duration-150 sm:p-10"
+            className={`size-full object-contain photo-clean transition-transform duration-150 ${fill ? '' : 'p-6 sm:p-10'}`}
             style={zoom ? { transform: 'scale(2)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
           />
+          </span>
           <span className="absolute bottom-3 right-3 grid size-10 place-items-center rounded-full border border-line bg-white text-navy shadow-card transition-colors group-hover:text-blue" aria-hidden="true">
             <Expand size={17} />
           </span>
@@ -119,7 +125,7 @@ export default function ProductGallery({ images, title, badge }) {
               onMouseEnter={() => canHover && setActive(index)}
               aria-label={`Show photo ${index + 1}`}
               aria-pressed={index === active}
-              className={`size-[68px] shrink-0 rounded-md border bg-white p-1.5 transition-colors lg:size-[76px] ${index === active ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-navy/40'}`}
+              className={`size-[68px] shrink-0 border bg-white p-1.5 transition-colors lg:size-[76px] ${fill ? 'rounded-[12px]' : 'rounded-md'} ${index === active ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-navy/40'}`}
             >
               <img src={imageUrl(image, 160)} alt="" width="64" height="64" loading="lazy" className="size-full object-contain" />
             </button>

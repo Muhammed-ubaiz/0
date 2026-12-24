@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createElement, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Banknote, PackageCheck, Truck } from 'lucide-react';
@@ -7,6 +7,7 @@ import { runtime } from '../../data/runtime';
 import { siteInfo } from '../../data/site';
 import { discountPercent, imageUrl, retailProducts, shortTitle } from '../../lib/catalog';
 import { deals } from '../../lib/collections';
+import { fitStyle } from '../../lib/imageFit';
 
 const INTERVAL = 6000;
 const SWIPE = 50; // px a finger must travel to change slide
@@ -25,7 +26,18 @@ const inStock = retailProducts.filter((product) => product.in_stock !== false).l
 
 // The photo slides (admin banners or the built-in ones), with a deals slide second while anything is on offer.
 const photoSlides = homeSlides();
-const slides = offers.length >= 3 ? [photoSlides[0], { id: 'deals', type: 'deals', title: dealText.heading }, ...photoSlides.slice(1)] : photoSlides;
+const dealsSlide = {
+  id: 'deals',
+  type: 'picks',
+  eyebrow: 'Today’s offers',
+  title: dealText.heading,
+  text: dealText.subtitle,
+  primary: { label: 'Shop Deals', to: '/offers' },
+  picks: offers.slice(0, 3),
+  badge: (product) => `−${discountPercent(product)}%`,
+  label: (product) => `${shortTitle(product)}, ${discountPercent(product)}% off`,
+};
+const slides = offers.length >= 3 ? [photoSlides[0], dealsSlide, ...photoSlides.slice(1)] : photoSlides;
 
 /** Banner photo with separate phone and desktop files and crop positions. */
 function Photo({ image, eager }) {
@@ -50,18 +62,25 @@ function Photo({ image, eager }) {
   );
 }
 
-/** Small facts under the button: only what the store really offers. */
-function Trust({ dark }) {
-  const items = [
-    { icon: Truck, text: 'Delivery to all 7 emirates' },
-    siteInfo.payments?.cashOnDelivery !== false && { icon: Banknote, text: 'Cash on delivery' },
-    { icon: PackageCheck, text: `${inStock} products in stock` },
-  ].filter(Boolean);
+// Small facts under the button on the homepage: only what the store really offers.
+const homeTrust = [
+  { icon: Truck, text: 'Delivery to all 7 emirates' },
+  siteInfo.payments?.cashOnDelivery !== false && { icon: Banknote, text: 'Cash on delivery' },
+  { icon: PackageCheck, text: `${inStock} products in stock` },
+].filter(Boolean);
+
+function Trust({ dark, items }) {
+  if (!items?.length) return null;
   return (
     <ul className={`mt-5 hidden flex-wrap gap-x-5 gap-y-2 text-[12px] font-semibold sm:flex lg:mt-7 ${dark ? 'text-white/80' : 'text-navy/75'}`}>
-      {items.map(({ icon: Icon, text }) => (
+      {items.map(({ icon, text }) => (
         <li key={text} className="flex items-center gap-1.5">
-          <Icon size={16} strokeWidth={1.8} className={dark ? 'text-white/70' : 'text-blue'} aria-hidden="true" />
+          {createElement(icon, {
+            size: 16,
+            strokeWidth: 1.8,
+            className: dark ? 'text-white/70' : 'text-blue',
+            'aria-hidden': 'true',
+          })}
           {text}
         </li>
       ))}
@@ -69,7 +88,7 @@ function Trust({ dark }) {
   );
 }
 
-function Copy({ eyebrow, title, text, cta, dark, width = 'md:max-w-[46%] lg:max-w-[500px] xl:max-w-[600px]' }) {
+function Copy({ eyebrow, title, text, cta, dark, trust, width = 'md:max-w-[46%] lg:max-w-[500px] xl:max-w-[600px]' }) {
   const reduce = useReducedMotion();
   const rise = (delay) => ({
     initial: reduce ? false : { opacity: 0, y: 10 },
@@ -103,12 +122,12 @@ function Copy({ eyebrow, title, text, cta, dark, width = 'md:max-w-[46%] lg:max-
           </Link>
         </motion.div>
       )}
-      <Trust dark={dark} />
+      <Trust dark={dark} items={trust} />
     </div>
   );
 }
 
-function PhotoSlide({ slide, eager }) {
+function PhotoSlide({ slide, eager, trust }) {
   const dark = slide.theme === 'dark';
   return (
     <div className={`absolute inset-0 ${dark ? 'on-dark bg-navy' : 'bg-sky'}`}>
@@ -123,33 +142,48 @@ function PhotoSlide({ slide, eager }) {
         }`}
       />
       <div className="relative flex h-full flex-col px-6 pt-7 sm:px-10 md:justify-center md:px-12 md:py-8 lg:px-16">
-        <Copy eyebrow={slide.eyebrow} title={slide.title} text={slide.text} cta={slide.primary} dark={dark} />
+        <Copy eyebrow={slide.eyebrow} title={slide.title} text={slide.text} cta={slide.primary} dark={dark} trust={trust} />
       </div>
     </div>
   );
 }
 
-/** Today's offers: up to three products on offer, each with its real discount. */
-function DealsSlide() {
-  const picks = offers.slice(0, 3);
+/** Up to three products in white circles beside the words; a badge on each when the slide gives one. */
+function Picks({ slide, phone }) {
   return (
-    <div className="absolute inset-0 bg-[#fbf3e6]">
-      <div aria-hidden="true" className="absolute -right-24 -top-28 size-[420px] rounded-full bg-[#f6e3c4]/70" />
-      <div aria-hidden="true" className="absolute -bottom-32 right-[30%] size-[300px] rounded-full bg-[#dceaf9]/70" />
-      <div className="relative flex h-full flex-col px-6 pt-7 sm:px-10 md:flex-row md:items-center md:justify-between md:px-12 md:py-8 lg:px-16">
-        <Copy eyebrow="Today’s offers" title={dealText.heading} text={dealText.subtitle} cta={{ label: 'Shop Deals', to: '/offers' }} width="md:w-[44%] md:max-w-none md:shrink-0" />
-        <ul className="mt-auto flex items-end justify-center gap-3 pb-12 md:mt-0 md:min-w-0 md:flex-1 md:justify-end md:gap-4 md:pb-0 lg:mr-8 lg:gap-6">
-          {picks.map((product, index) => (
-            <li key={product.handle} className={`min-w-0 flex-1 max-w-[92px] sm:max-w-[120px] md:max-w-[132px] lg:max-w-[clamp(170px,25vh,240px)] ${index === 1 ? 'md:-translate-y-6' : ''}`}>
-              <Link to={`/product/${product.handle}`} className="group relative block" aria-label={`${shortTitle(product)}, ${discountPercent(product)}% off`}>
-                <span className="grid aspect-square w-full place-items-center overflow-hidden rounded-full bg-white shadow-[0_12px_30px_-14px_rgb(0_35_77/0.35)]">
-                  <img src={imageUrl(product.image, 320)} alt="" width="320" height="320" loading="lazy" decoding="async" className="size-full object-contain p-[14%] transition-transform duration-300 group-hover:scale-105" />
+    <ul className={phone ? 'flex items-center justify-center gap-3 px-5' : 'mt-auto flex items-end justify-center gap-3 pb-12 md:mt-0 md:min-w-0 md:flex-1 md:justify-end md:gap-4 md:pb-0 lg:mr-8 lg:gap-6'}>
+      {slide.picks.map((product, index) => (
+        <li
+          key={product.handle}
+          className={`min-w-0 flex-1 ${phone ? 'max-w-[110px]' : 'max-w-[92px] sm:max-w-[120px] md:max-w-[132px] lg:max-w-[clamp(170px,25vh,240px)]'} ${index === 1 ? (phone ? '-translate-y-3' : 'md:-translate-y-6') : ''}`}
+        >
+          <Link to={`/product/${product.handle}`} className="group relative block" aria-label={slide.label?.(product) ?? shortTitle(product)}>
+            <span className="grid aspect-square w-full place-items-center overflow-hidden rounded-full bg-white shadow-[0_12px_30px_-14px_rgb(0_35_77/0.35)]">
+              {/* Wholesale photos are zoomed to their product (fitStyle) so they fill the circle; offers keep their padding. */}
+              <span className={`block size-full transition-transform duration-300 group-hover:scale-105 ${slide.fit ? 'p-[16%]' : 'p-[14%]'}`}>
+                <span className="block size-full mix-blend-multiply [transform:var(--fit,none)]" style={slide.fit ? fitStyle(product.image) : undefined}>
+                  <img src={imageUrl(product.image, 320)} alt="" width="320" height="320" loading="lazy" decoding="async" draggable="false" className="size-full object-contain" />
                 </span>
-                <span className="absolute -top-1 right-0 rounded-full bg-red px-2 py-1 text-[11px] font-extrabold text-white shadow-sm sm:text-[12px]">−{discountPercent(product)}%</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+              </span>
+            </span>
+            {slide.badge && <span className="absolute -top-1 right-0 rounded-full bg-red px-2 py-1 text-[11px] font-extrabold text-white shadow-sm sm:text-[12px]">{slide.badge(product)}</span>}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A products slide: today's offers on the homepage, bulk packs on the wholesale page. */
+function PicksSlide({ slide, trust }) {
+  const sky = slide.tone === 'sky';
+  return (
+    <div className={`absolute inset-0 ${sky ? 'bg-sky' : 'bg-[#fbf3e6]'}`}>
+      <div aria-hidden="true" className={`absolute -right-24 -top-28 size-[420px] rounded-full ${sky ? 'bg-white/70' : 'bg-[#f6e3c4]/70'}`} />
+      <div aria-hidden="true" className={`absolute -bottom-32 right-[30%] size-[300px] rounded-full ${sky ? 'bg-[#d3e3f6]/80' : 'bg-[#dceaf9]/70'}`} />
+      <div className="relative flex h-full flex-col px-6 pt-7 sm:px-10 md:flex-row md:items-center md:justify-between md:px-12 md:py-8 lg:px-16">
+        <Copy eyebrow={slide.eyebrow} title={slide.title} text={slide.text} cta={slide.primary} trust={trust} width="md:w-[44%] md:max-w-none md:shrink-0" />
+        <Picks slide={slide} />
       </div>
     </div>
   );
@@ -194,13 +228,13 @@ function CurveSlide({ slide, eager }) {
   // (a tall phone): the portrait phone photo, products in its lower half, so nothing is cut off the sides.
   const box = useRef(null);
   const tall = useTall(box, 0.72);
-  const portrait = (slide.image.urls ?? heroImage(slide.image.name)).mobile;
+  const portrait = slide.image && (slide.image.urls ?? heroImage(slide.image.name)).mobile;
   const picture = !tall && slide.mobile?.top ? slide.mobile.top : portrait;
   const lines = copy.title.split(/(?<=\.)\s+/);
   return (
     <div className="on-dark absolute inset-0 flex flex-col bg-brand">
-      <div ref={box} className="relative min-h-[190px] flex-1 overflow-hidden bg-[#dbe6f0]">
-        <img
+      <div ref={box} className={`relative min-h-[190px] flex-1 overflow-hidden ${slide.picks ? 'grid place-items-center bg-sky pb-4' : 'bg-[#dbe6f0]'}`}>
+        {slide.picks ? <Picks slide={slide} phone /> : <img
           src={picture}
           alt={slide.image.alt}
           width="800"
@@ -210,7 +244,7 @@ function CurveSlide({ slide, eager }) {
           decoding="async"
           draggable="false"
           className={`absolute inset-0 size-full object-cover ${picture === portrait ? 'object-[50%_100%]' : 'object-[50%_45%]'}`}
-        />
+        />}
       </div>
       <svg aria-hidden="true" viewBox="0 0 400 36" preserveAspectRatio="none" className="relative -mt-[30px] block h-[31px] w-full shrink-0 fill-brand">
         <path d="M0 36V24C96 6 236-4 400 12V36Z" />
@@ -239,14 +273,17 @@ function CurveSlide({ slide, eager }) {
 }
 
 /**
+ * The hero banner: the homepage's by default; the wholesale page passes its own slides, heading and facts.
  * The homepage hero: a rounded-sm banner of two or three slides with dots. The photo slides come from the
  * admin's homepage banners (or the built-in ones); while products are on offer a deals slide is added and
  * a badge shows the biggest real discount. Pauses on hover and focus, and for reduced motion.
  */
-export default function HeroSlider() {
-  // Phones: photo slides only, as split banners (their offers are on the cards under the banner).
+export default function HeroSlider({ slides: own, heading = 'Ideal Pack: wholesale and retail packaging supplies across the UAE', trust = homeTrust }) {
+  // Homepage phones: photo slides only, as split banners (their offers are on the cards under the banner).
+  // Slides passed in show on every screen.
   const phone = usePhone();
-  const list = phone ? photoSlides : slides;
+  const list = own ?? (phone ? photoSlides : slides);
+  const badge = own ? 0 : best;
   const total = list.length;
   const [chosen, setCurrent] = useState(0);
   const current = chosen % total;
@@ -271,7 +308,7 @@ export default function HeroSlider() {
   useEffect(() => {
     const load = () => {
       const size = window.matchMedia(PHONE).matches ? 'mobile' : window.matchMedia(LAPTOP).matches ? 'medium' : 'large';
-      photoSlides.slice(1).forEach((slide) => {
+      list.slice(1).filter((slide) => slide.image).forEach((slide) => {
         const image = new Image();
         image.src = (size === 'mobile' && slide.mobile?.top) || (slide.image.urls ?? heroImage(slide.image.name))[size];
       });
@@ -279,7 +316,7 @@ export default function HeroSlider() {
     const idle = window.requestIdleCallback ?? ((callback) => setTimeout(callback, 1500));
     const id = idle(load);
     return () => (window.cancelIdleCallback ?? clearTimeout)(id);
-  }, []);
+  }, [list]);
 
   // The banner fills the first screen: the screen height minus everything above the banner (announcement bar, header)
   // and, on phones and tablets, the tab bar fixed to the bottom. The height itself is left to CSS (100svh,
@@ -334,10 +371,10 @@ export default function HeroSlider() {
   };
 
   const slide = list[current];
-  const dark = phone || (slide.type !== 'deals' && slide.theme === 'dark'); // phones: dots on the blue panel
+  const dark = phone || (slide.type !== 'picks' && slide.theme === 'dark'); // phones: dots on the blue panel
   return (
     <section className="pt-3 sm:pt-5" aria-label="Featured">
-      <h1 className="sr-only">Ideal Pack: wholesale and retail packaging supplies across the UAE</h1>
+      <h1 className="sr-only">{heading}</h1>
       <div className="shell max-md:px-3">
         <div
           ref={frame}
@@ -370,20 +407,20 @@ export default function HeroSlider() {
                 exit={{ opacity: 0, transition: { duration: reduce ? 0.1 : 0.25, ease: 'easeOut' } }}
                 transition={{ duration: reduce ? 0.15 : 0.6, delay: reduce ? 0 : 0.1, ease: [0.4, 0, 0.2, 1] }}
               >
-                {slide.type === 'deals' ? <DealsSlide /> : phone ? <CurveSlide slide={slide} eager={current === 0} /> : <PhotoSlide slide={slide} eager={current === 0} />}
+                {phone ? <CurveSlide slide={slide} eager={current === 0} /> : slide.type === 'picks' ? <PicksSlide slide={slide} trust={trust} /> : <PhotoSlide slide={slide} eager={current === 0} trust={trust} />}
               </motion.div>
             </AnimatePresence>
           </div>
 
           {/* The biggest real discount on offer today, on the photo slides: over the photo at the bottom on phones
               (the text fills the top there), top right on larger screens. */}
-          {best > 0 && !phone && slide.type !== 'deals' && (
+          {badge > 0 && !phone && slide.type !== 'picks' && (
             <Link
               to="/offers"
               className="absolute bottom-11 right-3 z-10 flex flex-col items-center rounded-xl bg-navy px-3 py-2 text-center text-white shadow-[0_10px_24px_-12px_rgb(0_35_77/0.7)] transition-transform hover:-translate-y-0.5 sm:right-5 sm:px-4 sm:py-3 md:bottom-auto md:top-5 lg:right-6 lg:top-6"
             >
               <span className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-white/75 sm:text-[10.5px]">Up to</span>
-              <span className="font-serif text-[26px] font-semibold leading-none sm:text-[34px]">{best}%</span>
+              <span className="font-serif text-[26px] font-semibold leading-none sm:text-[34px]">{badge}%</span>
               <span className="mt-0.5 rounded-full bg-red px-2 py-[2px] text-[9.5px] font-extrabold uppercase tracking-[0.1em] sm:text-[10.5px]">Off deals</span>
             </Link>
           )}
