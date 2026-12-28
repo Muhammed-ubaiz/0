@@ -1,26 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, BadgePercent, ChevronDown, ChevronRight, Heart, LayoutGrid, MapPin, Plus, Store, Truck, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgePercent, ChevronDown, ChevronRight, Heart, LayoutGrid, MapPin, Plus, Sparkles, Store, Truck, X } from 'lucide-react';
 import { useCart, useWishlist } from '../../context/cart';
-import { categoriesBySize, formatAED, imageUrl, inCategory, shortTitle, specialOffers } from '../../lib/catalog';
+import { categoriesBySize, formatAED, imageUrl, inCategory, shortTitle } from '../../lib/catalog';
+import { fitStyle } from '../../lib/imageFit';
 import { FREE_DELIVERY_FROM } from '../../lib/pricing';
 import { hasVariants, priceText } from '../../lib/wholesale';
 import { originalPrice } from '../../lib/productData';
 
-/** Products that show a category at a glance: one per photo, so near-identical listings don't repeat. */
+/** Products that show a category at a glance: one per photo and per name, so sizes of one product don't repeat. */
 const previewProducts = (handle, count) => {
   const seen = new Set();
+  const fresh = (key) => !seen.has(key) && seen.add(key);
   return inCategory(handle)
-    .filter((product) => !seen.has(product.image) && seen.add(product.image))
+    .filter((product) => fresh(product.image) && fresh(shortTitle(product)))
     .slice(0, count);
 };
 
-const OFFERS = specialOffers(3);
-
 // ---- Desktop mega menu ------------------------------------------------------------
 
-/** A compact product row: photo on the left, name and price, wishlist and add on the right. */
+/** A small product card: photo on top, name, price, and wishlist and add buttons (homepage card style). */
 function MenuProduct({ product, onClose }) {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
@@ -30,38 +30,38 @@ function MenuProduct({ product, onClose }) {
   const was = hasVariants(product) ? null : originalPrice(product);
 
   return (
-    <li className="group flex items-center gap-3 rounded-xl border border-line bg-white p-2 pr-2.5 transition-[border-color,box-shadow] duration-200 hover:border-blue/35 hover:shadow-lift">
-      <Link to={`/product/${product.handle}`} onClick={onClose} title={product.title} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg">
-        <span className="grid size-18 shrink-0 place-items-center overflow-hidden rounded-lg bg-mist">
+    <li className="group relative flex flex-col rounded-[14px] bg-white p-2 ring-1 ring-line transition-shadow duration-200 hover:shadow-[0_12px_28px_-16px_rgb(0_35_77/0.35)]">
+      <Link to={`/product/${product.handle}`} onClick={onClose} title={product.title} className="block aspect-square overflow-hidden rounded-[10px] bg-white p-[6%]">
+        <span className="block size-full mix-blend-multiply [transform:var(--fit,none)]" style={fitStyle(product.image)}>
           <img
-            src={imageUrl(product.image, 160)}
+            src={imageUrl(product.image, 240)}
             alt=""
-            width="72"
-            height="72"
+            width="160"
+            height="160"
             loading="lazy"
-            className="size-full object-contain p-1.5 photo-clean transition-transform duration-500 ease-out group-hover:scale-110"
+            className="size-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
           />
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink transition-colors group-hover:text-blue">{name}</span>
-          <span className="mt-1 flex items-baseline gap-1.5">
-            <span className="font-mono text-[14px] font-bold text-navy">{priceText(product)}</span>
-            {was && <span className="font-mono text-[11.5px] text-ink/65 line-through">{formatAED(was)}</span>}
-            {soldOut && <span className="text-[11.5px] font-semibold text-ink/65">Sold out</span>}
-          </span>
-        </span>
       </Link>
-
-      <div className="flex shrink-0 flex-col gap-1.5">
-        <button
-          type="button"
-          onClick={() => toggleWishlist(product)}
-          aria-pressed={saved}
-          aria-label={saved ? `Remove ${name} from wishlist` : `Save ${name} to wishlist`}
-          className={`grid size-8 place-items-center rounded-lg border transition-colors ${saved ? 'border-red/25 bg-[#fdecee] text-red' : 'border-line text-navy/60 hover:border-red/30 hover:text-red'}`}
-        >
-          <Heart size={15} className={saved ? 'fill-current' : ''} aria-hidden="true" />
-        </button>
+      <button
+        type="button"
+        onClick={() => toggleWishlist(product)}
+        aria-pressed={saved}
+        aria-label={saved ? `Remove ${name} from wishlist` : `Save ${name} to wishlist`}
+        className={`absolute right-3 top-3 grid size-7 place-items-center rounded-full bg-white shadow-sm ring-1 transition-colors ${saved ? 'text-red ring-red/25' : 'text-navy/60 ring-line hover:text-red'}`}
+      >
+        <Heart size={13} className={saved ? 'fill-current' : ''} aria-hidden="true" />
+      </button>
+      <Link to={`/product/${product.handle}`} onClick={onClose} className="mt-2 line-clamp-2 min-h-[2.7em] px-0.5 text-[12.5px] font-semibold leading-[1.35] text-ink hover:text-blue">
+        {name}
+      </Link>
+      <div className="mt-auto flex items-end justify-between gap-1.5 px-0.5 pt-1.5">
+        <p className="min-w-0 leading-tight">
+          <span className="block whitespace-nowrap font-mono text-[13.5px] font-extrabold text-navy">{priceText(product)}</span>
+          <span className="block h-4 whitespace-nowrap text-[11px] text-ink/55">
+            {soldOut ? 'Sold out' : was ? <s>{formatAED(was)}</s> : ''}
+          </span>
+        </p>
         <button
           type="button"
           disabled={soldOut}
@@ -70,56 +70,60 @@ function MenuProduct({ product, onClose }) {
             if (addToCart(product, 1, 'retail')) onClose();
           }}
           aria-label={soldOut ? `${name} is out of stock` : `Add ${name} to cart`}
-          className="grid size-8 place-items-center rounded-lg bg-blue text-white transition-colors hover:bg-navy disabled:bg-mist disabled:text-ink/35"
+          className="grid size-8 shrink-0 place-items-center rounded-full bg-navy text-white transition-colors hover:bg-blue disabled:bg-mist disabled:text-ink/35"
         >
-          <Plus size={17} strokeWidth={2.5} aria-hidden="true" />
+          <Plus size={16} strokeWidth={2.5} aria-hidden="true" />
         </button>
       </div>
     </li>
   );
 }
 
-function OfferPanel({ onClose }) {
+// Quick links beside the spotlight: the store's own pages.
+const QUICK_LINKS = [
+  { to: '/offers', icon: BadgePercent, label: 'Offers', text: 'Our best prices', tone: 'bg-red/10 text-red' },
+  { to: '/new-arrivals', icon: Sparkles, label: 'New Arrivals', text: 'Just added', tone: 'bg-sky text-brand' },
+  { to: '/wholesale', icon: Store, label: 'Wholesale', text: 'Bulk packs for businesses', tone: 'bg-navy/10 text-navy' },
+];
+
+/** The highlighted category's photo, description and button, with quick links underneath. */
+function Spotlight({ category, onClose }) {
   return (
-    <Link to="/offers" onClick={onClose} className="group relative flex flex-1 flex-col overflow-hidden rounded-xl bg-navy p-5 text-white on-dark">
-      {/* One soft circle of the secondary blue gives the card depth without a gradient. */}
-      <span aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-20 size-56 rounded-full bg-blue/35" />
-      <span className="relative inline-flex w-fit items-center gap-1.5 rounded-md bg-red px-2 py-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-white">
-        <BadgePercent size={12} aria-hidden="true" /> Special offers
-      </span>
-      <p className="relative mt-4 text-[22px] font-extrabold leading-[1.12] text-white">
-        Everyday Essentials.
-        <span className="block text-[#9cc8ff]">Better Prices.</span>
-      </p>
-      <p className="relative mt-2 text-[13px] leading-relaxed text-white/70">
-        {OFFERS.isValue ? 'Bestselling basics, lowest price first.' : 'Our biggest savings, updated daily.'}
-      </p>
-
-      <div className="relative mt-auto flex items-end gap-2 pt-5" aria-hidden="true">
-        {OFFERS.items.map((product, index) => (
-          <span
-            key={product.handle}
-            className={`grid shrink-0 place-items-center overflow-hidden rounded-lg bg-white shadow-lift transition-transform duration-300 group-hover:-translate-y-1 ${index === 0 ? 'size-20' : 'size-14'}`}
-            style={{ transitionDelay: `${index * 40}ms` }}
-          >
-            <img src={imageUrl(product.image, 160)} alt="" loading="lazy" className="size-full object-contain p-1.5 photo-clean" />
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <Link to={`/category/${category.handle}`} onClick={onClose} className="group flex flex-col rounded-[16px] bg-sky p-3">
+        <span className="block aspect-[4/3] overflow-hidden rounded-[12px] bg-white p-[8%]">
+          <span className="block size-full mix-blend-multiply [transform:var(--fit,none)]" style={fitStyle(category.image)}>
+            <img src={imageUrl(category.image, 320)} alt="" loading="lazy" className="size-full object-contain transition-transform duration-500 group-hover:scale-105" />
           </span>
-        ))}
-      </div>
-
-      <span className="relative mt-4 flex h-10 items-center justify-between rounded-lg bg-white pl-4 pr-1.5 text-[13.5px] font-bold text-navy transition-colors group-hover:bg-sky">
-        Explore offers
-        <span className="grid size-7 place-items-center rounded-md bg-navy text-white transition-transform duration-200 group-hover:translate-x-0.5">
-          <ArrowRight size={15} aria-hidden="true" />
         </span>
-      </span>
-    </Link>
+        <span className="mt-3 px-1 text-[16px] font-extrabold leading-tight text-navy">{category.name}</span>
+        {category.description && <span className="mt-1 line-clamp-2 px-1 text-[12.5px] leading-snug text-ink/65">{category.description}</span>}
+        <span className="mt-3 flex h-10 items-center justify-center gap-1.5 rounded-[10px] bg-navy text-[13px] font-bold text-white transition-colors group-hover:bg-blue">
+          Shop {category.retail_count} products <ArrowRight size={15} aria-hidden="true" />
+        </span>
+      </Link>
+      <ul className="space-y-1.5">
+        {QUICK_LINKS.map(({ to, icon: Icon, label, text, tone }) => (
+          <li key={to}>
+            <Link to={to} onClick={onClose} className="group flex items-center gap-2.5 rounded-[12px] bg-white p-2 ring-1 ring-line transition-colors hover:ring-blue/35">
+              <span className={`grid size-8 shrink-0 place-items-center rounded-full ${tone}`}><Icon size={15} aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-bold leading-tight text-navy">{label}</span>
+                <span className="block truncate text-[11.5px] text-ink/60">{text}</span>
+              </span>
+              <ChevronRight size={15} className="shrink-0 text-ink/30 transition-transform group-hover:translate-x-0.5 group-hover:text-blue" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
 /**
- * The "All Categories" panel under the desktop nav bar: categories on the left, a preview of the
- * highlighted category in the middle and the offers card on the right (wide screens only).
+ * The "All Categories" panel under the desktop nav bar: categories on the left, product cards from the
+ * highlighted category in the middle, and that category's spotlight with quick links on the right
+ * (wide screens only).
  * Closes on Escape, on a click outside `containerRef`, and (in Header) on navigation.
  */
 export function MegaMenu({ onClose, onHoverOut, containerRef, buttonRef, focusFirst = false }) {
@@ -129,7 +133,7 @@ export function MegaMenu({ onClose, onHoverOut, containerRef, buttonRef, focusFi
   const productsRef = useRef(null);
   const closeRef = useRef(onClose);
   const category = categoriesBySize.find((item) => item.handle === active);
-  const items = previewProducts(active, 6);
+  const items = previewProducts(active, 8);
 
   useEffect(() => {
     closeRef.current = onClose;
@@ -203,12 +207,11 @@ export function MegaMenu({ onClose, onHoverOut, containerRef, buttonRef, focusFi
         transition={{ duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }}
       >
         <div className="shell">
-          <div className="flex max-h-[calc(100dvh-170px)] overflow-hidden rounded-2xl border border-line bg-white shadow-panel">
+          <div className="flex max-h-[calc(100dvh-170px)] overflow-hidden rounded-[20px] border border-line bg-white shadow-panel">
             {/* Categories */}
-            <div className="flex w-64 shrink-0 flex-col border-r border-line xl:w-[23%]">
-              <p className="flex items-center justify-between px-5 pb-2 pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-ink/65">
-                <span className="flex items-center gap-2"><LayoutGrid size={13} aria-hidden="true" /> Categories</span>
-                <span className="font-mono normal-case tracking-normal">{categoriesBySize.length}</span>
+            <div className="flex w-60 shrink-0 flex-col border-r border-line bg-mist/50 xl:w-[21%]">
+              <p className="flex items-center gap-2 px-5 pb-2 pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-ink/60">
+                <LayoutGrid size={13} aria-hidden="true" /> Shop by category
               </p>
               <ul ref={listRef} onKeyDown={onListKey} className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-3" aria-label="Categories">
                 {categoriesBySize.map((item) => {
@@ -224,13 +227,12 @@ export function MegaMenu({ onClose, onHoverOut, containerRef, buttonRef, focusFi
                           setActive(item.handle);
                         }}
                         aria-current={on ? 'true' : undefined}
-                        className={`group/cat relative flex items-center gap-2.5 rounded-lg py-1.5 pl-2.5 pr-2 text-[13.5px] font-semibold leading-snug transition-colors duration-150 before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-blue before:transition-opacity ${
-                          on ? 'bg-sky text-blue before:opacity-100' : 'text-navy before:opacity-0 hover:bg-mist'
+                        className={`group/cat flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 text-[13.5px] font-semibold leading-snug transition-colors duration-150 ${
+                          on ? 'bg-white text-brand shadow-sm ring-1 ring-blue/25' : 'text-navy hover:bg-white'
                         }`}
                       >
-                        <img src={imageUrl(item.image, 72)} alt="" width="32" height="32" loading="lazy" className="size-8 shrink-0 rounded-md bg-white object-contain p-0.5 ring-1 ring-line" />
+                        <img src={imageUrl(item.image, 72)} alt="" width="32" height="32" loading="lazy" className={`size-8 shrink-0 rounded-full bg-white object-contain p-1 ring-1 ${on ? 'ring-blue/30' : 'ring-line'}`} />
                         <span className="min-w-0 flex-1">{item.name}</span>
-                        <span className={`shrink-0 rounded-full px-1.5 font-mono text-[11px] font-bold leading-5 ${on ? 'bg-white text-blue' : 'text-ink/65'}`}>{item.retail_count}</span>
                         <ChevronRight size={14} className={`shrink-0 transition-transform ${on ? 'translate-x-0.5 text-blue' : 'text-ink/20 group-hover/cat:text-ink/40'}`} aria-hidden="true" />
                       </Link>
                     </li>
@@ -240,22 +242,18 @@ export function MegaMenu({ onClose, onHoverOut, containerRef, buttonRef, focusFi
             </div>
 
             {/* Products in the highlighted category */}
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-mist/60">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-white">
               <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
                 <motion.div key={active} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: 'easeOut' }}>
-                  <div className="flex items-end justify-between gap-6">
-                    <div className="min-w-0">
-                      <p className="text-[19px] font-extrabold leading-tight text-navy">{category.name}</p>
-                      {category.description && <p className="mt-1 line-clamp-1 text-[13px] text-ink/65">{category.description}</p>}
-                    </div>
-                    <Link to={`/category/${category.handle}`} onClick={onClose} className="group inline-flex shrink-0 items-center gap-1.5 text-[13.5px] font-bold text-blue hover:text-navy">
-                      View all {category.retail_count} products
-                      <span className="grid size-6 place-items-center rounded-full bg-blue text-white transition-transform duration-200 group-hover:translate-x-1 group-hover:bg-navy">
-                        <ArrowRight size={13} aria-hidden="true" />
-                      </span>
+                  <div className="flex items-center justify-between gap-6">
+                    <p className="min-w-0 text-[18px] font-extrabold leading-tight tracking-[-0.02em] text-navy">
+                      {category.name} <span className="ml-1 text-[13px] font-semibold tracking-normal text-ink/50">{category.retail_count} products</span>
+                    </p>
+                    <Link to={`/category/${category.handle}`} onClick={onClose} className="group inline-flex shrink-0 items-center gap-1 text-[13px] font-bold text-brand hover:text-navy">
+                      View all <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                     </Link>
                   </div>
-                  <ul ref={productsRef} className="mt-4 grid grid-cols-2 gap-2.5">
+                  <ul ref={productsRef} className="mt-3.5 grid grid-cols-4 gap-2.5">
                     {items.map((product) => (
                       <MenuProduct key={product.handle} product={product} onClose={onClose} />
                     ))}
@@ -264,16 +262,18 @@ export function MegaMenu({ onClose, onHoverOut, containerRef, buttonRef, focusFi
               </div>
 
               {/* What every order gets */}
-              <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1.5 border-t border-line bg-white px-5 py-3">
+              <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1.5 border-t border-line bg-mist/50 px-5 py-2.5">
                 <span className={perk}><Truck size={15} className="text-blue" aria-hidden="true" /> Free delivery over AED {FREE_DELIVERY_FROM}</span>
                 <span className={perk}><MapPin size={15} className="text-blue" aria-hidden="true" /> Delivery to all 7 emirates</span>
                 <Link to="/wholesale" onClick={onClose} className={`${perk} hover:text-blue`}><Store size={15} className="text-blue" aria-hidden="true" /> Wholesale prices for businesses</Link>
               </div>
             </div>
 
-            {/* Offers */}
-            <div className="hidden w-[21%] shrink-0 border-l border-line p-3 xl:flex">
-              <OfferPanel onClose={onClose} />
+            {/* Spotlight and quick links */}
+            <div className="hidden w-[22%] shrink-0 overflow-y-auto border-l border-line bg-mist/50 p-3 no-scrollbar xl:flex">
+              <motion.div key={active} className="flex min-h-0 flex-1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+                <Spotlight category={category} onClose={onClose} />
+              </motion.div>
             </div>
           </div>
         </div>

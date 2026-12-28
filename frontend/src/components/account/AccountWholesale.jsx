@@ -57,7 +57,7 @@ function RequestForm({ initial, onSent }) {
           if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }));
         }}
       />
-      <Button type="submit" size="lg" className="mt-5" disabled={saving}>
+      <Button type="submit" size="lg" className="mt-5 max-sm:w-full max-sm:px-3" disabled={saving}>
         {saving ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
         {saving ? 'Sending…' : 'Request a wholesale account'}
       </Button>

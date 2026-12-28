@@ -17,7 +17,7 @@ const card = 'rounded-xl border border-line bg-white shadow-card';
 
 function Stat({ icon: Icon, label, value, tone, onClick }) {
   return (
-    <button type="button" onClick={onClick} className={`${card} group flex items-center gap-3.5 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-blue/40 hover:shadow-[0_10px_24px_rgb(0_35_77/0.08)]`}>
+    <button type="button" onClick={onClick} className={`${card} group flex min-w-0 items-center gap-3 p-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-blue/40 hover:shadow-[0_10px_24px_rgb(0_35_77/0.08)] sm:gap-3.5 sm:p-4`}>
       <span className={`grid size-11 shrink-0 place-items-center rounded-lg ${tone}`}><Icon size={20} aria-hidden="true" /></span>
       <span className="min-w-0">
         <span className="block font-mono text-[24px] font-bold leading-none text-navy">{value}</span>
@@ -103,7 +103,7 @@ export function AccountOverview({ orders, go }) {
         )}
       </section>
 
-      <section aria-label="Shortcuts" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <section aria-label="Shortcuts" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {[
           { icon: MapPin, title: 'Saved addresses', text: `${(profile.addresses ?? []).length || 'No'} saved for checkout`, tab: 'addresses' },
           { icon: Heart, title: 'My wishlist', text: `${wishlistCount} saved ${wishlistCount === 1 ? 'product' : 'products'}`, tab: 'wishlist' },
@@ -112,7 +112,7 @@ export function AccountOverview({ orders, go }) {
           { icon: User, title: 'Profile and password', text: 'Name, phone and sign-in', tab: 'profile' },
           { icon: CircleHelp, title: 'Help and support', text: 'WhatsApp, phone, email and FAQs', tab: 'help' },
         ].map((item) => (
-          <button key={item.tab} type="button" onClick={() => go(item.tab)} className={`${card} group flex items-center gap-3.5 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-blue/40`}>
+          <button key={item.tab} type="button" onClick={() => go(item.tab)} className={`${card} group flex min-w-0 items-center gap-3.5 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-blue/40`}>
             <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-sky text-blue transition-colors group-hover:bg-brand group-hover:text-white"><item.icon size={20} aria-hidden="true" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-bold text-navy">{item.title}</span>
@@ -213,13 +213,13 @@ export function AccountHelp() {
     { icon: Truck, title: 'Delivery and returns', text: 'Our refund and return policy', to: '/refund-policy' },
     { icon: FileText, title: 'Contact us', text: 'Send our team a message', to: '/contact' },
   ];
-  const tile = 'group flex items-center gap-3.5 rounded-xl border border-line p-4 transition-all hover:-translate-y-0.5 hover:border-blue/40 hover:shadow-card';
+  const tile = 'group flex min-w-0 items-center gap-3.5 rounded-xl border border-line p-4 transition-all hover:-translate-y-0.5 hover:border-blue/40 hover:shadow-card';
   const icon = 'grid size-11 shrink-0 place-items-center rounded-lg bg-sky text-blue transition-colors group-hover:bg-brand group-hover:text-white';
   return (
     <div className="space-y-6">
       <div>
         <h3 className="mb-3 text-[15px] font-bold text-navy">Talk to our team</h3>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {ways.map((way) => (
             <a key={way.title} href={way.href} {...(way.external ? { target: '_blank', rel: 'noreferrer' } : {})} className={tile}>
               <span className={icon}><way.icon size={20} aria-hidden="true" /></span>
@@ -231,7 +231,7 @@ export function AccountHelp() {
       </div>
       <div>
         <h3 className="mb-3 text-[15px] font-bold text-navy">Help pages</h3>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {pages.map((page) => (
             <Link key={page.to} to={page.to} className={tile}>
               <span className={icon}><page.icon size={20} aria-hidden="true" /></span>
