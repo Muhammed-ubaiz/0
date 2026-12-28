@@ -45,7 +45,7 @@ export function MiniProductCard({ product, priority = false }) {
             <img
               src={imageUrl(product.image, 360)}
               srcSet={srcSet(product.image)}
-              sizes="(min-width: 1024px) 20vw, (min-width: 640px) 34vw, 52vw"
+              sizes="(min-width: 1280px) 17vw, (min-width: 1024px) 20vw, (min-width: 640px) 34vw, 52vw"
               width="360"
               height="360"
               alt=""
@@ -150,7 +150,7 @@ export default function ProductRow({ id, title, accent, link, products }) {
             )}
             <ul ref={track} onScroll={measure} className="no-scrollbar -my-1 grid grid-cols-2 gap-2 py-1 min-[360px]:gap-3 sm:flex sm:snap-x sm:snap-mandatory sm:gap-4 sm:overflow-x-auto sm:scroll-smooth">
               {products.map((product, index) => (
-                <li key={product.handle} className={`min-w-0 sm:w-[calc((100%-2*16px)/3.2)] sm:shrink-0 sm:snap-start ${index >= PHONE_COUNT ? 'max-sm:hidden' : ''} md:w-[calc((100%-3*16px)/4.2)] lg:w-[calc((100%-5*16px)/6)]`}>
+                <li key={product.handle} className={`min-w-0 sm:w-[calc((100%-2*16px)/3.2)] sm:shrink-0 sm:snap-start ${index >= PHONE_COUNT ? 'max-sm:hidden' : ''} md:w-[calc((100%-3*16px)/4.2)] lg:w-[calc((100%-4*16px)/5)] xl:w-[calc((100%-5*16px)/6)]`}>
                   <MiniProductCard product={product} priority={index < 2 && id === 'home-top-picks'} />
                 </li>
               ))}

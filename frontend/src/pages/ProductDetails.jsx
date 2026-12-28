@@ -281,8 +281,8 @@ function ProductView({ handle }) {
       <div className="shell py-5 pb-24 lg:py-7 lg:pb-12">
         <Breadcrumbs items={crumbs} />
 
-        <div className="mt-5 grid gap-7 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
-          <div className="min-w-0 lg:sticky lg:top-36 lg:self-start">
+        <div className="mt-5 grid gap-7 md:grid-cols-2 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
+          <div className="min-w-0 md:sticky md:top-36 md:self-start">
             <ProductGallery
               images={images}
               title={product.title}
@@ -301,7 +301,7 @@ function ProductView({ handle }) {
             <Link to={`/category/${product.category}`} className="text-[12px] font-bold uppercase tracking-[0.08em] text-blue hover:underline">
               {categoryName(product.category)}
             </Link>
-            <h1 className="mt-2 text-[22px] font-extrabold leading-[1.25] tracking-[-0.02em] sm:text-[28px]">{product.title}</h1>
+            <h1 className="mt-2 text-[22px] font-extrabold leading-[1.25] tracking-[-0.02em] sm:text-[28px] md:text-[23px] lg:text-[28px]">{product.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px]">
               <span className="text-ink/65">SKU: <span className="font-mono font-semibold text-navy">{sku}</span></span>
               {inStock ? (
@@ -354,7 +354,7 @@ function ProductView({ handle }) {
               </table>
             )}
             {facts.length > 0 && (
-              <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3">
                 {facts.slice(0, 3).map(([label, value]) => (
                   <div key={label} className="rounded-md border border-line px-3 py-2.5">
                     <dt className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-ink/65">{label}</dt>

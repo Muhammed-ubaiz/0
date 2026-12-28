@@ -46,15 +46,15 @@ export default function OfferPosters() {
     // On phones the offers are already on the cards under the hero banner (HeroOfferCards), so only the
     // category ranges (no offers) show here.
     <section className={`py-3 sm:py-4 ${offers.length ? 'max-md:hidden' : ''}`} aria-label={offers.length ? 'Offers' : 'Featured ranges'}>
-      <ul className="shell grid grid-cols-2 gap-3 sm:no-scrollbar sm:flex sm:snap-x sm:snap-mandatory sm:gap-4 sm:overflow-x-auto lg:grid lg:grid-cols-3 lg:overflow-visible">
+      <ul className="shell grid grid-cols-2 gap-3 sm:no-scrollbar sm:flex sm:snap-x sm:snap-mandatory sm:gap-4 sm:overflow-x-auto md:grid md:grid-cols-3 md:gap-3 md:overflow-visible lg:gap-4">
         {posters.map((poster, index) => {
           // On phones every poster after the first is half width: text on top, photo in the bottom corner.
           const half = index > 0;
           return (
-            <li key={poster.key} className={`min-w-0 sm:w-[58%] sm:shrink-0 sm:snap-start lg:w-auto ${half ? '' : 'max-sm:col-span-2'}`}>
+            <li key={poster.key} className={`min-w-0 sm:w-[58%] sm:shrink-0 sm:snap-start md:w-auto ${half ? '' : 'max-sm:col-span-2'}`}>
               <Link
                 to={poster.to}
-                className={`group relative flex overflow-hidden rounded-[18px] sm:h-[168px] sm:flex-row sm:items-center sm:pl-6 sm:pr-0 sm:pt-0 ${
+                className={`group relative flex overflow-hidden rounded-[18px] sm:h-[168px] sm:flex-row sm:items-center sm:pl-6 sm:pr-0 sm:pt-0 md:h-[150px] md:pl-4 lg:h-[168px] lg:pl-5 xl:pl-6 ${
                   half ? 'h-[200px] flex-col items-start px-3.5 pt-4' : 'h-[150px] items-center pl-5'
                 } ${poster.tone}`}
               >
@@ -64,9 +64,9 @@ export default function OfferPosters() {
                     half ? '-bottom-12 -right-12 size-[160px]' : '-right-10 top-1/2 size-[190px] -translate-y-1/2'
                   }`}
                 />
-                <span className={`relative z-10 min-w-0 sm:max-w-[58%] ${half ? 'max-w-full' : 'max-w-[54%] min-[360px]:max-w-[58%]'}`}>
+                <span className={`relative z-10 min-w-0 sm:max-w-[58%] md:max-w-[62%] xl:max-w-[58%] ${half ? 'max-w-full' : 'max-w-[54%] min-[360px]:max-w-[58%]'}`}>
                   <span className={`block truncate font-bold uppercase tracking-[0.1em] text-blue sm:text-[11.5px] ${half ? 'text-[10.5px]' : 'text-[11.5px]'}`}>{poster.eyebrow}</span>
-                  <span className={`mt-1 line-clamp-2 font-serif font-semibold leading-[1.15] text-navy sm:text-[21px] ${half ? 'text-[17px]' : 'text-[20px]'}`}>{poster.title}</span>
+                  <span className={`mt-1 line-clamp-2 font-serif font-semibold leading-[1.15] text-navy sm:text-[21px] md:text-[17px] lg:text-[19px] xl:text-[21px] ${half ? 'text-[17px]' : 'text-[20px]'}`}>{poster.title}</span>
                   {poster.off ? (
                     <span className="mt-1.5 inline-block rounded-full bg-red px-2 py-[2px] text-[11px] font-extrabold text-white">Save {poster.off}%</span>
                   ) : null}
@@ -83,7 +83,7 @@ export default function OfferPosters() {
                   height="320"
                   loading="lazy"
                   decoding="async"
-                  className={`absolute z-10 object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105 sm:bottom-3 sm:right-3 sm:size-[132px] ${
+                  className={`absolute z-10 object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105 sm:bottom-3 sm:right-3 sm:size-[132px] md:size-[84px] lg:size-[108px] xl:size-[132px] ${
                     half ? 'bottom-2 right-2 size-[98px]' : 'bottom-3 right-3 size-[104px] min-[360px]:size-[122px]'
                   }`}
                 />

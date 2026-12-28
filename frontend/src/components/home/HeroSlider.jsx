@@ -14,7 +14,7 @@ const SWIPE = 50; // px a finger must travel to change slide
 const PHONE = '(max-width: 767px)';
 const LAPTOP = '(max-width: 1280px)';
 // The banner fills the window below the header, within these limits (px), with a small gap underneath.
-const FIT = { min: 440, max: 880, minPhone: 400, maxPhone: 760, gap: 16 };
+const FIT = { min: 440, max: 880, minPhone: 400, maxPhone: 760, gap: 16, tablet: 0.62 };
 
 // Offers on the homepage can be switched off in the admin (Banners & homepage → Homepage content).
 const offersOn = runtime()?.homepage?.saleHero?.enabled !== false;
@@ -331,7 +331,9 @@ export default function HeroSlider({ slides: own, heading = 'Ideal Pack: wholesa
       const covered = tabs && getComputedStyle(tabs).position === 'fixed' ? tabs.getBoundingClientRect().height : 0;
       const phone = window.matchMedia(PHONE).matches;
       const min = phone ? FIT.minPhone : FIT.min;
-      setHeight(`clamp(${min}px, calc(100svh - ${Math.round(top + covered + FIT.gap)}px), ${phone ? FIT.maxPhone : FIT.max}px)`);
+      // Tablets (tall, narrow screens) would get a near full-screen banner: there it is kept to a share of the width.
+      const max = phone ? FIT.maxPhone : Math.max(FIT.min, Math.min(FIT.max, Math.round(window.innerWidth * FIT.tablet)));
+      setHeight(`clamp(${min}px, calc(100svh - ${Math.round(top + covered + FIT.gap)}px), ${max}px)`);
     };
     fit();
     window.addEventListener('resize', fit);

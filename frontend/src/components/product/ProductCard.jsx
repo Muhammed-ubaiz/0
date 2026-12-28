@@ -297,7 +297,8 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
                 {off > 0 && !options ? <s>{formatAED(product.compare_at_price)}</s> : perPiece ? `${formatAED(perPiece)} / pc` : ''}
               </span>
             </p>
-            {locked ? null : options ? (
+            {/* A wholesale-only pack in a retail row: the same round button as the wholesale cards. */}
+            {locked ? <WholesaleLock icon /> : options ? (
               <Link to={productLink} aria-label={`Choose options for ${product.title}`} className={`${round} bg-navy text-white hover:bg-blue`}>
                 <ShoppingCart size={15} aria-hidden="true" />
               </Link>
@@ -314,7 +315,6 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
             )}
           </div>
         )}
-        {locked && !trade && !list && <WholesaleLock size="sm" short className="mt-2 w-full" />}
       </div>
 
       <AnimatePresence>{quickView && <QuickView product={product} onClose={closeQuickView} />}</AnimatePresence>

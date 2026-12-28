@@ -16,7 +16,7 @@ function Item({ text }) {
   );
 }
 
-/** Slim deep-blue bar above the header with the store's messages: all in a row on computers, one at a time on phones. */
+/** Slim deep-blue bar above the header with the store's messages: all in a row on large screens, one at a time on phones and tablets (they don't fit in a row there). */
 export default function AnnouncementBar() {
   const [index, setIndex] = useState(0);
   const reduce = useReducedMotion();
@@ -33,8 +33,8 @@ export default function AnnouncementBar() {
   return (
     <div className="on-dark bg-navy text-white">
       <div className="shell flex h-9 items-center justify-center text-[12px] font-medium text-white/90 sm:text-[12.5px]">
-        {/* Phones: one message at a time. */}
-        <div className="relative h-5 min-w-0 overflow-hidden md:hidden">
+        {/* Phones and tablets: one message at a time. */}
+        <div className="relative h-5 min-w-0 overflow-hidden xl:hidden">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={index % list.length} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={{ duration: 0.3 }} className="leading-5">
               <Item text={list[index % list.length]} />
@@ -42,7 +42,7 @@ export default function AnnouncementBar() {
           </AnimatePresence>
         </div>
         {/* Larger screens: all of them, with thin separators. */}
-        <ul className="hidden min-w-0 items-center gap-5 md:flex lg:gap-7">
+        <ul className="hidden min-w-0 items-center gap-7 xl:flex">
           {list.map((text, position) => (
             <Fragment key={text}>
               {position > 0 && <li aria-hidden="true" className="h-3.5 w-px shrink-0 bg-white/25" />}

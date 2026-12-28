@@ -22,7 +22,7 @@ const BENEFITS = [
 ];
 
 const card = 'rounded-[16px] border border-line bg-white';
-const iconButton = 'grid size-10 place-items-center rounded-full border transition-colors';
+const iconButton = 'grid size-9 place-items-center rounded-full border transition-colors';
 
 /** What a customer who can't buy wholesale yet should do next: sign in, request an account, or wait for approval. */
 function useAccess() {
@@ -59,7 +59,7 @@ function AccessLink({ access, className = '' }) {
     <Link
       to={access.to}
       state={access.from ? { from: access.from } : undefined}
-      className={`flex h-12 items-center justify-center gap-2 rounded-[10px] bg-navy px-4 text-[14.5px] font-bold text-white transition-colors hover:bg-blue ${className}`}
+      className={`flex h-11 items-center justify-center gap-2 rounded-[10px] bg-navy px-4 text-[14px] font-bold text-white transition-colors hover:bg-blue ${className}`}
     >
       {createElement(access.icon, { size: 17, 'aria-hidden': 'true' })} {access.label}
     </Link>
@@ -160,9 +160,9 @@ export default function WholesaleProductView({ page }) {
 
   // Pack facts from the product record; anything not recorded is left out.
   const packFacts = [
-    ['Minimum order', `${moq} ${moq === 1 ? 'pack' : 'packs'}`],
-    pack.pieces ? ['Pack quantity', packLabel(pack)] : null,
-    perPiece ? ['Unit price', `${formatAED(perPiece)} / pc`] : null,
+    ['Min. order', `${moq} ${moq === 1 ? 'pack' : 'packs'}`],
+    pack.pieces ? ['Pack qty', packLabel(pack)] : null,
+    perPiece ? ['Per piece', formatAED(perPiece)] : null,
     cartonQty ? ['Carton', `${cartonQty} packs`] : null,
   ].filter(Boolean);
 
@@ -229,7 +229,7 @@ export default function WholesaleProductView({ page }) {
       <div className="shell py-5 lg:py-7 lg:pb-12">
         <Breadcrumbs items={crumbs} />
 
-        <div className="mt-4 grid gap-6 md:grid-cols-2 md:gap-7 lg:mt-5 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
+        <div className="mt-4 grid gap-6 md:grid-cols-2 md:gap-7 lg:mt-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
           <div className="min-w-0 md:sticky md:top-36 md:self-start">
             <ProductGallery
               images={images}
@@ -241,23 +241,23 @@ export default function WholesaleProductView({ page }) {
 
           <div className="min-w-0">
             <div className="flex items-start justify-between gap-3">
-              <Link to={catalogueLink} className="pt-1 text-[12px] font-bold uppercase tracking-[0.1em] text-blue hover:underline">
+              <Link to={catalogueLink} className="pt-1 text-[11.5px] font-bold uppercase tracking-[0.1em] text-blue hover:underline">
                 {categoryName(product.category)}
               </Link>
               <div className="flex shrink-0 gap-2">
                 <button type="button" onClick={() => toggleWishlist(product)} aria-pressed={saved} aria-label={saved ? 'Remove from wishlist' : 'Add to wishlist'} title={saved ? 'Saved' : 'Wishlist'} className={`${iconButton} ${saved ? 'border-red/30 bg-red/5 text-red' : 'border-line text-navy hover:border-navy/40'}`}>
-                  <Heart size={17} className={saved ? 'fill-red' : ''} aria-hidden="true" />
+                  <Heart size={16} className={saved ? 'fill-red' : ''} aria-hidden="true" />
                 </button>
                 <button type="button" onClick={toggleCompare} aria-pressed={inCompare} aria-label={inCompare ? 'Remove from compare' : 'Add to compare'} title="Compare" className={`${iconButton} ${inCompare ? 'border-brand bg-sky text-brand' : 'border-line text-navy hover:border-navy/40'}`}>
-                  <ArrowRightLeft size={16} aria-hidden="true" />
+                  <ArrowRightLeft size={15} aria-hidden="true" />
                 </button>
                 <button type="button" onClick={share} aria-label="Share this product" title="Share" className={`${iconButton} border-line text-navy hover:border-navy/40`}>
-                  <Share2 size={16} aria-hidden="true" />
+                  <Share2 size={15} aria-hidden="true" />
                 </button>
               </div>
             </div>
-            <h1 className="mt-2 text-[22px] font-extrabold leading-[1.2] tracking-[-0.02em] text-navy sm:text-[26px] lg:text-[30px]">{product.title}</h1>
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px]">
+            <h1 className="mt-1.5 text-[20px] font-extrabold leading-[1.25] tracking-[-0.02em] text-navy sm:text-[22px] lg:text-[25px]">{product.title}</h1>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px]">
               <span className="text-ink/65">SKU <span className="font-mono font-semibold text-navy">{sku}</span></span>
               {product.vendor && (
                 <>
@@ -276,13 +276,13 @@ export default function WholesaleProductView({ page }) {
             {modeSwitch}
             <VariantPicker product={product} value={variantId} onChange={setVariantId} className="mt-4" />
 
-            <section className={`${card} mt-5 overflow-hidden`} aria-label="Wholesale price">
-              <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 px-4 py-3.5 sm:px-5 sm:py-4">
+            <section className={`${card} mt-4 overflow-hidden`} aria-label="Wholesale price">
+              <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-5">
                 <div>
-                  <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-ink/55">Wholesale price</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/55">Wholesale price</p>
                   <p className="mt-1 flex items-baseline gap-1.5">
-                    <span className="font-mono text-[28px] font-extrabold leading-none text-navy sm:text-[30px]">{formatAED(price)}</span>
-                    <span className="text-[13.5px] font-semibold text-ink/60">/ pack</span>
+                    <span className="font-mono text-[24px] font-extrabold leading-none text-navy sm:text-[26px]">{formatAED(price)}</span>
+                    <span className="text-[13px] font-semibold text-ink/60">/ pack</span>
                   </p>
                 </div>
                 {vatNote() && <p className="text-[12.5px] text-ink/60">{vatNote()[0].toUpperCase() + vatNote().slice(1)}</p>}
@@ -290,9 +290,9 @@ export default function WholesaleProductView({ page }) {
               {/* One column per fact (two rows of two on phones when there are four), so no cell is left empty. */}
               <dl className={`grid gap-px border-t border-line bg-line ${['grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-2 sm:grid-cols-4'][packFacts.length - 1]}`}>
                 {packFacts.map(([label, value]) => (
-                  <div key={label} className="min-w-0 bg-white px-3 py-2.5 min-[400px]:px-4 sm:px-5">
-                    <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink/55">{label}</dt>
-                    <dd className="mt-0.5 text-[14px] font-bold text-navy">{value}</dd>
+                  <div key={label} className="min-w-0 bg-white px-3 py-2 min-[400px]:px-4 sm:px-5">
+                    <dt className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.06em] text-ink/55">{label}</dt>
+                    <dd className="mt-0.5 whitespace-nowrap text-[13.5px] font-bold text-navy">{value}</dd>
                   </div>
                 ))}
               </dl>
@@ -305,18 +305,18 @@ export default function WholesaleProductView({ page }) {
             )}
 
             {locked ? (
-              <section className={`${card} mt-4 p-4 sm:p-5`} aria-labelledby="wholesale-unlock">
+              <section className={`${card} mt-3 p-4`} aria-labelledby="wholesale-unlock">
                 <div className="flex gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sky text-brand"><Lock size={18} aria-hidden="true" /></span>
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sky text-brand"><Lock size={16} aria-hidden="true" /></span>
                   <div>
-                    <h2 id="wholesale-unlock" className="text-[16px] font-extrabold text-navy">Unlock Wholesale Purchasing</h2>
-                    <p className="mt-1 text-[13.5px] leading-relaxed text-ink/70">{access.text}</p>
+                    <h2 id="wholesale-unlock" className="text-[15px] font-extrabold text-navy">Unlock Wholesale Purchasing</h2>
+                    <p className="mt-1 text-[13px] leading-relaxed text-ink/70">{access.text}</p>
                   </div>
                 </div>
-                <AccessLink access={access} className="mt-4 w-full" />
+                <AccessLink access={access} className="mt-3.5 w-full" />
               </section>
             ) : (
-              <section className={`${card} mt-4 p-4 sm:p-5`} aria-label="Buy this pack">
+              <section className={`${card} mt-3 p-4`} aria-label="Buy this pack">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <p className="mb-1.5 text-[12px] font-semibold text-ink/65">Quantity (packs)</p>
@@ -324,7 +324,7 @@ export default function WholesaleProductView({ page }) {
                   </div>
                   <div className="text-right">
                     <p className="text-[12px] font-semibold text-ink/65">Total</p>
-                    <p className="font-mono text-[22px] font-extrabold leading-tight text-navy">{formatAED(total)}</p>
+                    <p className="font-mono text-[20px] font-extrabold leading-tight text-navy">{formatAED(total)}</p>
                     <p className="text-[12px] text-ink/60">{quantity} × {formatAED(price)}</p>
                   </div>
                 </div>
@@ -340,7 +340,7 @@ export default function WholesaleProductView({ page }) {
               </section>
             )}
 
-            <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+            <div className="mt-2.5 grid grid-cols-2 gap-2.5 [&>a]:h-10 [&>a]:text-[13px]">
               <Link to={quoteLink} className="flex h-11 items-center justify-center gap-2 rounded-[10px] border border-line text-[13.5px] font-semibold text-navy hover:border-navy/40 hover:bg-mist">
                 <FileText size={16} aria-hidden="true" /> Request a quote
               </Link>
@@ -349,13 +349,13 @@ export default function WholesaleProductView({ page }) {
               </a>
             </div>
 
-            <ul className="mt-5 grid grid-cols-2 gap-2.5">
+            <ul className="mt-4 grid grid-cols-2 gap-2.5">
               {BENEFITS.map(({ icon: Icon, title, text }) => (
-                <li key={title} className="flex gap-2.5 rounded-[12px] bg-mist p-3">
-                  <Icon size={19} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+                <li key={title} className="flex gap-2.5 rounded-[12px] bg-mist px-3 py-2.5">
+                  <Icon size={17} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
                   <span className="min-w-0">
-                    <span className="block text-[13px] font-bold text-navy">{title}</span>
-                    <span className="mt-0.5 block text-[12px] leading-snug text-ink/65">{text}</span>
+                    <span className="block text-[12.5px] font-bold text-navy">{title}</span>
+                    <span className="mt-0.5 block text-[11.5px] leading-snug text-ink/65">{text}</span>
                   </span>
                 </li>
               ))}

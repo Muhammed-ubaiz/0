@@ -75,7 +75,7 @@ export default function Footer() {
         </div>
       )}
 
-      <div className="shell grid grid-cols-2 gap-x-6 gap-y-9 py-11 md:grid-cols-4 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.4fr] lg:gap-x-8 lg:py-12">
+      <div className="shell grid grid-cols-2 gap-x-6 gap-y-9 py-11 md:grid-cols-[1fr_1fr_1fr_1.5fr] lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.4fr] lg:gap-x-8 lg:py-12">
         <div className="col-span-2 md:col-span-4 lg:col-span-1">
           <span className="inline-block rounded-lg bg-white px-3 py-2">
             <img src={siteInfo.logoUrl || '/logo-original.png'} width="303" height="72" alt={siteInfo.companyName} className="h-8 w-auto" loading="lazy" />

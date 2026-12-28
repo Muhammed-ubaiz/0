@@ -87,7 +87,7 @@ export default function ProductGallery({ images, title, badge, fill = false }) {
   };
 
   return (
-    <div className={images.length > 1 ? 'lg:grid lg:grid-cols-[76px_1fr] lg:gap-3' : ''}>
+    <div className={images.length > 1 ? `lg:grid lg:gap-3 ${fill ? 'lg:grid-cols-[64px_1fr]' : 'lg:grid-cols-[76px_1fr]'}` : ''}>
       <div className="relative">
         <button
           type="button"
@@ -125,7 +125,7 @@ export default function ProductGallery({ images, title, badge, fill = false }) {
               onMouseEnter={() => canHover && setActive(index)}
               aria-label={`Show photo ${index + 1}`}
               aria-pressed={index === active}
-              className={`size-[68px] shrink-0 border bg-white p-1.5 transition-colors lg:size-[76px] ${fill ? 'rounded-[12px]' : 'rounded-md'} ${index === active ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-navy/40'}`}
+              className={`shrink-0 border bg-white p-1.5 transition-colors ${fill ? 'size-[60px] rounded-[12px] lg:size-[64px]' : 'size-[68px] rounded-md lg:size-[76px]'} ${index === active ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-navy/40'}`}
             >
               <img src={imageUrl(image, 160)} alt="" width="64" height="64" loading="lazy" className="size-full object-contain" />
             </button>
