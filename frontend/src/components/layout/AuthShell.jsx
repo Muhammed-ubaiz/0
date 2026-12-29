@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Info, X } from 'lucide-react';
+import { Info, Store, X } from 'lucide-react';
 
 export function AuthNotice({ children }) {
   return (
@@ -16,7 +16,8 @@ export function AuthNotice({ children }) {
  * a centred card on a light background, with a close button back to the previous page.
  */
 // wide: a two-panel form on desktop (the register page with shop details).
-export default function AuthShell({ title, intro, wide = false, children }) {
+// badge: a small label above the title ("Wholesale" on the business pages).
+export default function AuthShell({ title, intro, badge, wide = false, children }) {
   const navigate = useNavigate();
   const close = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'));
 
@@ -43,6 +44,11 @@ export default function AuthShell({ title, intro, wide = false, children }) {
           <X size={19} />
         </button>
         <img src="/logo-original.png" width="303" height="72" alt="Ideal Pack" className="mx-auto mb-3 h-8 w-auto" />
+        {badge && (
+          <p className="mx-auto mb-2 flex w-fit items-center gap-1.5 rounded-full bg-sky px-3 py-1 text-[12px] font-bold uppercase tracking-[0.08em] text-brand">
+            <Store size={14} aria-hidden="true" /> {badge}
+          </p>
+        )}
         <h1 id="auth-title" className="text-center text-[26px] font-bold leading-[1.1] sm:text-[30px] short:text-[26px]">{title}</h1>
         {intro && <p className={`mx-auto mt-1.5 text-center text-[14.5px] text-ink/70 ${wide ? 'max-w-md lg:max-w-2xl' : 'max-w-md'}`}>{intro}</p>}
         <div className="mt-5 short:mt-4">{children}</div>

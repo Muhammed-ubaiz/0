@@ -12,7 +12,7 @@ export function safeReturn(from, fallback = '/') {
   } catch {
     return fallback;
   }
-  if (url.origin !== 'https://store.invalid' || /^\/(login|register|admin)(\/|$)/.test(url.pathname)) return fallback;
+  if (url.origin !== 'https://store.invalid' || /^\/(login|register|admin|wholesale\/(login|register))(\/|$)/.test(url.pathname)) return fallback;
   return `${url.pathname}${url.search}${url.hash}`;
 }
 

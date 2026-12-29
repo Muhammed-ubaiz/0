@@ -228,10 +228,10 @@ export function MegaMenu({ onClose, onHoverOut, containerRef, buttonRef, focusFi
                         }}
                         aria-current={on ? 'true' : undefined}
                         className={`group/cat flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 text-[13.5px] font-semibold leading-snug transition-colors duration-150 ${
-                          on ? 'bg-white text-brand shadow-sm ring-1 ring-blue/25' : 'text-navy hover:bg-white'
+                          on ? 'bg-sky text-brand' : 'text-navy hover:bg-white'
                         }`}
                       >
-                        <img src={imageUrl(item.image, 72)} alt="" width="32" height="32" loading="lazy" className={`size-8 shrink-0 rounded-full bg-white object-contain p-1 ring-1 ${on ? 'ring-blue/30' : 'ring-line'}`} />
+                        <img src={imageUrl(item.image, 72)} alt="" width="32" height="32" loading="lazy" className="size-8 shrink-0 rounded-full bg-white object-contain p-1 ring-1 ring-line" />
                         <span className="min-w-0 flex-1">{item.name}</span>
                         <ChevronRight size={14} className={`shrink-0 transition-transform ${on ? 'translate-x-0.5 text-blue' : 'text-ink/20 group-hover/cat:text-ink/40'}`} aria-hidden="true" />
                       </Link>

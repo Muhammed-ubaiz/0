@@ -41,6 +41,7 @@ const OrderConfirmation = lazy(() => import('./pages/OrderConfirmation'));
 const Policy = lazy(() => import('./pages/Policy'));
 const Register = lazy(() => import('./pages/Register'));
 const Wishlist = lazy(() => import('./pages/Wishlist'));
+const WholesaleDashboard = lazy(() => import('./pages/WholesaleDashboard'));
 // The admin dashboard is its own app with its own layout (no store header or footer).
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
@@ -69,6 +70,7 @@ function Pages() {
             <Route path="category/:handle" element={<CategoryPage />} />
             <Route path="product/:handle" element={<ProductDetails />} />
             <Route path="wholesale" element={<Wholesale />} />
+            <Route path="wholesale/dashboard" element={<WholesaleDashboard />} />
             <Route path="retail" element={<Collection key="retail" slug="retail" path="/retail" />} />
             <Route path="new-arrivals" element={<Collection key="new-arrivals" slug="new-arrivals" path="/new-arrivals" />} />
             <Route path="offers" element={<Collection key="offers" slug="offers" path="/offers" />} />
@@ -98,6 +100,8 @@ function Pages() {
           {/* Full-screen sign-in and sign-up: no store header, footer or other page content behind them. */}
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
+          <Route path="wholesale/login" element={<Login key="wholesale" wholesale />} />
+          <Route path="wholesale/register" element={<Register key="wholesale" wholesale />} />
           <Route path="admin/*" element={<AdminApp />} />
         </Routes>
       </Suspense>

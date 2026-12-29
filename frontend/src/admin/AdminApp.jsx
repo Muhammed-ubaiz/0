@@ -15,6 +15,7 @@ const Categories = lazy(() => import('./pages/Categories'));
 const Orders = lazy(() => import('./pages/Orders'));
 const Inventory = lazy(() => import('./pages/Inventory'));
 const Customers = lazy(() => import('./pages/Customers'));
+const WholesaleApplications = lazy(() => import('./pages/WholesaleApplications'));
 const Banners = lazy(() => import('./pages/Banners'));
 const Offers = lazy(() => import('./pages/Offers'));
 const Enquiries = lazy(() => import('./pages/Enquiries'));
@@ -84,6 +85,7 @@ function Protected() {
         <Route path="shipping" element={page('orders.read', <Shipping />)} />
         <Route path="inventory" element={page('inventory.read', <Inventory />)} />
         <Route path="customers" element={page('customers.read', <Customers />)} />
+        <Route path="wholesale" element={page('customers.read', <WholesaleApplications />)} />
         <Route path="banners" element={page('content.write', <Banners />)} />
         <Route path="offers" element={page('offers.read', <Offers />)} />
         <Route path="enquiries" element={page('enquiries.read', <Enquiries />)} />

@@ -69,7 +69,7 @@ function AccountStatus() {
           {user ? 'Add shop details' : 'Sign in or register'}
         </button>
         {!user && (
-          <Link to="/register" state={{ from: '/wholesale' }} className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-[10px] border border-line px-3 text-[13px] sm:px-4 sm:text-[13.5px] font-bold text-navy hover:bg-mist">Business sign-up page</Link>
+          <Link to="/wholesale/register" className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-[10px] border border-line px-3 text-[13px] sm:px-4 sm:text-[13.5px] font-bold text-navy hover:bg-mist">Apply for wholesale</Link>
         )}
       </div>
       <AnimatePresence>{open && <WholesaleModal onClose={close} />}</AnimatePresence>

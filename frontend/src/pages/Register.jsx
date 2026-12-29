@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Lock, Mail, Phone, Store, User } from 'lucide-react';
+import { BadgeCheck, Lock, Mail, Phone, Store, User } from 'lucide-react';
 import BusinessFields from '../components/account/BusinessFields';
 import AuthShell, { AuthNotice } from '../components/layout/AuthShell';
 import Button from '../components/ui/Button';
@@ -23,18 +23,21 @@ const CHECKS = {
 // In the order they appear, so the first problem gets focus.
 const FIELD_ORDER = ['name', 'email', 'phone', 'password', 'confirm', 'businessName', 'area', 'address', 'terms'];
 
-export default function Register() {
+// wholesale: the business application at /wholesale/register. The account and the shop
+// details are sent together; the wholesale dashboard opens afterwards.
+export default function Register({ wholesale = false }) {
   const { user, register, isAuthConfigured } = useAuth();
   const navigate = useNavigate();
   const { state } = useLocation();
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '', terms: false });
   // A business account (shop name and address) can buy wholesale packs.
-  const [isBusiness, setIsBusiness] = useState(false);
+  const [isBusiness, setIsBusiness] = useState(wholesale);
   const [business, setBusiness] = useState(emptyBusiness);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
 
-  if (user && !busy) return <Navigate to={safeReturn(state?.from, '/account')} replace />;
+  // Signed-in customers apply from the wholesale dashboard instead.
+  if (user && !busy) return <Navigate to={wholesale ? '/wholesale/dashboard' : safeReturn(state?.from, '/account')} replace />;
 
   const change = (name, value) => {
     setForm((current) => ({ ...current, [name]: value }));
@@ -65,6 +68,7 @@ export default function Register() {
             emirate: shop.emirate,
             area: shop.area.trim(),
             address: shop.address.trim(),
+            tradeLicense: (shop.tradeLicense ?? '').trim(),
           }
         : null;
       const { verificationSent } = await register({ name: form.name.trim(), email: form.email.trim(), password: form.password, phone: form.phone.trim(), business: details });
@@ -73,11 +77,11 @@ export default function Register() {
         title: 'Account created',
         text: `${verificationSent ? `We’ve sent a link to ${form.email.trim()} to confirm your email address.` : 'We couldn’t send the link to confirm your email address. You can send it again from Profile in your account.'}${isBusiness ? ' Our team will check your shop details, usually within one working day.' : ''}`,
       });
-      navigate(isBusiness ? '/account?tab=wholesale' : safeReturn(state?.from, '/account'), { replace: true });
+      navigate(wholesale ? '/wholesale/dashboard' : isBusiness ? '/account?tab=wholesale' : safeReturn(state?.from, '/account'), { replace: true });
     } catch (err) {
       if (err.accountCreated) {
         showAlert({ tone: 'warning', title: 'Account created', text: err.message });
-        navigate('/account', { replace: true, state });
+        navigate(wholesale ? '/wholesale/dashboard' : '/account', { replace: true, state });
       } else {
         showError(err.message, 'Account not created');
       }
@@ -87,8 +91,13 @@ export default function Register() {
   };
 
   return (
-    <AuthShell title="Create your account" intro="Save your details, keep your cart and follow your orders." wide={isBusiness}>
-      <Seo title="Create an account" noindex />
+    <AuthShell
+      title={wholesale ? 'Apply for a wholesale account' : 'Create your account'}
+      intro={wholesale ? 'Create your business account and send your shop details. Our team checks them, usually within one working day.' : 'Save your details, keep your cart and follow your orders.'}
+      badge={wholesale ? 'Wholesale' : undefined}
+      wide={isBusiness}
+    >
+      <Seo title={wholesale ? 'Apply for a wholesale account' : 'Create an account'} noindex />
       {!isAuthConfigured && <AuthNotice>Accounts are coming soon. Please order on WhatsApp in the meantime.</AuthNotice>}
       <form onSubmit={submit} noValidate className="space-y-4 short:space-y-3">
         {/* With a business account on desktop: your account on the left, shop details on the right,
@@ -108,6 +117,13 @@ export default function Register() {
               <PasswordStrength value={form.password} />
             </div>
 
+            {wholesale ? (
+              <ul className="space-y-2 rounded-md bg-mist px-3.5 py-3 text-[13.5px] leading-snug text-navy">
+                {['Wholesale packs and tier prices once approved', 'One sign-in for retail and wholesale orders', 'Track your request from the wholesale dashboard'].map((text) => (
+                  <li key={text} className="flex items-start gap-2"><BadgeCheck size={16} className="mt-px shrink-0 text-blue" aria-hidden="true" /> {text}</li>
+                ))}
+              </ul>
+            ) : (
             <label className="flex cursor-pointer items-start gap-3 rounded-md border border-navy/15 px-3.5 py-2.5 transition-colors hover:border-blue/50">
               <input type="checkbox" checked={isBusiness} onChange={(event) => setIsBusiness(event.target.checked)} className="mt-1 size-4 accent-blue" />
               <span>
@@ -117,12 +133,14 @@ export default function Register() {
                 <span className="mt-0.5 block text-[13px] leading-snug text-ink/75">Add your shop details to request wholesale prices.</span>
               </span>
             </label>
+            )}
           </div>
 
           {isBusiness && (
             <BusinessFields
               values={shop}
               errors={errors}
+              licence={wholesale}
               onChange={(name, value) => {
                 setBusiness((current) => ({ ...current, [name]: value }));
                 if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }));
@@ -151,12 +169,17 @@ export default function Register() {
         </div>
 
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
-          {busy ? 'Creating account…' : 'Create account'}
+          {busy ? (wholesale ? 'Sending application…' : 'Creating account…') : wholesale ? 'Create account and apply' : 'Create account'}
         </Button>
       </form>
       <p className="mt-4 text-center text-[14.5px] text-ink/75 short:mt-3">
-        Already have an account? <Link to="/login" state={state} className="font-semibold text-blue hover:text-navy">Sign in</Link>
+        Already have an account? <Link to={wholesale ? '/wholesale/login' : '/login'} state={state} className="font-semibold text-blue hover:text-navy">Sign in</Link>
       </p>
+      {wholesale && (
+        <p className="mt-1 text-center text-[13.5px] text-ink/70">
+          Shopping for yourself? <Link to="/register" className="font-medium text-blue hover:underline">Create a customer account</Link>
+        </p>
+      )}
     </AuthShell>
   );
 }

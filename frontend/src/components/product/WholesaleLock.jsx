@@ -20,7 +20,7 @@ export default function WholesaleLock({ className = '', size = 'md', short = fal
   // A round icon button for compact product cards; the full wording is its label and tooltip.
   if (icon) {
     return (
-      <Link to={signedIn ? '/account?tab=wholesale' : '/login'} state={{ from }} onClick={onClick} aria-label={label} title={label} className={`grid size-8 shrink-0 place-items-center rounded-full bg-navy text-white transition-colors hover:bg-blue sm:size-9 ${className}`}>
+      <Link to={signedIn ? '/wholesale/dashboard' : '/wholesale/login'} state={{ from }} onClick={onClick} aria-label={label} title={label} className={`grid size-8 shrink-0 place-items-center rounded-full bg-navy text-white transition-colors hover:bg-blue sm:size-9 ${className}`}>
         {symbol}
       </Link>
     );
@@ -28,7 +28,7 @@ export default function WholesaleLock({ className = '', size = 'md', short = fal
 
   return (
     <Link
-      to={signedIn ? '/account?tab=wholesale' : '/login'}
+      to={signedIn ? '/wholesale/dashboard' : '/wholesale/login'}
       state={{ from }}
       onClick={onClick}
       className={`flex items-center justify-center gap-2 rounded-[10px] border border-blue bg-white px-3 font-bold text-blue transition-colors hover:bg-blue hover:text-white ${height} ${className}`}

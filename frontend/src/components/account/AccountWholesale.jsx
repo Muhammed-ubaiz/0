@@ -20,7 +20,7 @@ function Details({ wholesale }) {
   );
 }
 
-function RequestForm({ initial, onSent }) {
+function RequestForm({ initial, onSent, licence }) {
   const { user, saveBusiness } = useAuth();
   const [values, setValues] = useState(() => ({ ...emptyBusiness, contactName: user.displayName ?? '', ...(initial ?? {}) }));
   const [errors, setErrors] = useState({});
@@ -52,6 +52,7 @@ function RequestForm({ initial, onSent }) {
       <BusinessFields
         values={values}
         errors={errors}
+        licence={licence}
         onChange={(name, value) => {
           setValues((current) => ({ ...current, [name]: value }));
           if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }));
@@ -66,7 +67,8 @@ function RequestForm({ initial, onSent }) {
 }
 
 /** Wholesale access: request it with shop details; our team approves it. */
-export default function AccountWholesale({ onApproved }) {
+// licence: also ask for the trade licence number (the wholesale dashboard).
+export default function AccountWholesale({ onApproved, licence = false }) {
   const { account, withdrawWholesale } = useAuth();
   const wholesale = account.profile?.wholesale ?? { status: 'none' };
   const [withdrawing, setWithdrawing] = useState(false);
@@ -128,7 +130,7 @@ export default function AccountWholesale({ onApproved }) {
           Wholesale packs and prices are for businesses. Send your shop details and our team will approve your account.
         </p>
       )}
-      <RequestForm initial={wholesale.status === 'rejected' ? wholesale : null} onSent={onApproved} />
+      <RequestForm initial={wholesale.status === 'rejected' ? wholesale : null} onSent={onApproved} licence={licence} />
     </div>
   );
 }

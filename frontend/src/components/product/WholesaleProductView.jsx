@@ -31,7 +31,7 @@ function useAccess() {
   const pending = account.wholesaleStatus === 'pending';
   if (!user) {
     return {
-      to: '/login',
+      to: '/wholesale/login',
       from: `${pathname}${search}`,
       icon: Lock,
       label: 'Request Wholesale Account',
@@ -40,14 +40,15 @@ function useAccess() {
   }
   if (pending) {
     return {
-      to: '/account?tab=wholesale',
+      to: '/wholesale/dashboard',
       icon: Clock,
       label: 'View Request Status',
       text: 'Your wholesale account request is being reviewed. You can order this pack as soon as it is approved.',
     };
   }
   return {
-    to: '/account?tab=wholesale',
+    to: '/wholesale/dashboard',
+    from: `${pathname}${search}`,
     icon: Lock,
     label: 'Request Wholesale Account',
     text: 'Wholesale packs are sold to approved business accounts. Add your shop name and address to your account to request access.',

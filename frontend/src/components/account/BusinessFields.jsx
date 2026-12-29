@@ -1,4 +1,4 @@
-import { MapPin, Phone, Store, User } from 'lucide-react';
+import { FileText, MapPin, Phone, Store, User } from 'lucide-react';
 import { EMIRATES } from '../../lib/validation';
 import Field from '../ui/Field';
 
@@ -6,7 +6,8 @@ import Field from '../ui/Field';
 /** Shop details that unlock wholesale packs. Used on the register and account pages. */
 // compact: for the pop-up. No separate contact person (the account name is used) and a
 // three-column layout on wider screens so the whole form fits without scrolling.
-export default function BusinessFields({ values, errors = {}, onChange, compact = false }) {
+// licence: also ask for the trade licence number (optional), on the wholesale application.
+export default function BusinessFields({ values, errors = {}, onChange, compact = false, licence = false }) {
   const bind = (name) => ({
     name,
     value: values[name] ?? '',
@@ -26,6 +27,7 @@ export default function BusinessFields({ values, errors = {}, onChange, compact 
       </Field>
       <Field label="Area or city" icon={MapPin} required autoComplete="address-level2" {...bind('area')} />
       <Field label="Shop address" required autoComplete="street-address" placeholder="Shop number, building, street" className="sm:col-span-2" {...bind('address')} />
+      {licence && <Field label="Trade licence number (optional)" icon={FileText} maxLength={60} className={compact ? '' : 'sm:col-span-2'} {...bind('tradeLicense')} />}
     </div>
   );
 }

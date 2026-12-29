@@ -156,7 +156,7 @@ export function createAdminApi(user, staff) {
       }
       if (can(staff.role, 'customers.write')) {
         const waiting = (await all('customers')).filter((profile) => profile.wholesale?.status === 'pending');
-        if (waiting.length) items.push({ id: 'wholesale', tone: 'warning', text: `${waiting.length} wholesale ${waiting.length === 1 ? 'request' : 'requests'} to review`, to: '/admin/customers?wholesale=pending' });
+        if (waiting.length) items.push({ id: 'wholesale', tone: 'warning', text: `${waiting.length} wholesale ${waiting.length === 1 ? 'request' : 'requests'} to review`, to: '/admin/wholesale' });
       }
       if (can(staff.role, 'enquiries.read')) {
         const fresh = (await all('inquiries', { order: 'createdAt', max: 200 })).filter((item) => item.type !== 'newsletter' && (item.status ?? 'new') === 'new');

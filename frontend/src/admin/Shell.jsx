@@ -35,6 +35,7 @@ const SECTIONS = [
   {
     key: 'customers', label: 'Customers', icon: Users, items: [
       { to: '/admin/customers', label: 'Customers', text: 'Profiles, orders and spending', icon: Users, permission: 'customers.read' },
+      { to: '/admin/wholesale', label: 'Wholesale applications', text: 'Approve or reject business accounts', icon: Store, permission: 'customers.read' },
       { to: '/admin/enquiries', label: 'Enquiries', text: 'Contact and wholesale requests', icon: Inbox, permission: 'enquiries.read' },
     ],
   },

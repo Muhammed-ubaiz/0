@@ -7,7 +7,7 @@ const MAX = 9; // plus "View All"
 
 /**
  * "Shop by category" as a row of round icons with short labels, ending in View All. Two rows of five on
- * phones, one row that scrolls sideways on tablets, and one line on computers. featured: category handles chosen on the dashboard;
+ * phones and tablets (nothing cut off at the edge), and one line of ten on computers. featured: category handles chosen on the dashboard;
  * otherwise categories marked Featured; otherwise all, in display order.
  */
 export default function CategoryRail({ title = 'Shop by Category', featured = [] }) {
@@ -20,11 +20,11 @@ export default function CategoryRail({ title = 'Shop by Category', featured = []
     <section className="pb-2 pt-6 lg:pt-7" aria-labelledby="home-categories">
       <h2 id="home-categories" className="sr-only">{title}</h2>
       <div className="shell">
-        <ul className="no-scrollbar grid grid-cols-5 gap-x-0.5 gap-y-4 min-[360px]:gap-x-1 pb-2 sm:-mx-1 sm:flex sm:snap-x sm:gap-3 sm:overflow-x-auto sm:px-1 xl:justify-between xl:gap-2 xl:overflow-visible">
+        <ul className="grid grid-cols-5 gap-x-0.5 gap-y-4 pb-2 min-[360px]:gap-x-1 sm:gap-x-3 sm:gap-y-5 md:gap-x-6 lg:grid-cols-10 lg:gap-x-2">
           {list.map((category, index) => {
             const Icon = ICONS[category.handle] ?? Package;
             return (
-              <li key={category.handle} className="min-w-0 sm:w-[92px] sm:shrink-0 sm:snap-start lg:w-[104px]">
+              <li key={category.handle} className="min-w-0">
                 <Link to={`/category/${category.handle}`} className="group flex flex-col items-center">
                   <span className={`${circle} ${TONES[index % TONES.length]}`}>
                     <Icon size={26} strokeWidth={1.6} className="size-[22px] sm:size-[26px]" aria-hidden="true" />
@@ -34,7 +34,7 @@ export default function CategoryRail({ title = 'Shop by Category', featured = []
               </li>
             );
           })}
-          <li className="min-w-0 sm:w-[92px] sm:shrink-0 sm:snap-start lg:w-[104px]">
+          <li className="min-w-0">
             <Link to="/categories" className="group flex flex-col items-center">
               <span className={`${circle} bg-white text-navy ring-line`}>
                 <LayoutGrid size={24} strokeWidth={1.6} className="size-[21px] sm:size-[24px]" aria-hidden="true" />
