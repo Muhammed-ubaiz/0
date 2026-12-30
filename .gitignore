@@ -29,3 +29,6 @@ backend/.data/
 
 # Local copies of the catalogue images (backend/scripts/download-images.mjs), too large for git
 /image-migration/
+
+# Local backups (kept on this computer only)
+_backup/
