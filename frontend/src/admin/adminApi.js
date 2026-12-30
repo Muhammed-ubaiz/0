@@ -1,7 +1,6 @@
 // The admin dashboard's data layer: the order server's admin API (/api/admin/*, backend/routes/admin.js),
 // which checks the staff member's role and permission on every request. The pages call
 // `call('/products', { method: 'POST', body })` and never care where data lives.
-// (This replaced the old Firestore and Firebase Storage layer.)
 import { API_BASE, ApiError, api, isApiConfigured } from '../lib/api';
 import { InvalidRequest } from './shared/errors';
 

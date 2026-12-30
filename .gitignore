@@ -12,7 +12,6 @@ serviceAccountKey.json
 
 # Build output and caches
 dist/
-.firebase/
 __pycache__/
 *.pyc
 *.log

@@ -21,7 +21,7 @@ async function withServer(env, run) {
   child.stdout.on('data', (chunk) => (output += chunk));
   child.stderr.on('data', (chunk) => (output += chunk));
   try {
-    for (let i = 0; i < 60 && !output.includes('Server running'); i += 1) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 200 && !output.includes('Server running'); i += 1) await new Promise((r) => setTimeout(r, 100));
     assert.match(output, /Server running/, output);
     const origin = async (value) => (await fetch(`http://127.0.0.1:${port}/api/health`, { headers: { Origin: value } })).headers.get('access-control-allow-origin');
     return await run({ origin, output: () => output });

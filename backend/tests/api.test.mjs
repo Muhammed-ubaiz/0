@@ -80,5 +80,5 @@ test('admin and account routes need a signed-in user', async () => {
 
 test('only the store’s own sites get CORS permission', async () => {
   assert.equal((await call('/api/health', { headers: { Origin: 'https://evil.example' } })).headers.get('access-control-allow-origin'), null);
-  assert.equal((await call('/api/health', { headers: { Origin: 'https://idealpack-store.web.app' } })).headers.get('access-control-allow-origin'), 'https://idealpack-store.web.app');
+  assert.equal((await call('/api/health', { headers: { Origin: 'https://shop.idealpack.example' } })).headers.get('access-control-allow-origin'), 'https://shop.idealpack.example');
 });

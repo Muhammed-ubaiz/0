@@ -1,4 +1,4 @@
-// Who is behind a request's "Authorization: Bearer <token>". Replaces Firebase Auth's verifyIdToken.
+// Who is behind a request's "Authorization: Bearer <token>" (a JWT access token from routes/auth.js).
 // Tokens are the server's own 15-minute JWTs (lib/accounts/tokens.js); the account is read fresh from
 // PostgreSQL on every request, so blocking an account or switching a staff member off works at once.
 import 'dotenv/config';

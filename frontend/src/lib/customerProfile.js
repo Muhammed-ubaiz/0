@@ -1,7 +1,7 @@
 // The signed-in customer's own profile (customers/{uid}): name, phone, delivery addresses and
 // their wholesale request. Wholesale approval stays with the store's admins.
 //
-// PLACEHOLDER: profiles used to be read and written in Firestore straight from the browser. Until
+// PLACEHOLDER: profiles used to be read and written straight from the browser. Until
 // the order server has profile routes backed by PostgreSQL, reading and saving fail with a clear
 // message. Nobody can sign in meanwhile (context/AuthContext.jsx), so no page reaches them.
 // TODO(postgres): GET/PUT /api/account/profile with the signed-in user's token.

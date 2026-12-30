@@ -79,10 +79,9 @@ test('API responses carry security headers and no stack traces', async () => {
 });
 
 test('CORS: only the store’s own sites, with the headers the website sends', async () => {
-  const ok = await fetch(`${base}/api/orders`, { method: 'OPTIONS', headers: { Origin: 'https://idealpack-store.web.app', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,authorization' } });
-  assert.equal(ok.headers.get('access-control-allow-origin'), 'https://idealpack-store.web.app');
+  const ok = await fetch(`${base}/api/orders`, { method: 'OPTIONS', headers: { Origin: 'https://shop.idealpack.example', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,authorization' } });
+  assert.equal(ok.headers.get('access-control-allow-origin'), 'https://shop.idealpack.example');
   assert.match(ok.headers.get('access-control-allow-headers'), /Authorization/i);
-  assert.doesNotMatch(ok.headers.get('access-control-allow-headers'), /X-Firebase-AppCheck/i);
   const evil = await fetch(`${base}/api/orders`, { method: 'OPTIONS', headers: { Origin: 'https://evil.example', 'Access-Control-Request-Method': 'POST' } });
   assert.equal(evil.headers.get('access-control-allow-origin'), null);
 });
