@@ -1,11 +1,7 @@
 // Shared helpers for the admin dashboard: API calls, formatting, CSV, and the metric
 // definitions every page uses (so "revenue" means the same thing everywhere).
-import { uploadToStorage } from './firebaseAdmin';
-
-/** Uploads one image to Firebase Storage and returns its URL (the Storage rules check role, type and size). */
-export async function uploadImage(user, file, folder) {
-  return uploadToStorage(file, folder);
-}
+// Uploads one image through the order server and returns its URL (the server checks role, type and size).
+export { uploadImage } from './adminApi';
 
 export const aed = (value) =>
   `AED ${Number(value || 0).toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

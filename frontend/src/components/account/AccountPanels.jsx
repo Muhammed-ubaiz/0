@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import {
   ArrowRight, BadgeCheck, Calendar, ChevronRight, CircleHelp, Clock, FileText, Heart, Mail, MapPin, MessageCircle, Package, PackageCheck, PackageX, Pencil, Phone, ShoppingBag,
-  ShoppingCart, Store, Trash2, Truck, User,
+  ShoppingCart, Trash2, Truck, User,
 } from 'lucide-react';
 import { useAuth } from '../../context/auth';
 import { useCart, useWishlist } from '../../context/cart';
@@ -29,7 +29,7 @@ function Stat({ icon: Icon, label, value, tone, onClick }) {
 
 /** The account's front page: who you are, your order numbers and your latest orders. */
 export function AccountOverview({ orders, go }) {
-  const { user, account, canBuyWholesale } = useAuth();
+  const { user, account } = useAuth();
   const { totalItems } = useCart();
   const { wishlistCount } = useWishlist();
   const profile = account.profile ?? {};
@@ -54,7 +54,6 @@ export function AccountOverview({ orders, go }) {
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <h2 className="text-[22px] font-bold leading-tight text-navy">{name || 'Your account'}</h2>
-            {canBuyWholesale && <span className="inline-flex items-center gap-1 rounded-full bg-sky px-2.5 py-0.5 text-[12px] font-bold text-blue"><BadgeCheck size={13} aria-hidden="true" /> Wholesale approved</span>}
           </div>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             <p className={fact}><Mail size={16} className="shrink-0 text-blue" aria-hidden="true" /><span className="truncate">{user.email}</span>{user.emailVerified && <BadgeCheck size={15} className="shrink-0 text-success" aria-label="Confirmed" />}</p>
@@ -108,7 +107,6 @@ export function AccountOverview({ orders, go }) {
           { icon: MapPin, title: 'Saved addresses', text: `${(profile.addresses ?? []).length || 'No'} saved for checkout`, tab: 'addresses' },
           { icon: Heart, title: 'My wishlist', text: `${wishlistCount} saved ${wishlistCount === 1 ? 'product' : 'products'}`, tab: 'wishlist' },
           { icon: ShoppingCart, title: 'My cart', text: `${totalItems} ${totalItems === 1 ? 'item' : 'items'} in your cart`, tab: 'cart' },
-          { icon: Store, title: 'Wholesale account', text: canBuyWholesale ? 'Approved: wholesale prices are on' : account.wholesaleStatus === 'pending' ? 'Request waiting for approval' : 'Business prices for shops and restaurants', tab: 'wholesale' },
           { icon: User, title: 'Profile and password', text: 'Name, phone and sign-in', tab: 'profile' },
           { icon: CircleHelp, title: 'Help and support', text: 'WhatsApp, phone, email and FAQs', tab: 'help' },
         ].map((item) => (

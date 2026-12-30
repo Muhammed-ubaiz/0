@@ -1,0 +1,242 @@
+-- AlterEnum
+-- This migration adds more than one value to an enum.
+-- With PostgreSQL versions 11 and earlier, this is not possible
+-- in a single migration. This can be worked around by creating
+-- multiple migrations, each migration adding only one value to
+-- the enum.
+
+
+ALTER TYPE "Channel" ADD VALUE 'both';
+ALTER TYPE "Channel" ADD VALUE 'mixed';
+
+-- DropForeignKey
+ALTER TABLE "Category" DROP CONSTRAINT "Category_parentHandle_fkey";
+
+-- DropForeignKey
+ALTER TABLE "Invoice" DROP CONSTRAINT "Invoice_orderId_fkey";
+
+-- DropForeignKey
+ALTER TABLE "Product" DROP CONSTRAINT "Product_categoryHandle_fkey";
+
+-- AlterTable
+ALTER TABLE "AuditLog" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "action" DROP NOT NULL,
+ALTER COLUMN "details" DROP NOT NULL,
+ALTER COLUMN "at" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "Banner" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "placement" DROP NOT NULL,
+ALTER COLUMN "eyebrow" DROP NOT NULL,
+ALTER COLUMN "heading" DROP NOT NULL,
+ALTER COLUMN "subheading" DROP NOT NULL,
+ALTER COLUMN "desktopImage" DROP NOT NULL,
+ALTER COLUMN "theme" DROP NOT NULL,
+ALTER COLUMN "active" DROP NOT NULL,
+ALTER COLUMN "order" DROP NOT NULL,
+ALTER COLUMN "createdAt" DROP NOT NULL,
+ALTER COLUMN "updatedAt" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "Category" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "name" DROP NOT NULL,
+ALTER COLUMN "description" DROP NOT NULL,
+ALTER COLUMN "order" DROP NOT NULL,
+ALTER COLUMN "featured" DROP NOT NULL,
+ALTER COLUMN "active" DROP NOT NULL,
+ALTER COLUMN "visibility" DROP NOT NULL,
+ALTER COLUMN "createdAt" DROP NOT NULL,
+ALTER COLUMN "updatedAt" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "Counter" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "next" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "Coupon" ALTER COLUMN "title" DROP NOT NULL,
+ALTER COLUMN "type" DROP NOT NULL,
+ALTER COLUMN "value" DROP NOT NULL,
+ALTER COLUMN "minOrder" DROP NOT NULL,
+ALTER COLUMN "active" DROP NOT NULL,
+ALTER COLUMN "rules" DROP NOT NULL,
+ALTER COLUMN "createdAt" DROP NOT NULL,
+ALTER COLUMN "updatedAt" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "CouponRedemption" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "code" DROP NOT NULL,
+ALTER COLUMN "email" DROP NOT NULL,
+ALTER COLUMN "orderId" DROP NOT NULL,
+ALTER COLUMN "at" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "CouponUse" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "code" DROP NOT NULL,
+ALTER COLUMN "email" DROP NOT NULL,
+ALTER COLUMN "at" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "Customer" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "passwordHash" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "CustomerAddress" ALTER COLUMN "fullName" DROP NOT NULL,
+ALTER COLUMN "phone" DROP NOT NULL,
+ALTER COLUMN "emirate" DROP NOT NULL,
+ALTER COLUMN "city" DROP NOT NULL,
+ALTER COLUMN "address" DROP NOT NULL,
+ALTER COLUMN "buildingVilla" DROP NOT NULL,
+ALTER COLUMN "isDefault" DROP NOT NULL,
+ALTER COLUMN "extra" DROP NOT NULL,
+ALTER COLUMN "position" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "EmailLog" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "type" DROP NOT NULL,
+ALTER COLUMN "recipient" DROP NOT NULL,
+ALTER COLUMN "status" DROP NOT NULL,
+ALTER COLUMN "attempts" DROP NOT NULL,
+ALTER COLUMN "payload" DROP NOT NULL,
+ALTER COLUMN "createdAt" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "Inquiry" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "type" DROP NOT NULL,
+ALTER COLUMN "name" DROP NOT NULL,
+ALTER COLUMN "email" DROP NOT NULL,
+ALTER COLUMN "message" DROP NOT NULL,
+ALTER COLUMN "details" DROP NOT NULL,
+ALTER COLUMN "status" DROP NOT NULL,
+ALTER COLUMN "notes" DROP NOT NULL,
+ALTER COLUMN "createdAt" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "InventoryMovement" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "productHandle" DROP NOT NULL,
+ALTER COLUMN "change" DROP NOT NULL,
+ALTER COLUMN "before" DROP NOT NULL,
+ALTER COLUMN "after" DROP NOT NULL,
+ALTER COLUMN "reason" DROP NOT NULL,
+ALTER COLUMN "by" DROP NOT NULL,
+ALTER COLUMN "at" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "Invoice" ALTER COLUMN "orderId" DROP NOT NULL,
+ALTER COLUMN "kind" DROP NOT NULL,
+ALTER COLUMN "issuedAt" DROP NOT NULL,
+ALTER COLUMN "document" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "Order" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "channel" DROP NOT NULL,
+ALTER COLUMN "email" DROP NOT NULL,
+ALTER COLUMN "customerDetails" DROP NOT NULL,
+ALTER COLUMN "shippingAddress" DROP NOT NULL,
+ALTER COLUMN "subtotal" DROP NOT NULL,
+ALTER COLUMN "discount" DROP NOT NULL,
+ALTER COLUMN "deliveryFee" DROP NOT NULL,
+ALTER COLUMN "vatRate" DROP NOT NULL,
+ALTER COLUMN "vatIncluded" DROP NOT NULL,
+ALTER COLUMN "pricesIncludeVat" DROP NOT NULL,
+ALTER COLUMN "totalAmount" DROP NOT NULL,
+ALTER COLUMN "currency" DROP NOT NULL,
+ALTER COLUMN "paymentMethod" DROP NOT NULL,
+ALTER COLUMN "paymentStatus" DROP NOT NULL,
+ALTER COLUMN "orderStatus" DROP NOT NULL,
+ALTER COLUMN "statusHistory" DROP NOT NULL,
+ALTER COLUMN "restocked" DROP NOT NULL,
+ALTER COLUMN "createdAt" DROP NOT NULL,
+ALTER COLUMN "updatedAt" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "OrderItem" ALTER COLUMN "productHandle" DROP NOT NULL,
+ALTER COLUMN "title" DROP NOT NULL,
+ALTER COLUMN "mode" DROP NOT NULL,
+ALTER COLUMN "quantity" DROP NOT NULL,
+ALTER COLUMN "unitPrice" DROP NOT NULL,
+ALTER COLUMN "lineTotal" DROP NOT NULL,
+ALTER COLUMN "extra" DROP NOT NULL,
+ALTER COLUMN "position" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "PaymentEvent" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "provider" DROP NOT NULL,
+ALTER COLUMN "eventId" DROP NOT NULL,
+ALTER COLUMN "type" DROP NOT NULL,
+ALTER COLUMN "applied" DROP NOT NULL,
+ALTER COLUMN "receivedAt" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "PrivateSetting" ALTER COLUMN "value" DROP NOT NULL,
+ALTER COLUMN "updatedAt" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "Product" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "title" DROP NOT NULL,
+ALTER COLUMN "description" DROP NOT NULL,
+ALTER COLUMN "vendor" DROP NOT NULL,
+ALTER COLUMN "channel" DROP NOT NULL,
+ALTER COLUMN "status" DROP NOT NULL,
+ALTER COLUMN "price" DROP NOT NULL,
+DROP COLUMN "images",
+ADD COLUMN     "images" JSONB,
+ALTER COLUMN "inStock" DROP NOT NULL,
+ALTER COLUMN "lowStockThreshold" DROP NOT NULL,
+ALTER COLUMN "tiers" DROP NOT NULL,
+ALTER COLUMN "quoteOnly" DROP NOT NULL,
+ALTER COLUMN "wholesaleAvailable" DROP NOT NULL,
+ALTER COLUMN "flags" DROP NOT NULL,
+ALTER COLUMN "createdAt" DROP NOT NULL,
+ALTER COLUMN "updatedAt" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "ProductVariant" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "name" DROP NOT NULL,
+ALTER COLUMN "price" DROP NOT NULL,
+ALTER COLUMN "position" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "RateLimit" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "count" DROP NOT NULL,
+ALTER COLUMN "resetAt" DROP NOT NULL,
+ALTER COLUMN "expiresAt" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "Setting" ALTER COLUMN "value" DROP NOT NULL,
+ALTER COLUMN "updatedAt" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "StaffMember" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "passwordHash" DROP NOT NULL;
+
+-- AlterTable
+ALTER TABLE "WholesaleAccount" ADD COLUMN     "extra" JSONB NOT NULL DEFAULT '{}',
+ALTER COLUMN "status" DROP NOT NULL,
+ALTER COLUMN "businessName" DROP NOT NULL,
+ALTER COLUMN "contactName" DROP NOT NULL,
+ALTER COLUMN "emirate" DROP NOT NULL,
+ALTER COLUMN "area" DROP NOT NULL,
+ALTER COLUMN "address" DROP NOT NULL,
+ALTER COLUMN "tradeLicense" DROP NOT NULL,
+ALTER COLUMN "requestedAt" DROP NOT NULL,
+ALTER COLUMN "reviewNote" DROP NOT NULL,
+ALTER COLUMN "createdAt" DROP NOT NULL,
+ALTER COLUMN "updatedAt" DROP NOT NULL;
+
+-- CreateTable
+CREATE TABLE "WholesalePrice" (
+    "handle" TEXT NOT NULL,
+    "price" DECIMAL(10,2),
+    "compareAtPrice" DECIMAL(10,2),
+    "wholesalePrice" DECIMAL(10,2),
+    "tiers" JSONB,
+    "variantPrices" JSONB,
+    "updatedAt" TIMESTAMPTZ,
+    "extra" JSONB NOT NULL DEFAULT '{}',
+
+    CONSTRAINT "WholesalePrice_pkey" PRIMARY KEY ("handle")
+);
+
+-- AddForeignKey
+ALTER TABLE "Invoice" ADD CONSTRAINT "Invoice_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+

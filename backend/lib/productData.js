@@ -87,6 +87,69 @@ export const wholesaleMoq = (product) => {
   return Number.isInteger(moq) && moq > 0 ? moq : 1;
 };
 
+// ---- Private wholesale prices ---------------------------------------------------------
+//
+// Wholesale prices are only for approved wholesale accounts and staff, so they never sit in the
+// public product record that anyone can read. They are kept in WHOLESALE_PRICES/{handle} instead:
+//   price, compare_at_price  a wholesale-only product's own prices (its `price` is a wholesale price)
+//   variantPrices            a wholesale-only product's option prices, by option name
+//   wholesalePrice, tiers    `wholesale.price` and `wholesale.tiers` of any product
+// The public record has those fields emptied and `wholesalePricesPrivate: true`, which marks
+// it as safe for anyone outside staff to read.
+
+export const WHOLESALE_PRICES = 'wholesalePrices';
+
+const priceOrNull = (value) => (isValidPrice(value) ? Number(value) : null);
+
+/** { public, prices }: the record anyone may read, and the wholesale prices (null when it has none). */
+export function splitWholesalePrices(product) {
+  const wholesaleOnly = channelOf(product) === 'wholesale';
+  const wholesale = product?.wholesale && typeof product.wholesale === 'object' ? product.wholesale : null;
+  const variants = Array.isArray(product?.variants) ? product.variants : null;
+  const tiers = (Array.isArray(wholesale?.tiers) ? wholesale.tiers : []).filter((tier) => tier && isValidPrice(tier.price)).map((tier) => ({ ...tier, price: Number(tier.price) }));
+  const variantPrices = {};
+  if (wholesaleOnly) for (const option of variants ?? []) if (option?.name != null && isValidPrice(option.price)) variantPrices[option.name] = Number(option.price);
+
+  const prices = {
+    price: wholesaleOnly ? priceOrNull(product.price) : null,
+    compare_at_price: wholesaleOnly ? priceOrNull(product.compare_at_price) : null,
+    variantPrices,
+    wholesalePrice: priceOrNull(wholesale?.price),
+    tiers,
+  };
+  const hasPrices = prices.price != null || prices.compare_at_price != null || prices.wholesalePrice != null || tiers.length > 0 || Object.keys(variantPrices).length > 0;
+
+  const open = { ...product, channel: channelOf(product), wholesalePricesPrivate: true };
+  if (wholesaleOnly) {
+    open.price = null;
+    open.compare_at_price = null;
+    if (variants) open.variants = variants.map((option) => ({ ...option, price: null }));
+  }
+  if (wholesale) open.wholesale = { ...wholesale, price: null, tiers: [] };
+  return { public: open, prices: hasPrices ? prices : null };
+}
+
+/** The product with its private wholesale prices put back (staff, approved wholesale accounts, the order server). */
+export function joinWholesalePrices(product, prices) {
+  if (!product || !prices || typeof prices !== 'object') return product;
+  const joined = { ...product };
+  if (isValidPrice(prices.price)) joined.price = Number(prices.price);
+  if (isValidPrice(prices.compare_at_price)) joined.compare_at_price = Number(prices.compare_at_price);
+  const named = prices.variantPrices && typeof prices.variantPrices === 'object' ? prices.variantPrices : {};
+  if (Array.isArray(product.variants) && Object.keys(named).length) {
+    joined.variants = product.variants.map((option) => (isValidPrice(named[option?.name]) ? { ...option, price: Number(named[option.name]) } : option));
+  }
+  const tiers = Array.isArray(prices.tiers) ? prices.tiers.filter((tier) => tier && isValidPrice(tier.price)) : [];
+  if (isValidPrice(prices.wholesalePrice) || tiers.length) {
+    joined.wholesale = {
+      ...(product.wholesale ?? {}),
+      price: isValidPrice(prices.wholesalePrice) ? Number(prices.wholesalePrice) : (product.wholesale?.price ?? null),
+      tiers: tiers.length ? tiers : (product.wholesale?.tiers ?? []),
+    };
+  }
+  return joined;
+}
+
 // ---- Pack quantity --------------------------------------------------------------------
 
 export const MAX_PACK = 100_000;

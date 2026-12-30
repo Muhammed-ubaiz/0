@@ -8,15 +8,16 @@
 // `trust proxy` (which Cloud Functions switches on) is not used.
 //
 //   0  local development: no proxy; the socket address is the client.
-//   1  the function's own URL: Google's front end appended the client (right-most entry).
-//   2  behind Firebase Hosting (https://idealpack-store.web.app/api/...): Hosting appended the
-//      client, then Google's front end appended Hosting's address (client is 1 from the right).
+//   1  behind one proxy: it appended the client (right-most entry).
+//   2  behind a CDN plus a load balancer: the CDN appended the client, then the load balancer
+//      appended the CDN's address (client is 1 from the right).
 //
-// The production default is 2 (Hosting) and must be confirmed with one live request after
+// The production default is 2 and must be confirmed with one live request after
 // deployment (IP_DIAGNOSTICS=1 shows what the server sees; see LAUNCH_CHECKLIST.md).
 //
-// Rate limits are counted in Firestore when the server uses Firestore, so they hold across all
-// instances (Cloud Functions runs up to 3), and in memory otherwise (one process, development).
+// Rate limits are counted in Redis when REDIS_URL is set, otherwise in the shared database when the
+// store is one (so they hold across all server instances), and in memory with the local file
+// store (one process, development).
 // Forms also have limits per email and phone and a store-wide cap, so a forged or rotating
 // address gains nothing beyond those.
 import { createHash } from 'node:crypto';
@@ -77,15 +78,31 @@ export function clientIp(req, hops) {
 
 const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 40);
 
+// INCR and set the expiry in one step, so a counter can never be left without one.
+const COUNT_SCRIPT = `local count = redis.call('INCR', KEYS[1])
+if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
+return count`;
+
 /**
  * Fixed-window counters. `hit(rule, key)` counts one request and says whether it's within the
- * limit. Firestore (shared by all instances) when `store` is the Firestore driver, otherwise
- * memory. If Firestore can't be reached the memory count still applies, so a database hiccup
- * neither blocks every customer nor removes the limit.
+ * limit. In Redis when one is given, else in the store (shared by all instances) when it is a
+ * shared database, otherwise memory. If Redis or the database can't be reached the memory count
+ * still applies, so an outage neither blocks every customer nor removes the limit.
  */
-export function createRateLimiter({ store = null, clock = () => Date.now(), log = console } = {}) {
+export function createRateLimiter({ store = null, redis = null, clock = () => Date.now(), log = console } = {}) {
   const memory = new Map();
-  const shared = store?.name === 'firestore';
+  // The local file store belongs to one process: memory counts are enough there.
+  const sharedStore = Boolean(store) && store.name !== 'file';
+  const shared = Boolean(redis) || sharedStore;
+  const backend = redis ? 'redis' : sharedStore ? 'database' : 'memory';
+  let lastWarning = 0;
+
+  function warn(message) {
+    const now = Date.now();
+    if (now - lastWarning < 60_000) return; // once a minute at most
+    lastWarning = now;
+    log.warn(message);
+  }
 
   function countInMemory(id, windowMs, now) {
     const entry = memory.get(id);
@@ -98,11 +115,16 @@ export function createRateLimiter({ store = null, clock = () => Date.now(), log 
     return memory.get(id).count;
   }
 
+  async function countInRedis(id, windowMs) {
+    // Kept a little past the window so a slow clock can't reset it early; the key is unique per window.
+    return Number(await redis.eval(COUNT_SCRIPT, 1, `rl:${id}`, String(windowMs + 5000)));
+  }
+
   async function countShared(id, windowMs, now, resetAt) {
     return store.transaction(async (tx) => {
       const doc = await tx.get('rateLimits', id);
       const count = (doc?.count ?? 0) + 1;
-      // expiresAt lets a Firestore TTL policy delete old counters (see LAUNCH_CHECKLIST.md).
+      // expiresAt lets a cleanup job delete old counters.
       tx.set('rateLimits', id, { count, resetAt: new Date(resetAt).toISOString(), expiresAt: new Date(resetAt + windowMs).toISOString() });
       return count;
     });
@@ -117,9 +139,9 @@ export function createRateLimiter({ store = null, clock = () => Date.now(), log 
     let count;
     if (shared) {
       try {
-        count = await countShared(id, rule.windowMs, now, resetAt);
+        count = redis ? await countInRedis(id, rule.windowMs) : await countShared(id, rule.windowMs, now, resetAt);
       } catch (error) {
-        log.warn(`[RateLimit] Shared counter unavailable, using this instance's count: ${error.message}`);
+        warn(`[RateLimit] Shared counter unavailable, using this instance's count: ${error.code ?? error.message}`);
         count = countInMemory(id, rule.windowMs, now);
       }
     } else {
@@ -128,7 +150,7 @@ export function createRateLimiter({ store = null, clock = () => Date.now(), log 
     return { allowed: count <= rule.max, count, retryAfter: Math.max(1, Math.ceil((resetAt - now) / 1000)) };
   }
 
-  return { hit, shared };
+  return { hit, shared, backend };
 }
 
 export const TOO_MANY = 'Too many requests. Please wait a few minutes or contact us on WhatsApp.';
@@ -188,40 +210,4 @@ export function securityHeaders(req, res, next) {
   // Nothing personal is cached by browsers or shared caches unless a route says otherwise.
   if (!res.get('Cache-Control')) res.set('Cache-Control', 'no-store');
   next();
-}
-
-// ---- App Check --------------------------------------------------------------------------------
-
-/**
- * Firebase App Check for the API. APPCHECK_MODE: off (default), monitor (verify and log, never
- * refuse: for the rollout), enforce (refuse requests without a valid token). The browser sends
- * the token in X-Firebase-AppCheck once the website has a site key (VITE_APPCHECK_SITE_KEY).
- */
-export function appCheckMiddleware({ mode = 'off', verify, log = console, exempt = [] }) {
-  const setting = ['monitor', 'enforce'].includes(mode) ? mode : 'off';
-  const counts = { valid: 0, missing: 0, invalid: 0 };
-  const middleware = async (req, res, next) => {
-    // Mounted at /api, req.path loses that prefix, so the exemptions are matched on the full URL.
-    const fullPath = String(req.originalUrl ?? req.path ?? '').split('?')[0];
-    if (setting === 'off' || exempt.some((path) => fullPath.startsWith(path))) return next();
-    const token = req.get('X-Firebase-AppCheck');
-    let outcome = 'missing';
-    if (token) {
-      try {
-        await verify(token);
-        outcome = 'valid';
-      } catch {
-        outcome = 'invalid';
-      }
-    }
-    counts[outcome] += 1;
-    if (outcome !== 'valid') {
-      if (setting === 'enforce') return res.status(401).json({ error: 'This request could not be verified. Please reload the page and try again.' });
-      if ((counts.missing + counts.invalid) % 50 === 1) log.warn(`[AppCheck] monitor: ${outcome} token on ${req.method} ${req.path} (valid ${counts.valid}, missing ${counts.missing}, invalid ${counts.invalid})`);
-    }
-    return next();
-  };
-  middleware.mode = setting;
-  middleware.counts = counts;
-  return middleware;
 }

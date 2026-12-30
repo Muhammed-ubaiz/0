@@ -65,7 +65,7 @@ function ProductView({ handle }) {
   const product = getProduct(handle);
   const navigate = useNavigate();
   const { addToCart } = useCart();
-  const { user, canBuyWholesale } = useAuth();
+  const { user, canBuyWholesale, wholesalePricesReady } = useAuth();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const comparing = compareList.use();
   const recent = recentlyViewed.use();
@@ -120,7 +120,9 @@ function ProductView({ handle }) {
   const range = retailPriceRange(product);
   const perPiece = pricePerPiece(price, pack.pieces);
   const priced = isValidPrice(price);
-  const inStock = (variant ?? product).in_stock !== false && priced;
+  // A wholesale price that is hidden (no approved account) or still loading doesn't make the pack out of stock.
+  const priceHidden = mode === 'wholesale' && (!canBuyWholesale || !wholesalePricesReady);
+  const inStock = (variant ?? product).in_stock !== false && (priced || priceHidden);
   const materials = materialsOf(product).map((id) => MATERIALS.find((item) => item.id === id).label);
   const name = shortTitle(product);
   // Wholesale packs and retail products are listed separately, so related items stay on the same side.
@@ -249,7 +251,7 @@ function ProductView({ handle }) {
     <Seo
       title={name}
       path={`/product/${product.handle}`}
-      description={`${name}${priced ? `, ${range.varies && !wholesale ? `from ${formatAED(range.from)}` : formatAED(price)}` : ''}. ${product.description.startsWith(product.title) ? 'Delivered across the UAE.' : product.description}`}
+      description={`${name}${priced && !wholesale ? `, ${range.varies ? `from ${formatAED(range.from)}` : formatAED(price)}` : ''}. ${product.description.startsWith(product.title) ? 'Delivered across the UAE.' : product.description}`}
       image={imageUrl(images[0], 1200)}
       type="product"
       jsonLd={[

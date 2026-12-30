@@ -97,7 +97,7 @@ after(() => {
 });
 
 test('orders without a valid sign-in are refused and nothing is saved', async () => {
-  Object.assign(process.env, { STORE_DRIVER: 'file', LOCAL_DATA_DIR: dir });
+  Object.assign(process.env, { STORE_DRIVER: process.env.STORE_DRIVER || 'file', LOCAL_DATA_DIR: dir });
   delete process.env.ALLOW_GUEST_ORDERS;
   fs.writeFileSync(path.join(dir, 'products.json'), JSON.stringify({ cup }));
   const { app } = await import('../server.js');

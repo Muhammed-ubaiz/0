@@ -1,7 +1,11 @@
 import { createElement } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, Boxes, Check, CircleAlert, Clock, FileText, LifeBuoy, Loader2, LogOut, Package, RefreshCw, ShoppingBag, ShoppingCart, Store, X } from 'lucide-react';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowRight, BadgeCheck, Boxes, Check, CircleAlert, Clock, FileText, LayoutDashboard, LifeBuoy, Loader2, LogOut, Package, RefreshCw, ShoppingBag, ShoppingCart, Store, User, X } from 'lucide-react';
+import AccountOrders from '../components/account/AccountOrders';
+import AccountPassword from '../components/account/AccountPassword';
+import AccountProfile from '../components/account/AccountProfile';
 import AccountWholesale from '../components/account/AccountWholesale';
+import useOrders from '../components/account/useOrders';
 import Button from '../components/ui/Button';
 import { Breadcrumbs } from '../components/ui/PageIntro';
 import Seo from '../components/ui/Seo';
@@ -18,6 +22,35 @@ const STATUS = {
 };
 
 const inStock = wholesaleProducts.filter((product) => product.in_stock !== false).length;
+
+const TABS = [
+  { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { key: 'orders', label: 'Orders', icon: Package },
+  { key: 'settings', label: 'Account settings', short: 'Settings', icon: User },
+];
+
+/** A customer account on a wholesale page: the two kinds of account are separate. */
+function CustomerAccount() {
+  const { user, signOut } = useAuth();
+  return (
+    <div className="bg-[#f4f7fb]">
+      <Seo title="Wholesale dashboard" noindex />
+      <div className="shell grid min-h-[60vh] place-items-center py-10">
+        <div className="w-full max-w-lg rounded-[20px] bg-white p-6 text-center ring-1 ring-line sm:p-8">
+          <span className="mx-auto grid size-12 place-items-center rounded-full bg-sky text-brand"><Store size={22} aria-hidden="true" /></span>
+          <h1 className="mt-4 text-[22px] font-bold text-navy">This is a customer account</h1>
+          <p className="mt-2 text-[14.5px] leading-relaxed text-ink/75">
+            {user.email} is a customer account. Wholesale accounts are separate: sign out, then sign in with your wholesale account or apply with your business email.
+          </p>
+          <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
+            <button type="button" onClick={signOut} className="flex h-11 items-center justify-center gap-2 rounded-full bg-navy text-[14px] font-bold text-white hover:bg-brand"><LogOut size={16} aria-hidden="true" /> Sign out</button>
+            <Link to="/account" className="flex h-11 items-center justify-center rounded-full text-[14px] font-bold text-navy ring-1 ring-line hover:bg-mist">My customer account</Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /** Account created → shop details sent → approved, from the customer's wholesale status. */
 function Steps({ status }) {
@@ -68,10 +101,12 @@ function Shortcut({ to, icon, title, text, badge }) {
 
 /** The wholesale customer's home: approval status, shop details and shortcuts for ordering. */
 export default function WholesaleDashboard() {
-  const { user, loading } = useAuth();
+  const { user, loading, account } = useAuth();
   const { search } = useLocation();
   if (loading) return <div className="min-h-[60vh]" aria-busy="true" />;
   if (!user) return <Navigate to="/wholesale/login" replace state={{ from: `/wholesale/dashboard${search}` }} />;
+  // Wholesale accounts only.
+  if (account.status === 'ready' && account.type !== 'wholesale') return <CustomerAccount />;
   // Keyed by the account, so nothing from one customer is ever shown to the next.
   return <Board key={user.uid} />;
 }
@@ -80,6 +115,13 @@ function Board() {
   const { user, account, canBuyWholesale, signOut, reloadAccount } = useAuth();
   const { totalItems } = useCart();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find((item) => item.key === params.get('tab')) ?? TABS[0];
+  const go = (key) => {
+    setParams(key === 'overview' ? {} : { tab: key });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const orders = useOrders();
   const status = STATUS[account.wholesaleStatus] ? account.wholesaleStatus : 'none';
   const wholesale = account.profile?.wholesale;
   const name = account.profile?.name || user.displayName || '';
@@ -103,9 +145,27 @@ function Board() {
     );
   } else if (!ready) {
     body = <p className="flex items-center gap-2 text-[14.5px] text-ink/75"><Loader2 size={17} className="animate-spin" aria-hidden="true" /> Loading your account…</p>;
+  } else if (tab.key === 'orders') {
+    body = <AccountOrders key={params.get('status') ?? 'all'} orders={orders} />;
+  } else if (tab.key === 'settings') {
+    body = (
+      <div className="space-y-8">
+        <AccountProfile key={account.profile?.updatedAt ?? 'profile'} />
+        <AccountPassword />
+      </div>
+    );
   } else {
     body = <AccountWholesale licence />;
   }
+  const titles = {
+    orders: ['Orders', 'Every order placed on this account, with its status, payment and tracking.'],
+    settings: ['Account settings', 'Your name and phone number, and how you sign in.'],
+    overview: [
+      status === 'none' ? 'Apply for wholesale' : status === 'rejected' ? 'Update your application' : 'Business details',
+      status === 'approved' ? 'Your business account can order wholesale packs at tier prices.' : status === 'pending' ? 'Our team is checking your shop details. You’ll see the result here.' : '',
+    ],
+  };
+  const [title, intro] = titles[tab.key];
 
   return (
     <div className="bg-[#f4f7fb]">
@@ -138,19 +198,33 @@ function Board() {
           </div>
         </section>
 
-        {ready && <div className="mt-4"><Steps status={status} /></div>}
+        {ready && tab.key === 'overview' && <div className="mt-4"><Steps status={status} /></div>}
+
+        <div role="tablist" aria-label="Wholesale dashboard" className="no-scrollbar mt-4 flex gap-1 overflow-x-auto rounded-full bg-white p-1 ring-1 ring-line sm:w-fit">
+          {TABS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={tab.key === item.key}
+              onClick={() => go(item.key)}
+              className={`flex h-10 flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-bold transition-colors sm:flex-none ${tab.key === item.key ? 'bg-navy text-white' : 'text-navy hover:bg-mist'}`}
+            >
+              {createElement(item.icon, { size: 16, 'aria-hidden': 'true' })}
+              <span className="sm:hidden">{item.short ?? item.label}</span>
+              <span className="max-sm:hidden">{item.label}</span>
+              {item.key === 'orders' && orders.status === 'ready' && orders.list.length > 0 && (
+                <span className={`rounded-full px-1.5 text-[11px] leading-[18px] ${tab.key === item.key ? 'bg-white/20' : 'bg-sky text-brand'}`}>{orders.list.length}</span>
+              )}
+            </button>
+          ))}
+        </div>
 
         <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
           <section aria-labelledby="business-title" className="min-w-0 rounded-[20px] bg-white p-4 ring-1 ring-line sm:p-6">
-            <h2 id="business-title" className="text-[20px] font-bold text-navy sm:text-[22px]">
-              {status === 'none' ? 'Apply for wholesale' : status === 'rejected' ? 'Update your application' : 'Business details'}
-            </h2>
+            <h2 id="business-title" className="text-[20px] font-bold text-navy sm:text-[22px]">{title}</h2>
             {/* Applying or re-applying: the form gives its own short introduction. */}
-            {(status === 'approved' || status === 'pending') ? (
-              <p className="mb-5 mt-1 text-[14px] leading-relaxed text-ink/70">
-                {status === 'approved' ? 'Your business account can order wholesale packs at tier prices.' : 'Our team is checking your shop details. You’ll see the result here.'}
-              </p>
-            ) : <div className="mb-4" />}
+            {intro ? <p className="mb-5 mt-1 text-[14px] leading-relaxed text-ink/70">{intro}</p> : <div className="mb-4" />}
             {body}
           </section>
 
@@ -159,7 +233,7 @@ function Board() {
               <h2 className="px-2.5 pb-1 pt-1.5 md:col-span-2 text-[13px] font-bold uppercase tracking-[0.08em] text-ink/55">Shortcuts</h2>
               <Shortcut to="/wholesale#wholesale-catalogue" icon={Boxes} title="Wholesale catalogue" text={`${inStock} bulk packs in stock`} />
               <Shortcut to="/wholesale#bulk-enquiry" icon={FileText} title="Request a quote" text="Prices for large or custom orders" />
-              <Shortcut to="/account?tab=orders" icon={Package} title="My orders" text="Status, payment and tracking" />
+              <Shortcut to="/wholesale/dashboard?tab=orders" icon={Package} title="My orders" text="Status, payment and tracking" />
               <Shortcut to="/cart" icon={ShoppingCart} title="Cart" text="Review and check out" badge={totalItems || null} />
               <Shortcut to="/shop" icon={ShoppingBag} title="Retail store" text="Single packs at retail prices" />
               <Shortcut to="/contact" icon={LifeBuoy} title="Help and support" text="Talk to our sales team" />

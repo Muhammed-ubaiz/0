@@ -1,4 +1,4 @@
-// The per-customer cart store (src/lib/cartStore.js) with a pretend Firestore. Run with: npm test
+// The per-customer cart store (src/lib/cartStore.js) with a pretend backend. Run with: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCartStore } from '../src/lib/cartStore.js';
@@ -10,7 +10,7 @@ const add = (handle, amount = 1) => (items) => {
   return [[key, item(handle, (items.get(key)?.quantity ?? 0) + amount, items.get(key)?.addedAt ?? 1)]];
 };
 
-/** Firestore stand-in: snapshots and saves only complete when the test says so. */
+/** Backend stand-in: snapshots and saves only complete when the test says so. */
 function setup(options) {
   const listens = [];
   const saves = [];

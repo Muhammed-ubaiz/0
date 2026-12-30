@@ -1,26 +1,25 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '../context/auth';
 import { api as apiCall, apiFile } from '../lib/api';
-import { isFirebaseConfigured } from '../firebase';
 import { adminSignInSnapshot, isSigningIn, isTrustedAdminSession, noteAuthState, subscribeAdminSignIn } from './adminSignIn';
-import { createAdminApi, readStaff } from './firebaseAdmin';
+import { createAdminApi, readStaff } from './adminApi';
 import { ROLES, can, permissionsFor } from './shared/roles';
 import { SessionContext } from './useSession';
 
 /** A message the person signing in can act on, for each way the role check can fail. */
 function explain(error) {
-  if (!isFirebaseConfigured) return 'Firebase is not set up on this site (VITE_FIREBASE_API_KEY, VITE_FIREBASE_APP_ID).';
-  if (error.status === 403) return 'Your access could not be checked: the Firestore security rules may not be deployed yet.';
+  if (error.unavailable) return 'The order server could not be reached, so your access could not be checked.';
   return error.message || 'Your access could not be checked. Please try again.';
 }
 
-// The signed-in staff member, from their admins/{uid} record in Firestore. It is read again
-// on every sign-in and page load, so a role change applies straight away. Firestore's rules
-// check the same record on every read and write; hiding menu items here is only convenience.
+// The signed-in staff member, from the order server (/api/admin/me). It is read again on every
+// sign-in and page load, so a role change applies straight away. The server checks the role on
+// every request; hiding menu items here is only convenience.
 export function AdminSessionProvider({ children }) {
+  // Inside the dashboard, useAuth() is staff sign-in (staffAuth.jsx), not the store's customers.
   const { user: authUser, loading, isAuthConfigured, signOut } = useAuth();
   const [staff, setStaff] = useState({ status: 'loading', data: null, error: '' });
-  // A session Firebase restored from the browser is never used here: the dashboard
+  // A session restored from the browser is never used here: the dashboard
   // always starts at the login form (see adminSignIn.js).
   // Re-checked whenever the login form starts or finishes a sign-in.
   const signInState = useSyncExternalStore(subscribeAdminSignIn, adminSignInSnapshot);
@@ -47,13 +46,13 @@ export function AdminSessionProvider({ children }) {
     }
     Promise.resolve()
       .then(() => !cancelled && setStaff((current) => ({ ...current, status: 'loading' })))
-      // No record: no access. Admins are added by an admin (Settings → Team), or the first one
-      // on the server (backend/scripts/set-role.js) or in the Firebase console.
+      // No role: no access. Admins are added by an admin (Settings → Team), or the first one
+      // through ADMIN_EMAILS on the server.
       .then(() => readStaff(user))
       .then((record) => {
         if (cancelled) return;
         if (!record) return setStaff({ status: 'denied', data: null, error: '' });
-        setStaff({ status: 'ready', data: { ...record, api: createAdminApi(user, record) }, error: '' });
+        setStaff({ status: 'ready', data: { ...record, api: createAdminApi(user) }, error: '' });
       })
       .catch((error) => {
         if (cancelled) return;

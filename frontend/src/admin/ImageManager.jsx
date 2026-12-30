@@ -11,13 +11,13 @@ import { cx } from './hooks';
  * Image list with uploads, previews and ordering. The first image is the main one.
  * `max` 1 turns it into a single-image picker (categories, banners, logo).
  *
- * Uploads need Firebase Storage (new buckets need the Blaze plan). They are ready in the code and
- * switch on with VITE_STORAGE_ENABLED=true at build time once Storage exists. Until then, images
- * are added by link, from hosts the store's security policy (firebase.json, img-src) displays.
+ * Uploads go through the order server (POST /api/admin/uploads). They switch on with
+ * VITE_STORAGE_ENABLED=true at build time once the server has image storage. Until then, images
+ * are added by link, from the hosts below.
  */
 const STORAGE_ENABLED = import.meta.env.VITE_STORAGE_ENABLED === 'true';
-// The store's own photos (public/img) and Firebase Storage. The old Shopify store isn't accepted: it is being closed.
-const IMAGE_HOSTS = ['idealpack-store.web.app', 'idealpack-store.firebaseapp.com', 'firebasestorage.googleapis.com'];
+// The store's own photos (public/img). The old Shopify store isn't accepted: it is being closed.
+const IMAGE_HOSTS = ['idealpack-store.web.app'];
 function linkProblem(link) {
   let parsed;
   try {
@@ -92,7 +92,7 @@ export default function ImageManager({ value, onChange, folder, max = 12, label 
                 add(event.dataTransfer.files);
               }}
               disabled={busy > 0 || !STORAGE_ENABLED}
-              title={STORAGE_ENABLED ? undefined : 'Uploads start once Firebase Storage is switched on'}
+              title={STORAGE_ENABLED ? undefined : 'Uploads start once image storage is set up on the server'}
               className={cx('flex w-full flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-line bg-white text-[12px] font-semibold text-ink/65 transition-colors hover:border-brand/50 hover:text-brand', max === 1 ? 'aspect-[16/7]' : 'aspect-square')}
             >
               {busy ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <ImagePlus size={20} aria-hidden="true" />}
@@ -126,7 +126,7 @@ export default function ImageManager({ value, onChange, folder, max = 12, label 
         </div>
       )}
       <p className="mt-1 text-[12px] text-ink/65">{hint ?? 'JPG, PNG or WebP, up to 5 MB each. Drag to the box or click to upload.'}</p>
-      {!STORAGE_ENABLED && <p className="mt-1 text-[12px] text-[#8a5a00]">Image uploads start once Firebase Storage is switched on (it needs the Blaze plan). Until then, paste a link to an image already on idealpackstore.com.</p>}
+      {!STORAGE_ENABLED && <p className="mt-1 text-[12px] text-[#8a5a00]">Image uploads start once image storage is set up on the server. Until then, paste a link to an image already on the store’s site.</p>}
     </div>
   );
 }

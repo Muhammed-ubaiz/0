@@ -42,11 +42,14 @@ const Policy = lazy(() => import('./pages/Policy'));
 const Register = lazy(() => import('./pages/Register'));
 const Wishlist = lazy(() => import('./pages/Wishlist'));
 const WholesaleDashboard = lazy(() => import('./pages/WholesaleDashboard'));
+// Wholesale accounts are separate from customer accounts, with their own sign-in and sign-up.
+const WholesaleLogin = lazy(() => import('./pages/wholesale/WholesaleLogin'));
+const WholesaleSignup = lazy(() => import('./pages/wholesale/WholesaleSignup'));
 // The admin dashboard is its own app with its own layout (no store header or footer).
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
-// Keeps links from the current Shopify-style URLs working. Firebase Hosting
-// also redirects these with a 301 (firebase.json) so search engines update.
+// Keeps links from the current Shopify-style URLs working. The web host should
+// also redirect these with a 301 so search engines update.
 function LegacyProduct() {
   const { handle } = useParams();
   return <Navigate to={`/product/${handle}`} replace />;
@@ -100,8 +103,9 @@ function Pages() {
           {/* Full-screen sign-in and sign-up: no store header, footer or other page content behind them. */}
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
-          <Route path="wholesale/login" element={<Login key="wholesale" wholesale />} />
-          <Route path="wholesale/register" element={<Register key="wholesale" wholesale />} />
+          <Route path="wholesale/login" element={<WholesaleLogin />} />
+          <Route path="wholesale/signup" element={<WholesaleSignup />} />
+          <Route path="wholesale/register" element={<Navigate to="/wholesale/signup" replace />} />
           <Route path="admin/*" element={<AdminApp />} />
         </Routes>
       </Suspense>

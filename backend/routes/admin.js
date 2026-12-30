@@ -1,10 +1,10 @@
-// The admin API: /api/admin/*. Every route needs a signed-in staff member (Firebase
-// custom claim `role`) and the permission for that action (lib/roles.js).
+// The admin API: /api/admin/*. Every route needs a signed-in staff member (a role on their
+// token, or their admins/{uid} record in the store) and the permission for that action (lib/roles.js).
 import express from 'express';
 import { InvalidRequest } from '../lib/orders.js';
 import { audit } from '../lib/adminAuth.js';
 import { moveStock, normalizeCategory, normalizeProduct, repricePatch, sellsRetail } from '../lib/product.js';
-import { skuConflict } from '../lib/productData.js';
+import { WHOLESALE_PRICES, skuConflict, splitWholesalePrices } from '../lib/productData.js';
 import { ROLES, isRole, permissionsFor } from '../lib/roles.js';
 import { Conflict } from '../lib/store.js';
 import { bannerInput, bulkPriceInput, categoryInput, couponInput, homepageInput, importInput, productInput, settingsInput, str } from '../lib/validate.js';
@@ -21,7 +21,7 @@ const bad = (message, status = 400) => {
   throw new InvalidRequest(message, status);
 };
 
-export function adminRouter({ store, catalog, auth, bundled, saveImage, firebaseAdmin, notifications, delivery }) {
+export function adminRouter({ store, catalog, auth, bundled, saveImage, notifications, delivery }) {
   const router = express.Router();
   const { requireStaff, allow } = auth;
 
@@ -88,6 +88,26 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
     }),
   );
 
+  // Wholesale prices never go into the public product record (the public catalogue): they are
+  // saved to wholesalePrices/{handle}, which only staff and approved wholesale accounts can read. The catalogue (lib/catalog.js) joins the two again for staff and for orders.
+  // `target` is the store or a transaction: both have set, create, update and remove.
+  const PRICE_FIELDS = ['channel', 'price', 'compare_at_price', 'variants', 'wholesale', 'wholesalePricesPrivate'];
+  const split = (record) => {
+    const { public: open, prices } = splitWholesalePrices(record);
+    return { open, prices: prices && { ...prices, updatedAt: now() } };
+  };
+  const savePrices = (target, productHandle, prices) => (prices ? target.set(WHOLESALE_PRICES, productHandle, prices) : target.remove(WHOLESALE_PRICES, productHandle));
+  const removeProduct = (target, productHandle) => Promise.all([target.remove('products', productHandle), target.remove(WHOLESALE_PRICES, productHandle)]);
+  /** Changes some fields of a product (as the catalogue has it, prices included). Price fields are split again. */
+  const patchProduct = async (product, patch) => {
+    if (!Object.keys(patch).some((key) => PRICE_FIELDS.includes(key))) return store.update('products', product.handle, patch);
+    const { open, prices } = split({ ...product, ...patch });
+    const publicPatch = { ...patch };
+    for (const key of PRICE_FIELDS) if (key in open) publicPatch[key] = open[key];
+    await store.update('products', product.handle, publicPatch);
+    await savePrices(store, product.handle, prices);
+  };
+
   const recordMovement = (tx, { handle: productHandle, sku, before, after, reason, req, ref = null }) =>
     tx.create('inventoryMovements', `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, {
       handle: productHandle,
@@ -112,7 +132,9 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
       const record = { ...product, createdAt: now(), updatedAt: now() };
       await store.transaction(async (tx) => {
         if (await tx.get('products', product.handle)) bad('A product with this slug already exists.', 409);
-        tx.create('products', product.handle, record);
+        const { open, prices } = split(record);
+        tx.create('products', product.handle, open);
+        savePrices(tx, product.handle, prices);
         if (product.stock != null) recordMovement(tx, { handle: product.handle, sku: product.sku, before: 0, after: product.stock, reason: 'Opening stock', req });
       });
       changed();
@@ -138,12 +160,15 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
         saved = { ...existing, ...product, id: undefined, createdAt: existing.createdAt ?? now(), updatedAt: now() };
         delete saved.id;
         const before = existing.stock ?? null;
+        const { open, prices } = split(saved);
         if (product.handle !== from) {
-          tx.create('products', product.handle, saved);
+          tx.create('products', product.handle, open);
           tx.remove('products', from);
+          tx.remove(WHOLESALE_PRICES, from);
         } else {
-          tx.set('products', from, saved);
+          tx.set('products', from, open);
         }
+        savePrices(tx, product.handle, prices);
         if (product.stock != null && product.stock !== before) {
           recordMovement(tx, { handle: product.handle, sku: product.sku, before: before ?? 0, after: product.stock, reason: 'Edited on product form', req });
         }
@@ -165,7 +190,9 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
       for (let n = 2; index.has(copyHandle); n += 1) copyHandle = `${source.handle}-copy-${n}`;
       const { id, ...rest } = source; // eslint-disable-line no-unused-vars
       const copy = { ...rest, handle: copyHandle, title: `${source.title} (copy)`, sku: '', status: 'draft', stock: source.stock == null ? null : 0, createdAt: now(), updatedAt: now() };
-      await store.create('products', copyHandle, copy);
+      const { open, prices } = split(copy);
+      await store.create('products', copyHandle, open);
+      await savePrices(store, copyHandle, prices);
       changed();
       await audit(store, req, 'product.duplicate', copyHandle, { from: source.handle });
       res.status(201).json(normalizeProduct(copy));
@@ -181,7 +208,7 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
       const hard = req.query.permanent === 'true';
       if (hard) {
         if (!permissionsFor(req.staff.role).includes('products.delete')) bad('Only admins can delete products permanently. Archive it instead.', 403);
-        await store.remove('products', req.params.handle);
+        await removeProduct(store, req.params.handle);
       } else {
         await store.update('products', req.params.handle, { status: 'archived', updatedAt: now() });
       }
@@ -212,17 +239,17 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
       let count = handles.length;
       if (action === 'delete') {
         if (!permissionsFor(req.staff.role).includes('products.delete')) bad('Only admins can delete products permanently.', 403);
-        for (const value of handles) await store.remove('products', value);
+        for (const value of handles) await removeProduct(store, value);
       } else if (action === 'price') {
         const { percent, target } = bulkPriceInput(req.body);
         const updates = handles.map((value) => [value, repricePatch(index.get(value), percent, target)]).filter(([, patch]) => patch);
         if (!updates.length) bad(`None of the selected products has a ${target} price to change.`);
-        for (const [value, patch] of updates) await store.update('products', value, { ...patch, updatedAt: now() });
+        for (const [value, patch] of updates) await patchProduct(index.get(value), { ...patch, updatedAt: now() });
         count = updates.length;
       } else if (patches[action]) {
         for (const value of handles) {
           const patch = typeof patches[action] === 'function' ? patches[action](index.get(value)) : patches[action];
-          await store.update('products', value, { ...patch, updatedAt: now() });
+          await patchProduct(index.get(value), { ...patch, updatedAt: now() });
         }
       } else {
         bad('Unknown bulk action.');
@@ -242,10 +269,10 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
       const { categories, products, index } = await requireDatabase();
       const { clean, summary } = importInput(req.body?.rows, { categories, products });
       if (req.body.dryRun || summary.errors.length) return res.status(summary.errors.length ? 422 : 200).json(summary);
-      await store.batchSet(
-        'products',
-        clean.map((product) => ({ id: product.handle, ...product, updatedAt: now(), createdAt: index.get(product.handle)?.createdAt ?? now() })),
-      );
+      // Each row is merged into the product as the catalogue has it (prices included), then split again.
+      const rows = clean.map((product) => split({ ...(index.get(product.handle) ?? {}), ...product, updatedAt: now(), createdAt: index.get(product.handle)?.createdAt ?? now() }));
+      await store.batchSet('products', rows.map(({ open }) => ({ ...open, id: open.handle })));
+      for (const { open, prices } of rows) await savePrices(store, open.handle, prices);
       changed();
       await audit(store, req, 'product.import', `${clean.length} rows`, { creates: summary.creates, updates: summary.updates });
       res.json({ ...summary, imported: clean.length });
@@ -259,13 +286,16 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
     handle(async (req, res) => {
       const data = await catalog.load();
       if (data.inDatabase) bad('The catalogue is already in the database.', 409);
-      const products = bundled.products.map((product) => {
+      const records = bundled.products.map((product) => {
         const normal = normalizeProduct(product);
-        return { ...normal, id: normal.handle, createdAt: now(), updatedAt: now() };
+        return split({ ...normal, createdAt: now(), updatedAt: now() });
       });
+      const products = records.map(({ open }) => ({ ...open, id: open.handle }));
       const categories = bundled.categories.map((category, order) => ({ ...normalizeCategory(category, order), id: category.handle }));
       if ((await store.count('categories')) === 0) await store.batchSet('categories', categories);
       await store.batchSet('products', products);
+      const priced = records.filter(({ prices }) => prices).map(({ open, prices }) => ({ ...prices, id: open.handle }));
+      if (priced.length) await store.batchSet(WHOLESALE_PRICES, priced);
       changed();
       await audit(store, req, 'catalogue.import', `${products.length} products`, { categories: categories.length });
       res.json({ ok: true, products: products.length, categories: categories.length });
@@ -472,29 +502,21 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
     '/customers',
     allow('customers.read'),
     handle(async (req, res) => {
-      const [profiles, orders] = await Promise.all([store.all('customers'), store.all('orders', { orderBy: 'createdAt', limit: 5000 })]);
-      let users = [];
-      try {
-        users = (await firebaseAdmin.auth().listUsers(1000)).users;
-      } catch (err) {
-        console.warn(`[Admin] Could not list sign-in accounts: ${err.message}`);
-      }
+      const [profiles, orders, staff] = await Promise.all([store.all('customers'), store.all('orders', { orderBy: 'createdAt', limit: 5000 }), store.all('admins')]);
+      const staffIds = new Set(staff.filter((member) => isRole(member.role)).map((member) => member.id));
       const byKey = new Map();
       const entry = (key) => {
-        if (!byKey.has(key)) byKey.set(key, { key, uid: null, name: '', email: '', phone: '', business: null, registeredAt: null, disabled: false, staff: false, orders: [], totalSpent: 0 });
+        if (!byKey.has(key)) byKey.set(key, { key, uid: null, name: '', email: '', phone: '', business: null, wholesale: { status: 'none' }, registeredAt: null, disabled: false, staff: false, orders: [], totalSpent: 0 });
         return byKey.get(key);
       };
-      users.forEach((user) => {
-        const row = entry((user.email || user.uid).toLowerCase());
-        Object.assign(row, { uid: user.uid, email: user.email ?? '', name: user.displayName ?? '', registeredAt: user.metadata.creationTime ? new Date(user.metadata.creationTime).toISOString() : null, disabled: user.disabled, staff: isRole(user.customClaims?.role) });
-      });
+      // Profiles: everyone with an account on the store (customers/{uid}).
       profiles.forEach((profile) => {
-        const row = entry((profile.email || profile.uid || profile.id).toLowerCase());
-        row.uid ??= profile.uid ?? profile.id;
-        row.email ||= profile.email ?? '';
-        row.name ||= profile.contactName ?? '';
-        row.phone ||= profile.phone ?? '';
-        if (profile.businessName) row.business = { name: profile.businessName, emirate: profile.emirate, area: profile.area, address: profile.address };
+        const uid = profile.uid ?? profile.id;
+        const row = entry((profile.email || uid).toLowerCase());
+        const w = profile.wholesale ?? (profile.businessName ? { status: 'pending', businessName: profile.businessName, emirate: profile.emirate, area: profile.area, address: profile.address, phone: profile.phone } : { status: 'none' });
+        row.accountType = profile.accountType === 'wholesale' || profile.accountType === 'customer' ? profile.accountType : w.status === 'none' ? 'customer' : 'wholesale';
+        Object.assign(row, { uid, email: profile.email ?? '', name: profile.name || profile.contactName || w.contactName || '', phone: profile.phone || w.phone || '', registeredAt: profile.createdAt ?? profile.updatedAt ?? null, wholesale: w, disabled: profile.blocked === true, staff: staffIds.has(uid) });
+        if (w.businessName) row.business = { name: w.businessName, emirate: w.emirate, area: w.area, address: w.address, tradeLicense: w.tradeLicense ?? '' };
       });
       orders.forEach((order) => {
         const email = (order.customer?.email ?? '').toLowerCase();
@@ -509,23 +531,51 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
       });
       const list = [...byKey.values()]
         .filter((row) => !row.staff)
-        .map((row) => ({ ...row, type: row.business ? 'business' : 'retail', totalSpent: Math.round(row.totalSpent * 100) / 100, guest: !row.uid }));
+        .map((row) => ({ ...row, type: row.accountType === 'wholesale' || (!row.accountType && row.business) ? 'business' : 'retail', totalSpent: Math.round(row.totalSpent * 100) / 100, guest: !row.uid }));
       res.json(list.sort((a, b) => String(b.registeredAt ?? '').localeCompare(String(a.registeredAt ?? ''))));
     }),
   );
 
+  // Approves or rejects a wholesale request, then emails the customer (best effort).
+  router.patch(
+    '/customers/:uid/wholesale',
+    allow('customers.write'),
+    handle(async (req, res) => {
+      const status = req.body?.status;
+      if (!['approved', 'rejected'].includes(status)) bad('Choose approve or reject.');
+      const note = str(req.body?.note, 'Note', { max: 300 });
+      let saved;
+      await store.transaction(async (tx) => {
+        const profile = await tx.get('customers', req.params.uid);
+        if (!profile) bad('Customer not found.', 404);
+        const current = profile.wholesale ?? { status: 'none' };
+        if (!current.businessName) bad('This customer hasn’t sent shop details.', 409);
+        saved = { ...current, status, note, reviewedAt: now(), reviewedBy: req.staff.email };
+        tx.update('customers', req.params.uid, { wholesale: saved, updatedAt: now() });
+      });
+      await audit(store, req, `customer.wholesale.${status}`, req.params.uid, { note });
+      let notification = { ok: false, error: 'Email notifications are not set up.' };
+      if (notifications) {
+        const result = await notifications.wholesaleDecision(req.params.uid).catch((err) => ({ error: err.message }));
+        notification = result.error ? { ok: false, error: result.error } : { ok: true, ...result };
+      }
+      res.json({ ...saved, notification });
+    }),
+  );
+
+  // Blocks or unblocks online ordering for a customer. The order server refuses orders from a
+  // blocked account or its email.
   router.patch(
     '/customers/:uid',
     allow('customers.write'),
     handle(async (req, res) => {
       if (req.params.uid === req.staff.uid) bad('You cannot change your own account here.');
-      const user = await firebaseAdmin.auth().getUser(req.params.uid).catch(() => bad('Account not found.', 404));
-      if (isRole(user.customClaims?.role)) bad('Staff accounts are managed under Settings → Team.', 403);
-      const disabled = req.body?.disabled === true;
-      await firebaseAdmin.auth().updateUser(req.params.uid, { disabled });
-      if (disabled) await firebaseAdmin.auth().revokeRefreshTokens(req.params.uid);
-      await audit(store, req, disabled ? 'customer.disable' : 'customer.enable', req.params.uid);
-      res.json({ ok: true, disabled });
+      if (typeof req.body?.blocked !== 'boolean') bad('Choose block or unblock.');
+      if (isRole((await store.get('admins', req.params.uid))?.role)) bad('Staff accounts are managed under Settings → Team.', 403);
+      (await store.get('customers', req.params.uid)) ?? bad('This customer has no account profile.', 404);
+      await store.update('customers', req.params.uid, { blocked: req.body.blocked, updatedAt: now() });
+      await audit(store, req, req.body.blocked ? 'customer.block' : 'customer.unblock', req.params.uid, { note: str(req.body.note, 'Note', { max: 300 }) });
+      res.json({ uid: req.params.uid, blocked: req.body.blocked });
     }),
   );
 
@@ -672,6 +722,9 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
 
   // ---- Settings, team and audit --------------------------------------------------------
 
+  // The sales launch date alone, for anyone who reads orders: dashboard and report figures leave
+  // out orders placed before it (test orders). The full settings need settings.read.
+  router.get('/sales-start', allow('orders.read'), handle(async (req, res) => res.json({ salesStartDate: (await catalog.load()).settings.salesStartDate ?? '' })));
   router.get('/settings', allow('settings.read'), handle(async (req, res) => res.json({ ...(await catalog.load()).settings, inDatabase: (await catalog.load()).inDatabase })));
 
   router.put(
@@ -690,25 +743,29 @@ export function adminRouter({ store, catalog, auth, bundled, saveImage, firebase
     '/team',
     allow('team.manage'),
     handle(async (req, res) => {
-      const { users } = await firebaseAdmin.auth().listUsers(1000);
-      res.json(users.filter((user) => isRole(user.customClaims?.role)).map((user) => ({ uid: user.uid, email: user.email, name: user.displayName ?? '', role: user.customClaims.role, disabled: user.disabled })));
+      const members = await store.all('admins');
+      res.json(members.filter((member) => isRole(member.role)).map((member) => ({ uid: member.id, email: member.email ?? '', name: member.name ?? '', role: member.role, disabled: member.active === false })));
     }),
   );
 
-  // Gives an existing account a staff role, or removes it (role: null). Accounts are never created here.
+  // Gives an account a staff role (by its user ID), changes it, or removes it (role: null).
   router.post(
     '/team',
     allow('team.manage'),
     handle(async (req, res) => {
-      const email = str(req.body?.email, 'Email', { min: 5, max: 200 }).toLowerCase();
+      const uid = str(req.body?.uid, 'Account ID', { min: 6, max: 128 });
+      if (!/^[A-Za-z0-9_-]+$/.test(uid)) bad('The account ID can only contain letters, numbers, - and _.');
+      if (uid === req.staff.uid) bad('You cannot change your own role.');
       const role = req.body?.role ?? null;
       if (role !== null && !isRole(role)) bad('Unknown role.');
-      const user = await firebaseAdmin.auth().getUserByEmail(email).catch(() => bad('No account uses this email. Ask the person to create an account on the store first.', 404));
-      if (user.uid === req.staff.uid) bad('You cannot change your own role.');
-      await firebaseAdmin.auth().setCustomUserClaims(user.uid, { ...(user.customClaims ?? {}), role });
-      await firebaseAdmin.auth().revokeRefreshTokens(user.uid); // the new role applies at their next sign-in
-      await audit(store, req, role ? 'team.role' : 'team.remove', email, { role });
-      res.json({ uid: user.uid, email, role });
+      if (role === null) {
+        await store.remove('admins', uid);
+      } else {
+        const email = str(req.body?.email, 'Email', { max: 200 }).toLowerCase();
+        await store.update('admins', uid, { role, email, active: true, updatedAt: now(), updatedBy: req.staff.uid });
+      }
+      await audit(store, req, role ? 'team.role' : 'team.remove', uid, { role });
+      res.json({ uid, role });
     }),
   );
 

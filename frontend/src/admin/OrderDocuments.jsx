@@ -122,7 +122,7 @@ export default function OrderDocuments({ order, onChanged }) {
       <div className="space-y-3">
         {offline && (
           <p className="rounded-lg bg-[#fff4dc] px-3 py-2 text-[12.5px] text-[#5c3b00]">
-            Invoices and emails need the order server, which isn’t reachable from here. On the free Firebase plan the server isn’t deployed yet; they work once it is.
+            Invoices and emails need the order server, which isn’t reachable from here. They work once it is running.
           </p>
         )}
         {order.invoice?.number && <DocumentRow order={order} kind="invoice" doc={order.invoice} writable={writable} />}

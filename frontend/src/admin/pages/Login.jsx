@@ -7,13 +7,13 @@ import AccountId from '../AccountId';
 import { beginAdminSignIn, endAdminSignIn } from '../adminSignIn';
 import { useSession } from '../useSession';
 
-// Every "wrong email or password" answer from Firebase gets the same message, so the form
+// Every "wrong email or password" answer from the server gets the same message, so the form
 // never reveals which emails have accounts.
-const BAD_CREDENTIALS = new Set(['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email', 'auth/missing-password']);
+const BAD_CREDENTIALS = new Set(['invalid_credentials', 'auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email', 'auth/missing-password']);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Staff sign-in. There is no sign-up here: admin access is granted by an admin
-// (Settings → Team) or with backend/scripts/set-role.js.
+// (Settings → Team) or with npm run create-staff in backend/.
 export default function AdminLogin() {
   const { signIn, resetPassword, signOut } = useAuth();
   const { status, isAuthConfigured, user, error: sessionError } = useSession();
@@ -22,7 +22,7 @@ export default function AdminLogin() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // After Firebase accepts the password, the server still checks the role before the dashboard opens.
+  // After the password is accepted, the server still checks the role before the dashboard opens.
   const checking = Boolean(user) && status === 'loading';
   const working = busy || checking;
 
@@ -62,7 +62,12 @@ export default function AdminLogin() {
     }
     try {
       await resetPassword(form.email.trim());
-    } catch {
+    } catch (error) {
+      // Not offered yet: say so instead of promising an email that never comes.
+      if (error.code === 'not_available') {
+        showAlert({ tone: 'info', title: 'Password reset isn’t available yet', text: error.message });
+        return;
+      }
       // Same answer either way, so the form doesn't reveal which emails have accounts.
     }
     showAlert({ tone: 'success', title: 'Check your email', text: 'If this email has an account, a password reset link is on its way.' });
@@ -80,7 +85,7 @@ export default function AdminLogin() {
 
           {!isAuthConfigured && (
             <p role="alert" className="mt-5 rounded-md border border-[#f2a600]/40 bg-[#fff4dc] px-3 py-2.5 text-[13px] text-[#6b4500]">
-              Sign-in is not set up on this site yet: add the Firebase web keys (VITE_FIREBASE_API_KEY, VITE_FIREBASE_APP_ID) and rebuild.
+              Sign-in is not available yet: staff accounts are moving to the store’s own server.
             </p>
           )}
           {(status === 'denied' || status === 'error') && !busy && (

@@ -1,11 +1,11 @@
 // The signed-in customer's cart, for exactly one customer at a time.
 //
-// Every session belongs to one Firebase user ID. Switching user (or signing out) drops the whole
-// session first: its items, its unsaved changes and its Firestore listener. Anything that arrives
+// Every session belongs to one user ID. Switching user (or signing out) drops the whole
+// session first: its items, its unsaved changes and its listener. Anything that arrives
 // later for an old session (a snapshot, a failed save) is ignored, and every change names the
 // user it was made for, so one customer's cart can never be shown to, or saved for, another.
 //
-// `backend` talks to Firestore (lib/cartBackend.js) and is replaced in the unit tests:
+// `backend` saves it for signed-in customers (lib/cartBackend.js) and is replaced in the unit tests:
 //   listen(uid, onItems, onError)  returns an unsubscribe function
 //   save(uid, changes)             changes: [[key, item | null]]; null removes the item
 

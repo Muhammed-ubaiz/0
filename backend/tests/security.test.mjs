@@ -1,7 +1,7 @@
 // Client addresses, rate limits, App Check and header helpers (lib/security.js). Run with: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appCheckMiddleware, clientIp, createRateLimiter, normalizeEmail, normalizeIp, normalizePhone, proxyHops } from '../lib/security.js';
+import { clientIp, createRateLimiter, normalizeEmail, normalizeIp, normalizePhone, proxyHops } from '../lib/security.js';
 
 const req = (xff, socket = '10.0.0.9') => ({ headers: xff === undefined ? {} : { 'x-forwarded-for': xff }, socket: { remoteAddress: socket } });
 
@@ -11,7 +11,7 @@ test('0 hops (local development, no proxy): X-Forwarded-For is ignored completel
   assert.equal(clientIp(req(undefined, '::ffff:127.0.0.1'), 0), '127.0.0.1');
 });
 
-test('2 hops (behind Firebase Hosting): the client is 1 from the right; forged entries are ignored', () => {
+test('2 hops (behind a CDN and a load balancer): the client is 1 from the right; forged entries are ignored', () => {
   // Hosting appended the client (203.0.113.7); Google's front end appended Hosting (35.1.1.1).
   assert.equal(clientIp(req('203.0.113.7, 35.1.1.1'), 2), '203.0.113.7');
   // Whatever the client wrote first is ignored, however many entries it adds.
@@ -69,28 +69,3 @@ test('emails and phones are matched in their usual variants', () => {
   for (const phone of ['050 123 4567', '+971 50 123 4567', '00971501234567', '971501234567', '501234567']) assert.equal(normalizePhone(phone), '971501234567', phone);
 });
 
-test('App Check: off passes everything; monitor logs but never refuses; enforce refuses missing or bad tokens', async () => {
-  const run = async (mw, token, path = '/api/orders') => {
-    let status = 200;
-    let passed = false;
-    // As Express gives it under app.use('/api', ...): path without the mount, originalUrl in full.
-    await mw({ path: path.replace(/^\/api/, ''), originalUrl: path, get: () => token, method: 'POST' }, { status: (s) => ({ json: () => (status = s) }) }, () => (passed = true));
-    return passed ? 'next' : status;
-  };
-  const verify = async (token) => {
-    if (token !== 'good') throw new Error('bad');
-  };
-  const quiet = { warn() {} };
-  assert.equal(await run(appCheckMiddleware({ mode: undefined, verify }), undefined), 'next');
-  const monitor = appCheckMiddleware({ mode: 'monitor', verify, log: quiet });
-  assert.equal(await run(monitor, undefined), 'next');
-  assert.equal(await run(monitor, 'forged'), 'next');
-  assert.deepEqual(monitor.counts, { valid: 0, missing: 1, invalid: 1 });
-  const enforce = appCheckMiddleware({ mode: 'enforce', verify, exempt: ['/api/health'], log: quiet });
-  assert.equal(await run(enforce, 'good'), 'next');
-  assert.equal(await run(enforce, undefined), 401);
-  assert.equal(await run(enforce, 'forged'), 401);
-  assert.equal(await run(enforce, undefined, '/api/health'), 'next', 'health stays open');
-  assert.equal(await run(enforce, undefined, '/api/health?full=1'), 'next', 'with a query too');
-  assert.equal(await run(enforce, undefined, '/api/orders?x=/api/health'), 401, 'a query can’t fake the path');
-});

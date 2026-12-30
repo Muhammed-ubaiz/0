@@ -1,4 +1,4 @@
-// The X-Forwarded-For fix through the real server, set up as behind Firebase Hosting (2 hops).
+// The X-Forwarded-For fix through the real server, set up as behind a CDN and a load balancer (2 hops).
 // Throwaway local data folder; emails go to its outbox folder only.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,7 +7,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idealpack-security-'));
-Object.assign(process.env, { STORE_DRIVER: 'file', ALLOW_GUEST_ORDERS: '1', LOCAL_DATA_DIR: dir, TRUST_PROXY_HOPS: '2' });
+Object.assign(process.env, { STORE_DRIVER: process.env.STORE_DRIVER || 'file', ALLOW_GUEST_ORDERS: '1', LOCAL_DATA_DIR: dir, TRUST_PROXY_HOPS: '2' });
 delete process.env.EMAIL_PROVIDER;
 fs.writeFileSync(path.join(dir, 'products.json'), JSON.stringify({ cup: { handle: 'cup', title: 'Cup', price: 5, channel: 'retail', status: 'active', in_stock: true, stock: 1000, category: 'test' } }));
 fs.writeFileSync(path.join(dir, 'customers.json'), JSON.stringify({ 'blocked-uid': { uid: 'blocked-uid', email: 'blocked.person+x@gmail.com', phone: '050 999 8888', blocked: true } }));
@@ -78,10 +78,11 @@ test('API responses carry security headers and no stack traces', async () => {
   assert.equal(big.status, 413);
 });
 
-test('CORS: only the store’s own sites, and the App Check header is allowed for them', async () => {
-  const ok = await fetch(`${base}/api/orders`, { method: 'OPTIONS', headers: { Origin: 'https://idealpack-store.web.app', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-firebase-appcheck' } });
+test('CORS: only the store’s own sites, with the headers the website sends', async () => {
+  const ok = await fetch(`${base}/api/orders`, { method: 'OPTIONS', headers: { Origin: 'https://idealpack-store.web.app', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,authorization' } });
   assert.equal(ok.headers.get('access-control-allow-origin'), 'https://idealpack-store.web.app');
-  assert.match(ok.headers.get('access-control-allow-headers'), /X-Firebase-AppCheck/i);
+  assert.match(ok.headers.get('access-control-allow-headers'), /Authorization/i);
+  assert.doesNotMatch(ok.headers.get('access-control-allow-headers'), /X-Firebase-AppCheck/i);
   const evil = await fetch(`${base}/api/orders`, { method: 'OPTIONS', headers: { Origin: 'https://evil.example', 'Access-Control-Request-Method': 'POST' } });
   assert.equal(evil.headers.get('access-control-allow-origin'), null);
 });

@@ -4,7 +4,7 @@
 //   node scripts/audit-catalogue.mjs --live <products.json> --categories <categories.json>
 //        [--source <source-catalogue.json>] [--out ../reports/product-data]
 //
-//   live:   the product records as they are in Firestore (the file backup.js exports, or a plain list)
+//   live:   the product records as they are in the store (an exported list)
 //   source: the products of the original store, the only verified reference for prices, options and
 //           pack sizes. Without it the catalogue is audited, but no corrections are proposed.
 //

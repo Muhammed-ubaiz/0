@@ -4,7 +4,7 @@ import { useAdminData } from './useSession';
 
 /**
  * The orders that count as real sales, for the dashboard and reports: everything in the
- * Firestore orders collection placed on or after the sales launch date (Settings → Store),
+ * orders collection placed on or after the sales launch date (Settings → Store),
  * minus orders marked as tests. Nothing is removed from the database.
  */
 export function useSalesOrders({ enabled = true } = {}) {

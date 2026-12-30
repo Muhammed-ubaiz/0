@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
 import { BadgeCheck, Boxes, Building2, ClipboardList, Lock, Mail, PhoneCall, ShoppingCart, Truck } from 'lucide-react';
 import CatalogView from '../components/catalog/CatalogView';
 import HeroSlider from '../components/home/HeroSlider';
-import WholesaleModal from '../components/layout/WholesaleModal';
 import Seo from '../components/ui/Seo';
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import BulkEnquiryForm from '../components/wholesale/BulkEnquiryForm';
@@ -45,9 +43,7 @@ const bannerFacts = [
 const PRICE_NOTE = `Prices are per pack${vatNote() ? ` and ${vatNote().replace('includes', 'include').replace('excludes', 'exclude')}` : ''}.`;
 
 function AccountStatus() {
-  const { user, canBuyWholesale } = useAuth();
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+  const { user, account, canBuyWholesale } = useAuth();
   if (canBuyWholesale) {
     return (
       <p className="flex items-center gap-2.5 rounded-[16px] bg-white px-4 py-3.5 shadow-card ring-1 ring-success/30 text-[14px] font-semibold text-success">
@@ -55,24 +51,29 @@ function AccountStatus() {
       </p>
     );
   }
+  const wholesale = account.type === 'wholesale';
+  const text = !user
+    ? 'Sign in with your wholesale account, or apply with your shop details. Anyone can request a quote.'
+    : wholesale
+      ? account.wholesaleStatus === 'pending' ? 'Your application is being reviewed. You can order as soon as it’s approved.' : 'Send your shop details from your wholesale dashboard to order.'
+      : 'You’re signed in with a customer account. Wholesale buying needs a separate wholesale account.';
+  const button = 'inline-flex h-10 items-center justify-center whitespace-nowrap rounded-[10px] px-3 text-[13px] font-bold sm:px-4 sm:text-[13.5px]';
   return (
     <div className="flex flex-col gap-3 rounded-[16px] bg-white p-4 shadow-card ring-1 ring-line/60 sm:flex-row sm:p-5 sm:items-center sm:justify-between">
       <p className="flex items-center gap-3 text-[14px] leading-snug text-navy">
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sky text-brand"><Lock size={17} aria-hidden="true" /></span>
-        <span>
-          <strong>Wholesale prices are for business accounts.</strong>{' '}
-          {user ? 'Add your shop name and address to your account to order.' : 'Sign in or register with your shop details to order. Anyone can request a quote.'} {PRICE_NOTE}
-        </span>
+        <span><strong>Wholesale prices are for business accounts.</strong> {text} {PRICE_NOTE}</span>
       </p>
       <div className="flex shrink-0 gap-2 max-sm:[&>*]:flex-1">
-        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-[10px] bg-navy px-3 text-[13px] sm:px-4 sm:text-[13.5px] font-bold text-white hover:bg-blue">
-          {user ? 'Add shop details' : 'Sign in or register'}
-        </button>
-        {!user && (
-          <Link to="/wholesale/register" className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-[10px] border border-line px-3 text-[13px] sm:px-4 sm:text-[13.5px] font-bold text-navy hover:bg-mist">Apply for wholesale</Link>
+        {wholesale ? (
+          <Link to="/wholesale/dashboard" className={`${button} bg-navy text-white hover:bg-blue`}>My wholesale dashboard</Link>
+        ) : (
+          <>
+            {!user && <Link to="/wholesale/login" state={{ from: '/wholesale' }} className={`${button} bg-navy text-white hover:bg-blue`}>Wholesale sign in</Link>}
+            <Link to="/wholesale/signup" className={`${button} ${user ? 'bg-navy text-white hover:bg-blue' : 'border border-line text-navy hover:bg-mist'}`}>Apply for wholesale</Link>
+          </>
         )}
       </div>
-      <AnimatePresence>{open && <WholesaleModal onClose={close} />}</AnimatePresence>
     </div>
   );
 }

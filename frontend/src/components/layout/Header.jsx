@@ -24,7 +24,10 @@ function MobileMenu({ onClose }) {
   const [view, setView] = useState('main');
   const returning = useRef(false);
   const panel = useDialog(onClose);
-  const signedIn = Boolean(useAuth().user);
+  const { user: signedInUser, account: signedInAccount } = useAuth();
+  const signedIn = Boolean(signedInUser);
+  // Wholesale accounts have their own dashboard.
+  const home = signedInAccount.type === 'wholesale' ? '/wholesale/dashboard' : '/account';
   const row = 'group flex items-center justify-between rounded-md px-3 py-3 text-[15.5px] font-semibold transition-colors hover:bg-brand hover:text-white active:bg-brand active:text-white';
   // The current page is shown in blue; hover and tap turn any row solid blue.
   const navRow = (accent) => ({ isActive }) => `${row} ${isActive ? 'bg-sky text-brand' : accent ? 'text-red' : 'text-navy'}`;
@@ -97,7 +100,7 @@ function MobileMenu({ onClose }) {
           </div>
         </nav>
         <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-line p-3">
-          <Link to={signedIn ? '/account' : '/login'} className="flex h-11 items-center justify-center gap-2 rounded-md border border-line text-sm font-semibold text-navy">
+          <Link to={signedIn ? home : '/login'} className="flex h-11 items-center justify-center gap-2 rounded-md border border-line text-sm font-semibold text-navy">
             <User size={16} aria-hidden="true" /> {signedIn ? 'My account' : 'Sign in'}
           </Link>
           <Link to="/wishlist" className="flex h-11 items-center justify-center gap-2 rounded-md border border-line text-sm font-semibold text-navy">
@@ -148,7 +151,7 @@ export default function Header() {
     setMegaOpen(!megaOpen);
   };
 
-  // The signed-in customer's own name: their saved profile (Firestore), then their Firebase
+  // The signed-in customer's own name: their saved profile, then their account
   // name, then the part of their email before the @. Updates on sign-in and sign-out.
   const rawName = (account.profile?.name || user?.displayName || user?.email?.split('@')[0] || '').trim();
   const firstName = rawName ? rawName.split(/\s+/)[0].replace(/^./, (letter) => letter.toUpperCase()) : '';
@@ -175,7 +178,7 @@ export default function Header() {
           <SearchBox size="lg" className="hidden max-w-[720px] flex-1 lg:block" />
 
           <div className="flex items-center gap-0.5 lg:ml-auto lg:gap-5">
-            <Link to={user ? '/account' : '/login'} className={iconLink}>
+            <Link to={user ? (account.type === 'wholesale' ? '/wholesale/dashboard' : '/account') : '/login'} className={iconLink}>
               {user && initial ? (
                 <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-[14px] font-bold text-white ring-2 ring-sky lg:size-9 lg:text-[15px]">
                   {initial}

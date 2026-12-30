@@ -14,7 +14,7 @@ import { AButton, Skeleton } from './ui';
 import { useAdminData, useSession } from './useSession';
 
 // Sections of the top bar and the pages in each, with the permission each page needs
-// (Firestore's rules enforce the same roles).
+// (the order server enforces the same roles).
 const SECTIONS = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, items: [{ to: '/admin', label: 'Overview', icon: LayoutDashboard, permission: 'dashboard.view', end: true }] },
   {
@@ -152,7 +152,7 @@ function Notifications() {
   );
 }
 
-/** Signs out of Firebase and returns to the login page. */
+/** Signs out and returns to the login page. */
 function useLogout() {
   const { signOut } = useAuth();
   const navigate = useNavigate();

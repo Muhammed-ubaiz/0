@@ -263,15 +263,14 @@ function CheckoutForm() {
                 <p className="mt-1 text-[14px] leading-relaxed text-ink/80">
                   {account.wholesaleStatus === 'pending'
                     ? 'Your wholesale account is waiting for approval. Remove the packs to order the rest now.'
-                    : 'Request a wholesale account to buy them, or remove them from your cart.'}
+                    : account.type === 'wholesale' ? 'Send your shop details from your wholesale dashboard to buy them, or remove them from your cart.' : 'Wholesale packs need a separate wholesale account. Remove them from your cart to order the rest.'}
                 </p>
               </div>
               <Link
-                to={account.wholesaleStatus === 'pending' ? '/cart' : '/account?tab=wholesale'}
-                state={{ from: '/checkout' }}
+                to={account.wholesaleStatus === 'pending' || account.type !== 'wholesale' ? '/cart' : '/wholesale/dashboard'}
                 className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-brand px-5 text-[14px] font-bold text-white hover:bg-navy"
               >
-                <Store size={16} aria-hidden="true" /> {account.wholesaleStatus === 'pending' ? 'Edit cart' : 'Add shop details'}
+                <Store size={16} aria-hidden="true" /> {account.wholesaleStatus === 'pending' || account.type !== 'wholesale' ? 'Edit cart' : 'Add shop details'}
               </Link>
             </div>
           )}

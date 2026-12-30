@@ -1,11 +1,11 @@
 // The dashboard accepts only a session that was started from the admin login form during this
-// page load. Admin sign-in uses Firebase's in-memory persistence, so a refresh or a new tab
-// always asks for the email and password again; and a session Firebase restores from the
+// page load. Admin sign-in keeps its session in memory only, so a refresh or a new tab
+// always asks for the email and password again; and a session restored from the
 // browser (an older admin login, or a customer signed in on the store) is never trusted here.
 // Nothing in this file is written to localStorage, sessionStorage or cookies.
 //
 // Only the exact account the sign-in form returned is trusted. While a sign-in is in progress
-// nobody is trusted yet (a customer session that Firebase restores at that moment must not slip
+// nobody is trusted yet (a customer session restored at that moment must not slip
 // in), and the session provider re-renders as soon as the form reports the result.
 
 let trustedUid = null;
@@ -33,7 +33,7 @@ export function beginAdminSignIn() {
   notify();
 }
 
-/** Ends the attempt; `user` is the account Firebase signed in, when it succeeded. */
+/** Ends the attempt; `user` is the account that was signed in, when it succeeded. */
 export function endAdminSignIn(user) {
   signingIn = false;
   if (user) {
@@ -43,10 +43,10 @@ export function endAdminSignIn(user) {
   notify();
 }
 
-/** True when this Firebase user is the one the admin form signed in during this page load. */
+/** True when this user is the one the admin form signed in during this page load. */
 export const isTrustedAdminSession = (user) => Boolean(user) && user.uid === trustedUid;
 
-/** The session provider reports what Firebase says: trusted user seen, or nobody signed in. */
+/** The session provider reports what sign-in says: trusted user seen, or nobody signed in. */
 export function noteAuthState(user) {
   if (user && user.uid === trustedUid) confirmed = true;
   else if (!user && confirmed && !signingIn) {

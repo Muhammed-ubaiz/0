@@ -1,20 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, Clock, Heart, LayoutDashboard, LifeBuoy, Loader2, LogOut, MapPin, Package, RefreshCw, ShoppingBag, ShoppingCart, Store, User } from 'lucide-react';
+import { Heart, LayoutDashboard, LifeBuoy, Loader2, LogOut, MapPin, Package, RefreshCw, ShoppingBag, ShoppingCart, User } from 'lucide-react';
 import AccountAddresses from '../components/account/AccountAddresses';
 import AccountOrders from '../components/account/AccountOrders';
 import { AccountCart, AccountHelp, AccountOverview, AccountWishlist } from '../components/account/AccountPanels';
 import { initialsOf } from '../components/account/orderInfo';
 import AccountPassword from '../components/account/AccountPassword';
 import AccountProfile from '../components/account/AccountProfile';
-import AccountWholesale from '../components/account/AccountWholesale';
+import useOrders from '../components/account/useOrders';
 import Button from '../components/ui/Button';
 import { Breadcrumbs } from '../components/ui/PageIntro';
 import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
 import { useCart, useWishlist } from '../context/cart';
 import { toast } from '../lib/alert';
-import { safeReturn } from '../lib/session';
 
 const TABS = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard, title: 'Account overview', intro: 'Your details, your orders at a glance and shortcuts.' },
@@ -23,31 +22,12 @@ const TABS = [
   { key: 'addresses', label: 'Addresses', icon: MapPin, title: 'Saved addresses', intro: 'Saved addresses fill in the checkout for you.' },
   { key: 'wishlist', label: 'My wishlist', short: 'Wishlist', icon: Heart, title: 'My wishlist', intro: 'Products you saved for later.' },
   { key: 'cart', label: 'My cart', short: 'Cart', icon: ShoppingCart, title: 'My cart', intro: 'What’s in your cart now, saved to your account.' },
-  { key: 'wholesale', label: 'Wholesale account', short: 'Wholesale', icon: Store, title: 'Wholesale account', intro: 'Wholesale packs and prices for registered businesses.' },
   { key: 'help', label: 'Help & support', short: 'Help', icon: LifeBuoy, title: 'Help and support', intro: 'Questions about an order or your account? We’re here to help.' },
 ];
 
-/** The signed-in customer's orders, loaded once for the overview and the orders list. */
-function useOrders() {
-  const { loadOrders } = useAuth();
-  const [state, setState] = useState({ status: 'loading', list: [], error: null });
-  const fetchOrders = useCallback(
-    () => loadOrders().then((list) => setState({ status: 'ready', list: list ?? [], error: null }), (error) => setState({ status: 'error', list: [], error })),
-    [loadOrders],
-  );
-  useEffect(() => {
-    fetchOrders();
-  }, [fetchOrders]);
-  const reload = useCallback(() => {
-    setState({ status: 'loading', list: [], error: null });
-    fetchOrders();
-  }, [fetchOrders]);
-  return { ...state, reload };
-}
-
 /** The signed-in customer's account: overview, orders and tracking, profile, addresses, wholesale and help. */
 export default function Account() {
-  const { user, loading } = useAuth();
+  const { user, loading, account } = useAuth();
   const { state, search } = useLocation();
   // Signing out from here goes to the home page, not to the sign-in page.
   const [left, setLeft] = useState(false);
@@ -55,20 +35,21 @@ export default function Account() {
   if (loading) return <div className="min-h-[60vh]" aria-busy="true" />;
   if (!user && left) return null;
   if (!user) return <Navigate to="/login" replace state={{ from: state?.from ?? `/account${search}` }} />;
+  // Customer accounts only: a wholesale account has its own dashboard.
+  if (account.type === 'wholesale') return <Navigate to="/wholesale/dashboard" replace />;
   // Keyed by the account, so nothing from one customer is ever shown to the next.
   return <Dashboard key={user.uid} onLeave={() => setLeft(true)} />;
 }
 
 function Dashboard({ onLeave }) {
-  const { user, account, canBuyWholesale, signOut, reloadAccount } = useAuth();
+  const { user, account, signOut, reloadAccount } = useAuth();
   const { totalItems } = useCart();
   const { wishlistCount } = useWishlist();
-  const { state } = useLocation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const orders = useOrders();
 
-  const requested = params.get('tab') ?? (state?.from ? 'wholesale' : params.get('order') ? 'orders' : 'overview');
+  const requested = params.get('tab') ?? (params.get('order') ? 'orders' : 'overview');
   const tab = TABS.find((item) => item.key === requested) ?? TABS[0];
   // go('orders', 'delivered') opens the orders with a status filter; a third value opens one order.
   const go = (key, status = null, orderId = null) => {
@@ -78,9 +59,6 @@ function Dashboard({ onLeave }) {
     setParams(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  // After a wholesale request from a product or checkout, go back there.
-  const backTo = safeReturn(state?.from, null);
-  const status = account.wholesaleStatus;
   const badges = { orders: orders.status === 'ready' ? orders.list.length : null, wishlist: wishlistCount, cart: totalItems };
 
   let body;
@@ -106,8 +84,7 @@ function Dashboard({ onLeave }) {
   } else if (tab.key === 'addresses') body = <AccountAddresses />;
   else if (tab.key === 'wishlist') body = <AccountWishlist />;
   else if (tab.key === 'cart') body = <AccountCart />;
-  else if (tab.key === 'help') body = <AccountHelp />;
-  else body = <AccountWholesale onApproved={() => backTo && navigate(backTo)} />;
+  else body = <AccountHelp />;
 
   const name = account.profile?.name || user.displayName || '';
   const leave = async () => {
@@ -116,12 +93,6 @@ function Dashboard({ onLeave }) {
     await signOut();
     toast('You’re signed out');
   };
-
-  const wholesaleBadge = canBuyWholesale ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-sky px-2 py-0.5 text-[11.5px] font-bold text-blue"><BadgeCheck size={12} aria-hidden="true" /> Wholesale</span>
-  ) : status === 'pending' ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[#fff4dc] px-2 py-0.5 text-[11.5px] font-bold text-[#8a5a00]"><Clock size={12} aria-hidden="true" /> Wholesale pending</span>
-  ) : null;
 
   const blocked = account.profile?.blocked && (
     <p role="alert" className="mb-5 rounded-md border border-red/30 bg-[#fdecee]/50 px-4 py-3 text-[14px] text-ink/80">
@@ -146,7 +117,6 @@ function Dashboard({ onLeave }) {
               <div className="min-w-0 flex-1">
                 <p className="text-[12.5px] text-ink/65">Hello,</p>
                 <p className="truncate text-[16px] font-bold leading-tight text-navy">{name ? name.split(' ')[0] : user.email}</p>
-                {wholesaleBadge && <div className="mt-1">{wholesaleBadge}</div>}
               </div>
               <Button variant="outline" size="sm" onClick={leave} className="lg:hidden" aria-label="Sign out"><LogOut size={15} aria-hidden="true" /></Button>
             </div>

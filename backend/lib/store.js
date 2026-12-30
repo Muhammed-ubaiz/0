@@ -1,11 +1,14 @@
-// The backend's data layer. Two drivers with the same interface:
-//   firestore: production (and any environment with Firebase credentials)
-//   file:      local development without credentials; JSON files in backend/.data
-// Every route goes through this module, so the rest of the code never cares which is used.
+// The backend's data layer. Every route goes through this interface (all, count, find, get, set,
+// update, create, remove, batchSet, transaction), so the rest of the code never cares where data lives.
+//   postgres: PostgreSQL through lib/store/postgres.js (DATABASE_URL); required in production
+//   file:     local development and tests; JSON files in backend/.data
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { pool } from '../db.js';
+import { importDirectory, resetTestDatabase } from './store/importer.js';
+import { postgresDriver } from './store/postgres.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DATA_DIR = process.env.LOCAL_DATA_DIR || path.join(__dirname, '..', '.data');
@@ -18,67 +21,6 @@ export class Conflict extends Error {
 }
 
 export const newId = (prefix = '') => `${prefix}${Date.now().toString(36)}${randomBytes(4).toString('hex')}`.toUpperCase();
-
-// ---- Firestore -------------------------------------------------------------------
-
-function firestoreDriver(db) {
-  const ref = (col, id) => db.collection(col).doc(String(id));
-  const data = (snap) => (snap.exists ? { id: snap.id, ...snap.data() } : null);
-  const strip = ({ id, ...rest }) => rest; // eslint-disable-line no-unused-vars
-
-  const txApi = (t) => ({
-    get: async (col, id) => data(await t.get(ref(col, id))),
-    set: (col, id, doc) => t.set(ref(col, id), strip(doc)),
-    update: (col, id, patch) => t.set(ref(col, id), strip(patch), { merge: true }),
-    create: (col, id, doc) => t.create(ref(col, id), strip(doc)),
-    remove: (col, id) => t.delete(ref(col, id)),
-  });
-
-  return {
-    name: 'firestore',
-    async all(col, { orderBy, limit } = {}) {
-      let query = db.collection(col);
-      if (orderBy) query = query.orderBy(orderBy, 'desc');
-      if (limit) query = query.limit(limit);
-      return (await query.get()).docs.map((snap) => ({ id: snap.id, ...snap.data() }));
-    },
-    async count(col) {
-      return (await db.collection(col).count().get()).data().count;
-    },
-    // Documents whose field equals a value (one equality filter: no composite index needed).
-    async find(col, field, value) {
-      return (await db.collection(col).where(field, '==', value).get()).docs.map((snap) => ({ id: snap.id, ...snap.data() }));
-    },
-    get: async (col, id) => data(await ref(col, id).get()),
-    set: async (col, id, doc) => void (await ref(col, id).set(strip(doc))),
-    update: async (col, id, patch) => void (await ref(col, id).set(strip(patch), { merge: true })),
-    async create(col, id, doc) {
-      try {
-        await ref(col, id).create(strip(doc));
-      } catch (err) {
-        if (err.code === 6) throw new Conflict(); // gRPC ALREADY_EXISTS
-        throw err;
-      }
-    },
-    remove: async (col, id) => void (await ref(col, id).delete()),
-    async batchSet(col, docs) {
-      for (let i = 0; i < docs.length; i += 400) {
-        const batch = db.batch();
-        docs.slice(i, i + 400).forEach((doc) => batch.set(ref(col, doc.id), strip(doc), { merge: true }));
-        await batch.commit();
-      }
-    },
-    /** Firestore transaction: all reads must come before writes. */
-    async transaction(fn) {
-      try {
-        return await db.runTransaction((t) => fn(txApi(t)));
-      } catch (err) {
-        if (err.code === 6) throw new Conflict();
-        throw err;
-      }
-    },
-  };
-}
 
 // ---- Local JSON files (development) ----------------------------------------------
 
@@ -173,13 +115,38 @@ function fileDriver(dir) {
   };
 }
 
-/** Picks the driver: Firestore when credentials (or the emulator) are configured, otherwise local files in development. */
-export function createStore({ db, hasCredentials, isProduction }) {
-  const choice = process.env.STORE_DRIVER || (hasCredentials || isProduction ? 'firestore' : 'file');
-  if (choice === 'firestore') {
-    if (!db) throw new Error('Firestore is not configured. Set FIREBASE_SERVICE_ACCOUNT_KEY or GOOGLE_APPLICATION_CREDENTIALS.');
-    return firestoreDriver(db);
+/**
+ * Picks the driver from STORE_DRIVER: 'postgres' or 'file'. Production always uses PostgreSQL;
+ * development defaults to the file store unless STORE_DRIVER=postgres.
+ */
+export function createStore({ isProduction, env = process.env } = {}) {
+  const choice = env.STORE_DRIVER || (isProduction ? 'postgres' : 'file');
+  if (choice === 'file') {
+    if (isProduction) throw new Error('The local file store is for development only: set STORE_DRIVER=postgres and DATABASE_URL in production.');
+    return fileDriver(DATA_DIR);
   }
-  if (isProduction) throw new Error('The local file store is for development only.');
-  return fileDriver(DATA_DIR);
+  if (choice !== 'postgres') throw new Error(`Unknown STORE_DRIVER "${choice}". Use "postgres" or "file".`);
+  if (!env.DATABASE_URL) throw new Error('STORE_DRIVER=postgres needs DATABASE_URL in backend/.env.');
+  const driver = postgresDriver({ pool });
+  // Tests only: empty a *_test database and load the JSON fixtures from LOCAL_DATA_DIR first.
+  if (env.STORE_TEST_FIXTURES === '1' && !isProduction) {
+    return afterSetup(driver, (async () => {
+      await resetTestDatabase(pool);
+      await importDirectory(driver, DATA_DIR);
+    })());
+  }
+  return driver;
+}
+
+/** The same driver, with every call waiting until `ready` has finished. */
+function afterSetup(driver, ready) {
+  ready.catch(() => {});
+  const wrapped = { ...driver, ready };
+  for (const [key, value] of Object.entries(driver)) {
+    if (typeof value === 'function') wrapped[key] = async (...args) => {
+      await ready;
+      return value(...args);
+    };
+  }
+  return wrapped;
 }

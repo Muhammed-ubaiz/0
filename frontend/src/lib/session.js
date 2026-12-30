@@ -12,14 +12,14 @@ export function safeReturn(from, fallback = '/') {
   } catch {
     return fallback;
   }
-  if (url.origin !== 'https://store.invalid' || /^\/(login|register|admin|wholesale\/(login|register))(\/|$)/.test(url.pathname)) return fallback;
+  if (url.origin !== 'https://store.invalid' || /^\/(login|register|admin|wholesale\/(login|signup|register))(\/|$)/.test(url.pathname)) return fallback;
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
 /**
  * Sends a request with the user's sign-in token. If the server refuses the token, gets a new one
- * from Firebase and tries once more: a token that had just expired then works, and a session that
- * was really ended (disabled account, changed password) makes Firebase sign the user out.
+ * and tries once more: a token that had just expired then works, and a session that was really
+ * ended (disabled account, changed password) signs the user out.
  */
 export async function withToken(user, send) {
   try {

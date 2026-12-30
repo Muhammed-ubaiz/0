@@ -33,9 +33,13 @@ function StockLine({ inStock }) {
  * discount; `badge` adds a neutral label such as "New". layout="list" gives a
  * wide row for the catalogue's list view.
  */
+// Wholesale prices are only sent to approved wholesale accounts; everyone else sees this instead.
+const HIDDEN_PRICE = 'Trade price';
+const HIDDEN_NOTE = 'For approved accounts';
+
 export default function ProductCard({ product, badge, highlightPrice = false, priority = false, layout = 'grid', variant = 'retail' }) {
   const { addToCart } = useCart();
-  const { canBuyWholesale } = useAuth();
+  const { canBuyWholesale, wholesalePricesReady } = useAuth();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const comparing = compareList.use();
   const [added, setAdded] = useState(false);
@@ -62,7 +66,8 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
   const range = retailPriceRange(product);
   // Options at different prices have no single price per piece.
   const perPiece = trade || !range.varies ? pricePerPiece(trade ? tradePrice : range.from, pack.pieces) : null;
-  const canBuy = product.in_stock !== false && isValidPrice(trade ? tradePrice : range.from);
+  // Approved accounts can press add while their wholesale prices load: the cart says to wait a moment.
+  const canBuy = product.in_stock !== false && (isValidPrice(trade ? tradePrice : range.from) || (mode === 'wholesale' && canBuyWholesale && !wholesalePricesReady));
   const productLink = `/product/${product.handle}${trade ? '?mode=wholesale' : ''}`;
   const second = product.images?.[1];
   const list = layout === 'list';
@@ -178,9 +183,9 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
           <>
             <div className="mt-auto flex items-end justify-between gap-1.5 pt-2">
               <p className="min-w-0 overflow-hidden leading-tight">
-                <span className="block whitespace-nowrap text-[13px] font-extrabold text-navy min-[360px]:text-[14px] sm:text-[15px]">{formatAED(tradePrice)}</span>
-                <span className={`block h-4 truncate text-[11.5px] ${tiers.length ? 'font-semibold text-blue' : 'text-ink/50'}`}>
-                  {tiers.length ? `From ${formatAED(tiers[tiers.length - 1].price)} at ${tiers[tiers.length - 1].minQty}+` : perPiece ? `${formatAED(perPiece)} / pc` : ''}
+                <span className="block whitespace-nowrap text-[13px] font-extrabold text-navy min-[360px]:text-[14px] sm:text-[15px]">{locked ? HIDDEN_PRICE : formatAED(tradePrice)}</span>
+                <span className={`block h-4 truncate text-[11.5px] ${tiers.length && !locked ? 'font-semibold text-blue' : 'text-ink/50'}`}>
+                  {locked ? HIDDEN_NOTE : tiers.length ? `From ${formatAED(tiers[tiers.length - 1].price)} at ${tiers[tiers.length - 1].minQty}+` : perPiece ? `${formatAED(perPiece)} / pc` : ''}
                 </span>
               </p>
               <div className="flex shrink-0">
@@ -207,9 +212,9 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
         ) : trade ? (
           <div className="mt-auto pt-2">
             <p className="whitespace-nowrap text-[15px] font-extrabold leading-tight text-navy sm:text-[16px]">
-              {formatAED(tradePrice)} <span className="text-[11.5px] font-semibold text-ink/60">/ pack</span>
+              {locked ? HIDDEN_PRICE : <>{formatAED(tradePrice)} <span className="text-[11.5px] font-semibold text-ink/60">/ pack</span></>}
             </p>
-            {tiers.length > 0 && (
+            {tiers.length > 0 && !locked && (
               <p className="mt-0.5 truncate text-[11.5px] font-semibold text-blue">
                 From {formatAED(tiers[tiers.length - 1].price)} at {tiers[tiers.length - 1].minQty}+ packs
               </p>
@@ -225,7 +230,7 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
                 <dd className="truncate font-bold text-navy">{packLabel(pack) ?? (product.in_stock === false ? 'Out' : 'In stock')}</dd>
               </div>
             </dl>
-            <p className="mt-1 h-4 truncate text-[11.5px] text-ink/60">{perPiece ? `${formatAED(perPiece)} per piece` : ''}</p>
+            <p className="mt-1 h-4 truncate text-[11.5px] text-ink/60">{locked ? HIDDEN_NOTE : perPiece ? `${formatAED(perPiece)} per piece` : ''}</p>
             {locked ? (
               <WholesaleLock size="sm" short className="mt-2 w-full" />
             ) : options ? (
@@ -259,11 +264,11 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
           <div className="mt-auto pt-2 sm:flex sm:items-end sm:justify-between sm:gap-6">
             <div>
               <div className="flex flex-wrap items-baseline gap-x-2">
-                <p className={`whitespace-nowrap text-[16px] font-extrabold leading-tight sm:text-[17px] ${off || highlightPrice ? 'text-red' : 'text-navy'}`}>{range.varies && <span className="text-[12px] font-semibold text-ink/60">From </span>}{formatAED(range.from)}</p>
-                {off > 0 && !options && <s className="whitespace-nowrap text-[12.5px] text-ink/50">{formatAED(product.compare_at_price)}</s>}
+                <p className={`whitespace-nowrap text-[16px] font-extrabold leading-tight sm:text-[17px] ${off || highlightPrice ? 'text-red' : 'text-navy'}`}>{locked ? HIDDEN_PRICE : <>{range.varies && <span className="text-[12px] font-semibold text-ink/60">From </span>}{formatAED(range.from)}</>}</p>
+                {off > 0 && !options && !locked && <s className="whitespace-nowrap text-[12.5px] text-ink/50">{formatAED(product.compare_at_price)}</s>}
               </div>
               <div className="mt-0.5 flex h-4 items-center justify-between gap-2">
-                <span className="truncate text-[11.5px] text-ink/60">{perPiece ? `${formatAED(perPiece)} / pc` : ''}</span>
+                <span className="truncate text-[11.5px] text-ink/60">{locked ? HIDDEN_NOTE : perPiece ? `${formatAED(perPiece)} / pc` : ''}</span>
                 <StockLine inStock={product.in_stock !== false} />
               </div>
             </div>
@@ -290,11 +295,10 @@ export default function ProductCard({ product, badge, highlightPrice = false, pr
           <div className="mt-auto flex items-end justify-between gap-1.5 pt-2">
             <p className="min-w-0 leading-tight">
               <span className={`block whitespace-nowrap text-[13px] font-extrabold min-[360px]:text-[14px] sm:text-[15px] ${off || highlightPrice ? 'text-red' : 'text-navy'}`}>
-                {range.varies && <span className="text-[11px] font-semibold text-ink/60">From </span>}
-                {formatAED(range.from)}
+                {locked ? HIDDEN_PRICE : <>{range.varies && <span className="text-[11px] font-semibold text-ink/60">From </span>}{formatAED(range.from)}</>}
               </span>
               <span className="block h-4 truncate whitespace-nowrap text-[11.5px] text-ink/50">
-                {off > 0 && !options ? <s>{formatAED(product.compare_at_price)}</s> : perPiece ? `${formatAED(perPiece)} / pc` : ''}
+                {locked ? HIDDEN_NOTE : off > 0 && !options ? <s>{formatAED(product.compare_at_price)}</s> : perPiece ? `${formatAED(perPiece)} / pc` : ''}
               </span>
             </p>
             {/* A wholesale-only pack in a retail row: the same round button as the wholesale cards. */}

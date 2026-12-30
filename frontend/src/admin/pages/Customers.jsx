@@ -39,7 +39,6 @@ function AccountStatus({ customer, onChanged }) {
       <AButton variant={blocked ? 'secondary' : 'danger'} size="sm" onClick={change} loading={busy}>
         {blocked ? <UserCheck size={14} /> : <Ban size={14} />} {blocked ? 'Unblock ordering' : 'Block ordering'}
       </AButton>
-      <p className="text-[12px] text-ink/65">To disable the sign-in itself, use Firebase → Authentication → Users.</p>
     </div>
   );
 }
@@ -68,7 +67,7 @@ export default function Customers() {
 
   const columns = [
     { label: 'Name', value: (c) => c.name }, { label: 'Email', value: (c) => c.email }, { label: 'Phone', value: (c) => c.phone },
-    { label: 'Type', value: (c) => (c.type === 'business' ? 'Business' : 'Retail') }, { label: 'Business', value: (c) => c.business?.name ?? '' }, { label: 'Wholesale', value: (c) => WHOLESALE[c.wholesale?.status]?.[1] ?? '' },
+    { label: 'Account', value: (c) => (c.type === 'business' ? 'Wholesale' : 'Customer') }, { label: 'Business', value: (c) => c.business?.name ?? '' }, { label: 'Wholesale', value: (c) => WHOLESALE[c.wholesale?.status]?.[1] ?? '' },
     { label: 'Customer', value: (c) => ({ returning: 'Returning', new: 'New', none: 'No purchases' })[c.loyalty] },
     { label: 'Registered', value: (c) => c.registeredAt?.slice(0, 10) ?? '' }, { label: 'Last order', value: (c) => c.lastOrderAt?.slice(0, 10) ?? '' },
     { label: 'Purchases', type: 'number', value: (c) => c.purchases }, { label: 'Total spent (AED)', type: 'number', value: (c) => (c.totalSpent ?? 0).toFixed(2), pdf: (c) => aed(c.totalSpent) },
@@ -93,10 +92,10 @@ export default function Customers() {
       <Card bodyClass="p-0">
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
           <SearchInput value={query} onChange={(value) => { setQuery(value); paged.setPage(1); }} placeholder="Name, email, phone or business" className="min-w-[220px] flex-1" />
-          <FilterSelect label="Customer type" value={type} onChange={(value) => { setType(value); paged.setPage(1); }}>
-            <option value="">All customers</option>
-            <option value="retail">Retail</option>
-            <option value="business">Business</option>
+          <FilterSelect label="Account type" value={type} onChange={(value) => { setType(value); paged.setPage(1); }}>
+            <option value="">All accounts</option>
+            <option value="retail">Customer accounts</option>
+            <option value="business">Wholesale accounts</option>
           </FilterSelect>
           <FilterSelect label="New or returning" value={loyalty} onChange={(value) => { setLoyalty(value); paged.setPage(1); }}>
             <option value="">New and returning</option>
@@ -121,7 +120,7 @@ export default function Customers() {
                   <td className={td}><span className="block font-semibold">{customer.name || '—'}</span><span className="block text-[12px] text-ink/65">{customer.email}</span></td>
                   <td className={`${td} whitespace-nowrap`}>{customer.phone || '–'}</td>
                   <td className={`${td} whitespace-nowrap text-ink/65`}>{date(customer.registeredAt)}</td>
-                  <td className={td}>{customer.type === 'business' ? <Badge tone="navy">Business</Badge> : <Badge tone="blue">Retail</Badge>}</td>
+                  <td className={td}>{customer.type === 'business' ? <Badge tone="navy">Wholesale</Badge> : <Badge tone="blue">Customer</Badge>}</td>
                   <td className={td}><WholesaleBadge customer={customer} /></td>
                   <td className={td}>{loyaltyBadge(customer)}</td>
                   <td className={`${td} font-mono`}>{number(customer.purchases)}</td>

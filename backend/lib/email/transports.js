@@ -1,5 +1,5 @@
 // How emails leave the server. Chosen by EMAIL_PROVIDER (credentials only from environment
-// variables or Firebase secrets, never from the database or the browser):
+// variables or the host's secret store, never from the database or the browser):
 //   outbox  (development default) writes each email to backend/.data/outbox/: nothing is sent
 //   resend  Resend's HTTP API         RESEND_API_KEY
 //   brevo   Brevo's HTTP API          BREVO_API_KEY

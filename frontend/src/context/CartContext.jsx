@@ -23,12 +23,13 @@ function forgetOldCart() {
 }
 
 export function CartProvider({ children }) {
-  const { user, loading: authLoading, canBuyWholesale } = useAuth();
+  const { user, loading: authLoading, canBuyWholesale, wholesalePricesReady, pricesVersion } = useAuth();
   const uid = user?.uid ?? null;
   const saved = useSyncExternalStore(store.subscribe, store.get);
   const wishlistHandles = wishlistList.use();
   // Always rebuilt from the catalogue, so stale storage can't set prices.
-  const wishlist = useMemo(() => wishlistHandles.map(getProduct).filter(Boolean).map(savedProduct), [wishlistHandles]);
+  // pricesVersion: an approved wholesale account's private prices arrived (or were taken out) after the page loaded.
+  const wishlist = useMemo(() => wishlistHandles.map(getProduct).filter(Boolean).map(savedProduct), [wishlistHandles, pricesVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   // The drawer is open for one user only, so it closes when the account changes.
   const [openFor, setOpenFor] = useState(null);
   const drawerOwner = uid ?? 'guest';
@@ -42,7 +43,7 @@ export function CartProvider({ children }) {
 
   // Checked while rendering too: only items that belong to the user signed in right now are shown.
   const mine = Boolean(uid) && saved.uid === uid;
-  const cart = useMemo(() => (mine ? cleanCart(saved.items, getProduct) : []), [mine, saved.items]);
+  const cart = useMemo(() => (mine ? cleanCart(saved.items, getProduct) : []), [mine, saved.items, pricesVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   const cartStatus = authLoading || (uid && !mine) ? 'loading' : mine ? saved.status : 'ready';
 
   const setIsCartOpen = useCallback((open) => setOpenFor(open ? drawerOwner : null), [drawerOwner]);
@@ -65,6 +66,10 @@ export function CartProvider({ children }) {
     if (lineMode === 'wholesale' ? !sellsWholesale(known) : !sellsRetail(known)) return false;
     // Wholesale lines need a signed-in business account; the server checks this again at checkout.
     if (lineMode === 'wholesale' && !canBuyWholesale) return false;
+    if (lineMode === 'wholesale' && !wholesalePricesReady) {
+      toast('Loading your wholesale prices. Please try again in a moment.', { tone: 'info' });
+      return false;
+    }
     const variant = findVariant(known, variantId);
     if (!variant && hasVariants(known)) {
       toast('Please choose an option first', { tone: 'info', action: { label: 'Choose', to: `/product/${known.handle}` } });
@@ -92,7 +97,7 @@ export function CartProvider({ children }) {
     }
     setIsCartOpen(true);
     return true;
-  }, [uid, authLoading, canBuyWholesale, setIsCartOpen]);
+  }, [uid, authLoading, canBuyWholesale, wholesalePricesReady, setIsCartOpen]);
 
   const removeFromCart = useCallback((key) => {
     store.update(uid, (items) => (items.has(key) ? [[key, null]] : []));

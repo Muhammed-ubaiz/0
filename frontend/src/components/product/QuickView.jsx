@@ -90,14 +90,15 @@ export default function QuickView({ product, onClose }) {
           <h2 className="mt-2 pr-8 text-[22px] font-bold leading-snug">{product.title}</h2>
 
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className={`font-display text-[28px] font-bold ${onSale ? 'text-red' : 'text-navy'}`}>{formatAED(price)}</span>
+            {/* Wholesale prices are only sent to approved wholesale accounts. */}
+            <span className={`font-display font-bold ${locked ? 'text-[18px] text-navy' : `text-[28px] ${onSale ? 'text-red' : 'text-navy'}`}`}>{locked ? 'Trade price for approved accounts' : formatAED(price)}</span>
             {onSale && (
               <>
                 <s className="text-[15px] text-ink/70">{formatAED(product.compare_at_price)}</s>
                 <span className="rounded-sm bg-red px-2 py-0.5 text-[11.5px] font-semibold text-white">{off}% off</span>
               </>
             )}
-            {!variant && specs.pricePerPiece && <span className="font-mono text-[12px] text-ink/70">{formatAED(specs.pricePerPiece)}/pc</span>}
+            {!variant && !locked && specs.pricePerPiece && <span className="font-mono text-[12px] text-ink/70">{formatAED(specs.pricePerPiece)}/pc</span>}
           </div>
 
           {facts.length > 0 && (

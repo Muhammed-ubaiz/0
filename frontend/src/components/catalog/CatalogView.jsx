@@ -8,6 +8,7 @@ import ProductCard from '../product/ProductCard';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import { startingPrice } from '../../lib/wholesale';
+import { useAuth } from '../../context/auth';
 
 // 30 fills every row at 2, 3 and 5 columns (phones, tablets, computers).
 const PAGE_SIZE = 30;
@@ -321,6 +322,8 @@ export default function CatalogView({ lockedCategory, base = retailProducts, kee
   const materials = useMemo(() => materialKey.split(',').filter(Boolean), [materialKey]);
   const sizes = useMemo(() => sizeKey.split(',').filter(Boolean), [sizeKey]);
   const stock = ['in', 'out'].includes(params.get('stock')) ? params.get('stock') : null;
+  // Price filters and sorting run again when an approved wholesale account's prices arrive.
+  const { pricesVersion } = useAuth();
 
   const scope = useMemo(() => {
     const list = base;
@@ -355,7 +358,7 @@ export default function CatalogView({ lockedCategory, base = retailProducts, kee
         outOfStock: except('stock').filter((product) => product.in_stock === false).length,
       },
     };
-  }, [scope, category, min, max, sort, materials, sizes, stock, lockedCategory]);
+  }, [scope, category, min, max, sort, materials, sizes, stock, lockedCategory, pricesVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const page = Math.min(totalPages, parseInt(params.get('page'), 10) || 1);

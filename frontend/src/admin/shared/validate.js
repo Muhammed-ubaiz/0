@@ -56,7 +56,7 @@ export function int(value, label, { required = false, min = 0, max = 10_000_000 
 
 const bool = (value) => value === true || value === 'true' || value === 1;
 
-// Images are uploaded through the API (Firebase Storage, or local files in development) or
+// Images are uploaded through the API (local files in development) or
 // are existing catalogue links. Only http(s) URLs are accepted.
 export function imageList(value, label = 'Images', max = 12) {
   if (value == null) return [];

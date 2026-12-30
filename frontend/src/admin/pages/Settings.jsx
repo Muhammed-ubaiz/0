@@ -131,7 +131,7 @@ function Team() {
   return (
     <div className="space-y-4">
       <Card title="Give someone admin access">
-        <p className="mb-3 text-[13.5px] text-ink/65">The person signs in at /admin/login with their store account. The “no access” screen shows their account ID: enter it here with their email. You can also find the ID (User UID) in Firebase → Authentication → Users. There is no public admin sign-up.</p>
+        <p className="mb-3 text-[13.5px] text-ink/65">The person signs in at /admin/login with their store account. The “no access” screen shows their account ID: enter it here with their email. There is no public admin sign-up.</p>
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_200px_auto] sm:items-end">
           <Input label="Account ID (UID)" value={form.uid} onChange={(event) => setForm({ ...form, uid: event.target.value.trim() })} />
           <Input label="Email (for your reference)" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
@@ -233,7 +233,7 @@ function Profile() {
       </Card>
       <Card title="Password and security">
         <p className="text-[13.5px] text-ink/70">
-          Sign-in uses Firebase Authentication. The dashboard always asks for your password when it opens, and access is checked against your admin role on every request.
+          The dashboard always asks for your password when it opens, and access is checked against your admin role on every request.
           To change your password, we email you a secure reset link: the password itself is never seen or stored by this dashboard.
         </p>
         <AButton className="mt-3" variant="secondary" onClick={reset} loading={sending}><KeyRound size={15} /> Email me a password reset link</AButton>

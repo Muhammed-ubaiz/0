@@ -1,5 +1,5 @@
-// Order and payment status rules, shared by the backend admin API and the dashboard's
-// Firestore API. Keep in step with frontend/src/admin/shared/orderRules.js.
+// Order and payment status rules, shared by the backend admin API and the dashboard.
+// Keep in step with frontend/src/admin/shared/orderRules.js.
 
 export const ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'delivery_failed', 'delivered', 'cancelled', 'returned'];
 export const NEXT_STATUS = {

@@ -3,30 +3,52 @@ import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { admin, db, hasCredentials, isFirebaseConnected, projectId, storageBucket } from './firebaseConfig.js';
+import { getAccounts, verifyToken } from './lib/auth.js';
 import { PaymentError, applyPaymentEvent, parseEvent, verifySignature } from './lib/payments.js';
 import { InvalidRequest, buildEnquiry, buildOrder, couponDiscount, isEmail, newOrderId, redemptionIds } from './lib/orders.js';
 import { ProfileError, buildBusinessProfile, isApprovedWholesale, wholesaleRequest, wholesaleStatus } from './lib/wholesale.js';
 import { createAdminAuth } from './lib/adminAuth.js';
 import { createCatalog } from './lib/catalog.js';
+import { getRedis, redisStatus } from './lib/redis.js';
 import { findVariant, moveStock, publicProduct, unitPrice } from './lib/product.js';
 import { Conflict, DATA_DIR, createStore } from './lib/store.js';
 import { createUploader } from './lib/uploads.js';
 import { createTransport } from './lib/email/transports.js';
 import { createNotifications } from './lib/notifications.js';
-import { TOO_MANY, appCheckMiddleware, clientIp, createRateLimiter, identityLimits, normalizeEmail, normalizePhone, proxyHops, rateLimitMiddleware, securityHeaders } from './lib/security.js';
+import { TOO_MANY, clientIp, createRateLimiter, identityLimits, normalizeEmail, normalizePhone, proxyHops, rateLimitMiddleware, securityHeaders } from './lib/security.js';
 import { adminRouter } from './routes/admin.js';
+import { authRouter } from './routes/auth.js';
+import { connectDatabase } from './db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 5000;
 const isProduction = process.env.NODE_ENV === 'production';
 
-// Only the store's own sites may call the API from a browser.
-const allowedOrigins = (process.env.CORS_ORIGINS || 'https://idealpack-store.web.app,https://idealpack-store.firebaseapp.com,http://localhost:3000,http://localhost:5173,http://localhost:4173')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+// Only the store's own sites may call the API from a browser: FRONTEND_URL (the live website)
+// plus any extra origins in CORS_ORIGINS (comma-separated, e.g. the www. address). Development
+// also allows the local Vite servers; production never trusts localhost.
+const DEV_ORIGINS = ['http://localhost:3000', 'http://localhost:5173', 'http://localhost:4173'];
+const toOrigin = (value) => {
+  try {
+    return new URL(value.trim()).origin;
+  } catch {
+    return '';
+  }
+};
+const configuredOrigins = [process.env.FRONTEND_URL, ...(process.env.CORS_ORIGINS || '').split(',')].filter((value) => value?.trim()).map(toOrigin).filter(Boolean);
+const allowedOrigins = [...new Set([...configuredOrigins, ...(isProduction ? [] : DEV_ORIGINS)])];
+
+// Settings production can't work without. Logged at start-up (the URL values themselves never).
+if (isProduction) {
+  const missing = [
+    !process.env.DATABASE_URL && 'DATABASE_URL (PostgreSQL)',
+    !process.env.JWT_ACCESS_SECRET && 'JWT_ACCESS_SECRET (sign-in)',
+    !configuredOrigins.length && 'FRONTEND_URL (the website allowed to call this API)',
+  ].filter(Boolean);
+  if (missing.length) console.error(`[Config] Missing for production: ${missing.join(', ')}. See backend/.env.example.`);
+  if (process.env.TRUST_PROXY_HOPS === undefined && !process.env.K_SERVICE) console.warn('[Config] TRUST_PROXY_HOPS is not set: behind a hosting proxy every visitor would share one rate limit. Usually 1 (see .env.example).');
+}
 
 // Never trust X-Forwarded-For as a whole: the client address is worked out from a fixed number of
 // trusted proxy hops instead (lib/security.js). req.ip is not used anywhere.
@@ -40,14 +62,13 @@ app.use((req, res, next) => {
 app.use(
   cors({
     origin: (origin, done) => done(null, !origin || allowedOrigins.includes(origin)),
-    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Firebase-AppCheck'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Auth-Refresh'],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    // The sign-in cookie (routes/auth.js) is sent only to the origins listed above.
+    credentials: true,
   }),
 );
 app.use(securityHeaders);
-// App Check (APPCHECK_MODE: off, monitor or enforce). The health check stays open for monitoring.
-const appCheck = appCheckMiddleware({ mode: process.env.APPCHECK_MODE, verify: (token) => admin.appCheck().verifyToken(token), exempt: ['/api/health', '/api/payments/webhook'] });
-app.use('/api', appCheck);
 // The payment webhook's signature covers the exact bytes received, so they are kept for that route.
 app.use(express.json({ limit: '1mb', verify: (req, res, buf) => { if (req.originalUrl === '/api/payments/webhook') req.rawBody = buf.toString('utf8'); } }));
 
@@ -58,15 +79,18 @@ const readJson = (file) => {
 };
 const bundled = { products: readJson('products.json'), categories: readJson('categories.json') };
 
-// Firestore with credentials, or local JSON files in development (backend/.data).
+// PostgreSQL (STORE_DRIVER=postgres, always in production) or local JSON files in development (lib/store.js).
 let store = null;
 try {
-  store = createStore({ db, hasCredentials, isProduction });
-  console.log(`[Store] Using ${store.name === 'file' ? `local files in ${DATA_DIR} (development)` : 'Firestore'}`);
+  store = createStore({ isProduction });
+  console.log(store.name === 'postgres' ? '[Store] Using PostgreSQL' : `[Store] Using local files in ${DATA_DIR} (development)`);
 } catch (err) {
   console.error(`[Store] ${err.message}`);
 }
-const catalog = store ? createCatalog(store, bundled) : null;
+// Redis (REDIS_URL, optional): shared rate limits and catalogue change notices (lib/redis.js).
+const redis = getRedis();
+console.log(redis ? '[Redis] Configured: shared rate limits and catalogue refresh' : '[Redis] Not configured: rate limits and the catalogue cache stay in this process');
+const catalog = store ? createCatalog(store, bundled, { redis }) : null;
 
 // Transactional email: the provider comes from environment variables (see lib/email/transports.js).
 const delivery = createTransport({ dataDir: DATA_DIR, isProduction });
@@ -77,22 +101,15 @@ console.log(`[Email] ${delivery.status.configured ? `Sending with ${delivery.sta
 const settle = (work, ms = 10000) => Promise.race([work, new Promise((resolve) => setTimeout(() => resolve({ status: 'timeout' }), ms))]).catch((err) => ({ error: err.message }));
 const needStore = (req, res, next) => (store ? next() : res.status(503).json({ error: 'The database is not configured on the server.' }));
 
-/** The Firebase user behind a request's "Authorization: Bearer <ID token>", or null. */
+/** The customer behind a request's "Authorization: Bearer <token>", or null (lib/auth.js). Staff tokens are for the dashboard only. */
 async function signedInUser(req) {
   const token = (req.headers.authorization || '').replace(/^Bearer /, '');
-  if (!token) return null;
-  try {
-    // With server credentials, a disabled account or a session ended early (changed password,
-    // revoked sign-in) is refused too, not only an expired or forged token.
-    return await admin.auth().verifyIdToken(token, hasCredentials);
-  } catch (err) {
-    if (!/^auth\/(id-token-(expired|revoked)|argument-error|user-(disabled|not-found))$/.test(err.code ?? '')) console.warn(`[Auth] Sign-in token not checked: ${err.code ?? err.message}`);
-    return null;
-  }
+  const user = token ? await verifyToken(token).catch(() => null) : null;
+  return user?.kind === 'customer' ? user : null;
 }
 
-// Rate limits, shared by all server instances when the store is Firestore (lib/security.js).
-const limiter = createRateLimiter({ store });
+// Rate limits (lib/security.js).
+const limiter = createRateLimiter({ store, redis });
 const rateLimit = ({ windowMs, max, name }) => rateLimitMiddleware(limiter, { name, windowMs, max }, PROXY_HOPS);
 const MIN = 60 * 1000;
 // Per sender and store-wide: a forged or rotating address gains nothing beyond these.
@@ -115,10 +132,9 @@ app.get('/api/health', async (req, res) => {
   res.json({
     status: 'ok',
     // IP_DIAGNOSTICS=1 (only while checking TRUST_PROXY_HOPS after deployment): what the server sees.
-    ...(process.env.IP_DIAGNOSTICS === '1' ? { clientIp: req.clientIp, proxyHops: PROXY_HOPS, forwardedFor: req.get('x-forwarded-for') ?? null, rateLimitsShared: limiter.shared, appCheck: appCheck.mode } : {}),
-    firebaseProjectId: projectId,
-    isFirebaseConnected,
+    ...(process.env.IP_DIAGNOSTICS === '1' ? { clientIp: req.clientIp, proxyHops: PROXY_HOPS, forwardedFor: req.get('x-forwarded-for') ?? null, rateLimitsShared: limiter.shared } : {}),
     storage: store?.name ?? 'none',
+    redis: redisStatus(redis),
     catalogueInDatabase: catalog ? (await catalog.load().catch(() => null))?.inDatabase ?? null : null,
     timestamp: new Date().toISOString(),
   });
@@ -401,8 +417,7 @@ app.post('/api/newsletter/unsubscribe', needStore, rateLimit({ name: 'unsubscrib
   }
 });
 
-// Customer account. The website reads and saves the profile in Firestore directly
-// (customers/{uid}, checked by firestore.rules); these routes remain for API clients.
+// Customer account (customers/{uid} in the store).
 app.get('/api/account', needStore, async (req, res) => {
   const user = await signedInUser(req);
   if (!user) return res.status(401).json({ error: 'Sign-in required' });
@@ -438,22 +453,24 @@ app.put('/api/account', needStore, rateLimit({ name: 'account-ip', windowMs: 10 
   }
 });
 
+// ---- Sign-up, sign-in and sessions (PostgreSQL, Argon2id, JWT) ---------------------------
+app.use('/api/auth', authRouter({ getAccounts, verifyToken, limiter, rateLimit, isProduction }));
+
 // ---- Admin API ----------------------------------------------------------------------
 
-// Verified emails in ADMIN_EMAILS act as admins until roles are assigned with scripts/set-role.js.
+// Verified emails in ADMIN_EMAILS act as admins until roles are assigned (admins/{uid} in the store).
 const adminEmails = (process.env.ADMIN_EMAILS || '')
   .split(',')
   .map((email) => email.trim().toLowerCase())
   .filter(Boolean);
 
 if (store) {
-  // Checking for revoked sessions needs a service account; local development may run without one.
-  if (!hasCredentials) console.warn('[Admin] No service account: revoked admin sessions are not detected, and roles cannot be assigned (scripts/set-role.js).');
-  const auth = createAdminAuth({ admin, adminEmails, canCheckRevoked: hasCredentials, lookupRole: (uid) => store.get('admins', uid) });
-  const saveImage = createUploader({ admin, driver: store.name, storageBucket });
-  app.use('/api/admin', adminRouter({ store, catalog, auth, bundled, saveImage, firebaseAdmin: admin, notifications, delivery }));
+  const auth = createAdminAuth({ verifyToken, adminEmails, lookupRole: (uid) => store.get('admins', uid) });
+  // Development keeps uploaded images on this computer whichever store is used.
+  const saveImage = createUploader({ driver: isProduction ? store.name : 'file' });
+  app.use('/api/admin', adminRouter({ store, catalog, auth, bundled, saveImage, notifications, delivery }));
   // Development: images uploaded to the local file store.
-  if (store.name === 'file') app.use('/uploads', express.static(path.join(DATA_DIR, 'uploads'), { maxAge: '1h', fallthrough: false }));
+  if (!isProduction) app.use('/uploads', express.static(path.join(DATA_DIR, 'uploads'), { maxAge: '1h', fallthrough: false }));
 }
 
 // A customer's own orders, for order history and tracking. Only orders placed while signed in
@@ -555,14 +572,13 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: status === 413 ? 'Request too large.' : status < 500 ? 'Invalid request.' : 'Server error.' });
 });
 
-// Run directly (npm start / npm run dev): listen on PORT. Imported by index.js (Cloud
-// Functions): the platform serves the app, so it must not open a port of its own.
+// Run directly (npm start / npm run dev): listen on PORT. Tests import `app` without opening a port.
 export { app };
 const runDirectly = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (runDirectly) {
   app.listen(PORT, () => {
     console.log(`[Ideal Pack Backend] Server running on http://localhost:${PORT}`);
     console.log(`[Ideal Pack Backend] Bundled catalogue: ${bundled.products.length} products & ${bundled.categories.length} categories`);
-    console.log(`[Ideal Pack Backend] Firebase target project: ${projectId}`);
+    connectDatabase();
   });
 }

@@ -2,7 +2,7 @@
 import { contact, SITE_URL } from '../data/site';
 import { categoryName, imageUrl } from './catalog';
 import { deliveryFor } from './pricing';
-import { isValidPrice, packOf, unitPrice, wholesaleMoq } from './productData';
+import { isValidPrice, packOf } from './productData';
 import { retailPriceRange } from './wholesale';
 
 export const organizationLd = () => ({
@@ -32,9 +32,13 @@ export const breadcrumbLd = (items) => ({
   })),
 });
 
-/** The price customers see: one offer, or a range when the options differ. Left out without a valid price. */
+/**
+ * The retail price customers see: one offer, or a range when the options differ. Left out without a
+ * valid price, and always for wholesale: those prices are only for approved accounts, never search engines.
+ */
 function offerLd(product, mode) {
-  const { from, to, varies } = mode === 'wholesale' ? { from: unitPrice(product, mode, wholesaleMoq(product)) } : retailPriceRange(product);
+  if (mode === 'wholesale') return undefined;
+  const { from, to, varies } = retailPriceRange(product);
   if (!isValidPrice(from)) return undefined;
   return {
     ...(varies ? { '@type': 'AggregateOffer', lowPrice: from.toFixed(2), highPrice: to.toFixed(2), offerCount: product.variants.length } : { '@type': 'Offer', price: from.toFixed(2) }),

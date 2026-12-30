@@ -49,7 +49,7 @@ export function buildBusinessProfile(body, user, now = new Date()) {
 /**
  * Wholesale buying needs an approved wholesale account: the customer sends their shop details
  * (a request, status "pending") and an admin approves it in the dashboard (status "approved").
- * Customers can't approve themselves: firestore.rules only let staff set that status.
+ * Customers can't approve themselves: only the staff admin API sets that status.
  */
 export const wholesaleStatus = (profile) => profile?.wholesale?.status ?? 'none';
 export const isApprovedWholesale = (profile) => wholesaleStatus(profile) === 'approved';

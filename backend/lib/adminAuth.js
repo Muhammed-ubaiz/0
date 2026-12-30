@@ -2,22 +2,18 @@
 // checked here on the server; the dashboard's own route guards are only for display.
 import { can, isRole } from './roles.js';
 
-export function createAdminAuth({ admin, adminEmails, canCheckRevoked = true, lookupRole = async () => null }) {
-  /** The staff member behind a request's Firebase ID token, or null. */
+export function createAdminAuth({ verifyToken, adminEmails, lookupRole = async () => null }) {
+  /** The staff member behind a request's sign-in token, or null. */
   async function identify(req) {
     const token = (req.headers.authorization || '').replace(/^Bearer /, '');
     if (!token) return null;
-    let decoded;
-    try {
-      // checkRevoked: a disabled account or revoked session is refused straight away.
-      // It needs server credentials (a service account); without them only the token itself is checked.
-      decoded = await admin.auth().verifyIdToken(token, canCheckRevoked);
-    } catch (err) {
-      console.warn(`[Admin] Sign-in token refused: ${err.code ?? err.message}`);
-      return { invalid: true };
-    }
+    const decoded = await verifyToken(token).catch(() => null);
+    if (!decoded) return { invalid: true };
+    // Only staff accounts (signed in on the dashboard) can hold a role; a customer token never can,
+    // whatever its email address.
+    if (decoded.kind && decoded.kind !== 'staff') return { uid: decoded.uid, email: decoded.email ?? null, name: decoded.name ?? null, role: null };
     let role = isRole(decoded.role) ? decoded.role : null;
-    // The dashboard's own role records (Firestore admins/{uid}), the same ones the security rules read.
+    // The dashboard's own role records (admins/{uid} in the store).
     if (!role) {
       const record = await lookupRole(decoded.uid).catch(() => null);
       if (record && isRole(record.role) && record.active !== false) role = record.role;

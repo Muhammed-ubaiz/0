@@ -50,7 +50,7 @@ export function addNotificationRoutes(router, { store, notifications, delivery, 
     res.json({ removed, days });
   }));
 
-  // Called by the dashboard after it saved a status or payment change in Firestore.
+  // Called by the dashboard after it saved a status or payment change.
   router.post('/orders/:id/notify', allow('orders.write'), handle(async (req, res) => {
     const result = await notifications.orderUpdated(safeId(req.params.id));
     if (result.error) throw new InvalidRequest(result.error, 409);

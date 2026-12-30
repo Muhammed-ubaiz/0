@@ -1,5 +1,5 @@
-// Admin roles and what each may do. Admin has full access; the two managers are optional, limited roles. Roles are Firebase custom claims ({ role: 'admin' }),
-// set only by trusted code (scripts/set-role.js on the server, or an admin on Settings → Team),
+// Admin roles and what each may do. Admin has full access; the two managers are optional, limited roles. Roles are kept in each staff member's admins/{uid} record ({ role: 'admin' }),
+// set only by trusted code (an admin on Settings → Team, or ADMIN_EMAILS on the server),
 // so a browser can never give itself a role.
 
 export const ROLES = {

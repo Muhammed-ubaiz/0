@@ -6,7 +6,7 @@
 //   wholesale: { price, moq, cartonQty, unitsPerCarton, tiers[], quote, available }
 //   stock: number of units, or null when stock isn't tracked
 import { decodeEntities } from '../../lib/text';
-import { CHANNELS, channelOf, findVariant, isPackQuantity, isValidPrice, roundAED, unitPrice, variantId, variantsOf, wholesaleMoq } from '../../lib/productData';
+import { CHANNELS, channelOf, findVariant, isPackQuantity, isValidPrice, roundAED, unitPrice, variantId, splitWholesalePrices, variantsOf, wholesaleMoq } from '../../lib/productData';
 
 // Prices, variants and pack quantities are worked out in productData.js, shared with the website.
 export { CHANNELS, findVariant, unitPrice, variantId, variantsOf };
@@ -89,9 +89,9 @@ export function moveStock(product, lines, direction) {
 export const sellsRetail = (product) => product.channel === 'retail' || product.channel === 'both';
 export const sellsWholesale = (product) => (product.channel === 'wholesale' || product.channel === 'both') && product.wholesale?.available !== false;
 
-/** What the public website receives: active products only, without internal stock numbers. */
+/** What the public website receives: active products only, without internal stock numbers or wholesale prices. */
 export function publicProduct(product) {
-  const { stock, lowStockThreshold, costPrice, ...rest } = product; // eslint-disable-line no-unused-vars
+  const { stock, lowStockThreshold, costPrice, ...rest } = splitWholesalePrices(product).public; // eslint-disable-line no-unused-vars
   const own = inStock(stock, product.in_stock !== false);
   rest.in_stock = availability(product, stock, product.variants);
   if (rest.variants?.length) rest.variants = rest.variants.map(({ stock: left, ...variant }) => ({ ...variant, in_stock: inStock(left, own) }));

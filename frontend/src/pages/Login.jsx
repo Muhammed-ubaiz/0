@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Info, Loader2, Lock, Mail, Store, X } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Info, Loader2, Lock, Mail, X } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Seo from '../components/ui/Seo';
 import { useAuth } from '../context/auth';
@@ -40,11 +40,8 @@ function GoogleMark() {
   );
 }
 
-// wholesale: the business sign-in at /wholesale/login. Same accounts, but it opens the
-// wholesale dashboard afterwards and links to the wholesale application instead of sign-up.
-export default function Login({ wholesale = false }) {
-  const home = wholesale ? '/wholesale/dashboard' : '/';
-  const { user, signIn, signInWithGoogle, resetPassword, signOut, isAuthConfigured } = useAuth();
+export default function Login() {
+  const { user, account, signIn, signInWithGoogle, resetPassword, signOut, isAuthConfigured } = useAuth();
   const navigate = useNavigate();
   const { state } = useLocation();
   const [email, setEmail] = useState('');
@@ -67,9 +64,10 @@ export default function Login({ wholesale = false }) {
   const submit = (event) => {
     event.preventDefault();
     run('password', async () => {
-      await signIn(email.trim(), password, remember);
+      // Customer accounts only: a wholesale account is signed out again with a message.
+      await signIn(email.trim(), password, remember, 'customer');
       toast('You’re signed in');
-      navigate(safeReturn(state?.from, home), { replace: true });
+      navigate(safeReturn(state?.from), { replace: true });
     });
   };
 
@@ -90,12 +88,12 @@ export default function Login({ wholesale = false }) {
     run('google', async () => {
       await signInWithGoogle(remember);
       toast('You’re signed in');
-      navigate(safeReturn(state?.from, home), { replace: true });
+      navigate(safeReturn(state?.from), { replace: true });
     });
 
   return (
     <main className="relative isolate flex min-h-dvh items-center justify-center overflow-hidden bg-[#f7f9fc] px-4 py-4 sm:py-6">
-      <Seo title={wholesale ? 'Wholesale sign in' : 'Sign in'} noindex />
+      <Seo title="Sign in" noindex />
       {/* Soft, blurred brand-colour glow so the plain background doesn't feel empty. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -left-32 -top-32 size-105 rounded-full bg-blue/10 blur-3xl" />
@@ -122,31 +120,25 @@ export default function Login({ wholesale = false }) {
             <motion.div {...enter(0.1)}>
               <h1 id="login-title" className="text-center text-[30px] font-bold leading-[1.1] sm:text-[34px]">Hello, {user.displayName || 'there'}</h1>
               <p className="mt-2 text-center text-[15px] text-ink/70">You’re signed in as {user.email}.</p>
-              {wholesale ? (
-                <div className="mt-8 grid gap-2.5">
-                  <Button to="/wholesale/dashboard" size="lg" className="rounded-md">Wholesale dashboard</Button>
-                  <Button to="/wholesale" variant="outline" size="lg" className="rounded-md">Shop wholesale packs</Button>
+              {account.type === 'wholesale' ? (
+                <div className="mt-6 grid gap-2.5">
+                  <Message tone="info">This browser is signed in to a wholesale account. Sign out to use a customer account.</Message>
                   <Button variant="outline" size="lg" className="rounded-md" onClick={signOut}>Sign out</Button>
                 </div>
               ) : (
-                <div className="mt-8 grid gap-2.5">
-                  <Button to="/account" state={{ from: state?.from }} size="lg" className="rounded-md">My account and shop details</Button>
-                  <Button to="/shop" variant="outline" size="lg" className="rounded-md">Continue shopping</Button>
-                  <Button to="/wishlist" variant="outline" size="lg" className="rounded-md">View wishlist</Button>
-                  <Button variant="outline" size="lg" className="rounded-md" onClick={signOut}>Sign out</Button>
-                </div>
+              <div className="mt-8 grid gap-2.5">
+                <Button to="/account" state={{ from: state?.from }} size="lg" className="rounded-md">My account and shop details</Button>
+                <Button to="/shop" variant="outline" size="lg" className="rounded-md">Continue shopping</Button>
+                <Button to="/wishlist" variant="outline" size="lg" className="rounded-md">View wishlist</Button>
+                <Button variant="outline" size="lg" className="rounded-md" onClick={signOut}>Sign out</Button>
+              </div>
               )}
             </motion.div>
           ) : (
             <>
               <motion.div {...enter(0.1)}>
-                {wholesale && (
-                  <p className="mx-auto mb-2.5 flex w-fit items-center gap-1.5 rounded-full bg-sky px-3 py-1 text-[12px] font-bold uppercase tracking-[0.08em] text-brand">
-                    <Store size={14} aria-hidden="true" /> Wholesale
-                  </p>
-                )}
-                <h1 id="login-title" className="text-center text-[28px] font-bold leading-[1.1] sm:text-[32px] short:text-[28px]">{wholesale ? 'Business Sign In' : 'Sign In'}</h1>
-                <p className="mt-1.5 text-center text-[15px] text-ink/70">{wholesale ? 'Sign in to your business account for wholesale packs and prices.' : 'Enter your credentials to access your account.'}</p>
+                <h1 id="login-title" className="text-center text-[28px] font-bold leading-[1.1] sm:text-[32px] short:text-[28px]">Sign In</h1>
+                <p className="mt-1.5 text-center text-[15px] text-ink/70">Enter your credentials to access your account.</p>
               </motion.div>
 
               <motion.form {...enter(0.18)} onSubmit={submit} noValidate={false} className="mt-5 space-y-4 short:mt-4 short:space-y-3">
@@ -232,27 +224,13 @@ export default function Login({ wholesale = false }) {
                 )}
               </motion.form>
 
-              {wholesale ? (
-                <>
-                  <motion.p {...enter(0.26)} className="mt-5 text-center text-[14.5px] text-ink/75 short:mt-4">
-                    New business?{' '}
-                    <Link to="/wholesale/register" state={state} className="font-semibold text-blue hover:text-navy hover:underline">Apply for a wholesale account</Link>
-                  </motion.p>
-                  <motion.p {...enter(0.3)} className="mt-1 text-center text-[13.5px] text-ink/70">
-                    Shopping for yourself? <Link to="/login" className="font-medium text-blue hover:underline">Customer sign in</Link>
-                  </motion.p>
-                </>
-              ) : (
-                <>
-                  <motion.p {...enter(0.26)} className="mt-5 text-center text-[14.5px] text-ink/75 short:mt-4">
-                    Don’t have an account?{' '}
-                    <Link to="/register" state={state} className="font-semibold text-blue hover:text-navy hover:underline">Sign Up</Link>
-                  </motion.p>
-                  <motion.p {...enter(0.3)} className="mt-1 text-center text-[13.5px] text-ink/70">
-                    Just browsing? <Link to="/shop" className="font-medium text-blue hover:underline">Continue to the store</Link>
-                  </motion.p>
-                </>
-              )}
+              <motion.p {...enter(0.26)} className="mt-5 text-center text-[14.5px] text-ink/75 short:mt-4">
+                Don’t have an account?{' '}
+                <Link to="/register" state={state} className="font-semibold text-blue hover:text-navy hover:underline">Sign Up</Link>
+              </motion.p>
+              <motion.p {...enter(0.3)} className="mt-1 text-center text-[13.5px] text-ink/70">
+                Just browsing? <Link to="/shop" className="font-medium text-blue hover:underline">Continue to the store</Link>
+              </motion.p>
             </>
           )}
         </div>

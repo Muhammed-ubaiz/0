@@ -1,32 +1,31 @@
 // Writes public/sitemap.xml and public/robots.txt from the catalogue.
 // Runs before every production build (npm run build). The product list comes from the live
-// catalogue in Firestore (active products, which anyone may read), so a rebuild after products
-// change updates the sitemap; without a connection the bundled catalogue is used.
+// catalogue on the order server (SITEMAP_API_URL, GET /api/storefront), so a rebuild after products
+// change updates the sitemap; without it, or without a connection, the bundled catalogue is used.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadEnv } from 'vite';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const site = (process.env.VITE_SITE_URL || 'https://idealpack-store.web.app').replace(/\/$/, '');
+// The same settings the build uses: frontend/.env, .env.production, then the host's environment.
+const env = { ...loadEnv('production', root, ''), ...process.env };
+const site = (env.VITE_SITE_URL || 'https://idealpack-store.web.app').replace(/\/$/, '');
 const read = (file) => JSON.parse(readFileSync(join(root, 'src/data', file), 'utf8'));
 
 const categories = read('categories.json');
-const projectId = process.env.VITE_FIREBASE_PROJECT_ID || 'idealpack-store';
+// The API's full URL: SITEMAP_API_URL, else VITE_API_URL when it is one (not "/").
+const apiUrl = (env.SITEMAP_API_URL || (/^https?:\/\//.test(env.VITE_API_URL ?? '') ? env.VITE_API_URL : '')).replace(/\/$/, '');
 
-/** Active products from Firestore's REST API: [{ handle, updatedAt }], or null when unreachable. */
+/** Active products from the order server: [{ handle, updatedAt }], or null when it isn't set or can't be reached. */
 async function liveProducts() {
-  if (process.env.SITEMAP_OFFLINE === '1') return null;
+  if (env.SITEMAP_OFFLINE === '1' || !apiUrl) return null;
   try {
-    const res = await fetch(`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:runQuery`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'products' }], where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'active' } } }, select: { fields: [{ fieldPath: 'updatedAt' }] } } }),
-      signal: AbortSignal.timeout(10000),
-    });
+    const res = await fetch(`${apiUrl}/api/storefront`, { signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const rows = (await res.json()).filter((row) => row.document);
-    if (!rows.length) throw new Error('no active products');
-    return rows.map(({ document }) => ({ handle: decodeURIComponent(document.name.split('/').pop()), updatedAt: document.fields?.updatedAt?.stringValue ?? document.fields?.updatedAt?.timestampValue ?? '' }));
+    const { products } = await res.json();
+    if (!Array.isArray(products) || !products.length) throw new Error('no active products');
+    return products.map((product) => ({ handle: product.handle, updatedAt: product.updatedAt ?? '' }));
   } catch (err) {
     console.warn(`SEO files: live catalogue unavailable (${err.message}); using the bundled products.`);
     return null;

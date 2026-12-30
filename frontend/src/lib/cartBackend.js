@@ -1,63 +1,53 @@
-// The cart in Firestore: customers/{uid}/cart/{handle:mode[:variant]}, one document per product and option, so
-// the same product can't be in a cart twice. firestore.rules let only that customer read or write
-// it. Only what and how many is saved; prices always come from the catalogue, and the order
-// server works them out again at checkout.
+// Where a signed-in customer's cart is saved. The interface is the one lib/cartStore.js expects:
+//   listen(uid, onItems, onError)  returns an unsubscribe function
+//   save(uid, changes)             changes: [[key, item | null]]; null removes the item
 //
-// Loading and saving are single requests (the "lite" SDK): they finish fast enough to survive a
-// refresh or a closed tab. The live connection can take seconds to open, so it only brings in
-// later changes, such as those made in another tab.
-import { loadAuthSdk, loadFirestore, loadLiveFirestore } from '../firebase';
+// For now the cart is kept in this browser, under the account's ID (so two people who sign in on
+// the same computer each see only their own cart). It does not follow the customer to another
+// device yet. Items hold only product handles, options and quantities; prices are always taken
+// from the catalogue again (context/CartContext.jsx) and re-checked by the server at checkout.
+// TODO(postgres): GET/PUT /api/account/cart on the order server, so the cart follows the account.
+const keyFor = (uid) => `idealpack_account_cart_${uid}`;
+const listeners = new Map();
 
-const items = (fs, uid) => fs.collection(fs.db, 'customers', uid, 'cart');
-const read = (snapshot) => snapshot.docs.map((doc) => ({ ...doc.data(), key: doc.id }));
+function read(uid) {
+  try {
+    const items = JSON.parse(localStorage.getItem(keyFor(uid)) ?? '[]');
+    return Array.isArray(items) ? items.filter((item) => item && typeof item.key === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function notify(uid) {
+  const items = read(uid);
+  (listeners.get(uid) ?? new Set()).forEach((onItems) => onItems(items));
+}
+
+// Another tab changed the same account's cart.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    for (const uid of listeners.keys()) if (event.key === keyFor(uid)) notify(uid);
+  });
+}
 
 export const cartBackend = {
-  listen(uid, onItems, onError) {
+  listen(uid, onItems) {
     let stopped = false;
-    let live = false;
-    let unsubscribe = () => {};
-    const failed = (error) => !stopped && onError(error);
-
-    loadFirestore()
-      .then((fs) => {
-        if (!fs) throw new Error('Firebase is not set up.');
-        return stopped ? null : fs.getDocs(items(fs, uid));
-      })
-      .then((snapshot) => snapshot && !stopped && !live && onItems(read(snapshot)))
-      .catch((error) => !live && failed(error));
-
-    loadLiveFirestore()
-      .then((fs) => {
-        if (stopped || !fs) return;
-        unsubscribe = fs.onSnapshot(
-          items(fs, uid),
-          { includeMetadataChanges: true },
-          (snapshot) => {
-            // Wait for the server's answer first: an empty local copy isn't an empty cart.
-            if (stopped || (!live && snapshot.metadata.fromCache)) return;
-            live = true;
-            onItems(read(snapshot));
-          },
-          failed,
-        );
-      })
-      .catch(() => {}); // the cart still works, only without updates from other tabs
+    const own = (items) => !stopped && onItems(items);
+    if (!listeners.has(uid)) listeners.set(uid, new Set());
+    listeners.get(uid).add(own);
+    Promise.resolve().then(() => own(read(uid)));
     return () => {
       stopped = true;
-      unsubscribe();
+      listeners.get(uid)?.delete(own);
     };
   },
 
   async save(uid, changes) {
-    const [fs, { auth }] = await Promise.all([loadFirestore(), loadAuthSdk()]);
-    // The signed-in user changed while this was on its way: never write with someone else's sign-in.
-    if (auth.currentUser?.uid !== uid) throw new Error('This cart belongs to another account.');
-    const batch = fs.writeBatch(fs.db);
-    changes.forEach(([key, item]) => {
-      const ref = fs.doc(items(fs, uid), key);
-      if (item) batch.set(ref, { handle: item.handle, mode: item.mode, ...(item.variant ? { variant: item.variant } : {}), quantity: item.quantity, addedAt: item.addedAt });
-      else batch.delete(ref);
-    });
-    await batch.commit();
+    const items = new Map(read(uid).map((item) => [item.key, item]));
+    changes.forEach(([key, item]) => (item ? items.set(key, { ...item, key }) : items.delete(key)));
+    localStorage.setItem(keyFor(uid), JSON.stringify([...items.values()]));
+    notify(uid);
   },
 };

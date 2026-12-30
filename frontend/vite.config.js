@@ -3,6 +3,19 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 
+// The store's public address in index.html (%SITE_URL%): VITE_SITE_URL as Vite resolved it
+// (host environment, then .env files), else the current address until the custom domain is live.
+function siteUrl() {
+  let site = 'https://idealpack-store.web.app'
+  return {
+    name: 'site-url',
+    configResolved(config) {
+      if (config.env.VITE_SITE_URL) site = config.env.VITE_SITE_URL.replace(/\/$/, '')
+    },
+    transformIndexHtml: (html) => html.replaceAll('%SITE_URL%', site),
+  }
+}
+
 // Fields the website never reads, or that repeat another field (id = handle,
 // image = images[0], description = the generic sentence of the first import, never shown). Leaving
 // them out halves the catalogue in the JavaScript bundle; data/products.js
@@ -29,12 +42,12 @@ function slimCatalogue() {
 }
 
 // main.jsx reads the live catalogue before it imports App.jsx, so on a first visit the app's code
-// used to start downloading only after Firestore answered. These hints download the Firestore SDK
-// and the app (with its imports) in parallel from the start; they still run in the same order.
+// would start downloading only after the server answered. This hint downloads the app (with its
+// imports) in parallel from the start; it still runs in the same order.
 function preloadStartup() {
   const wanted = (chunk) => {
     const id = (chunk.facadeModuleId ?? '').replace(/\\/g, '/')
-    return id.endsWith('/src/App.jsx') || /@firebase\/(app|firestore)\/dist\/(index\.esm|lite\/index\.browser\.esm)/.test(id) || /\/firebase\/(app|firestore\/lite)\/dist\//.test(id)
+    return id.endsWith('/src/App.jsx')
   }
   return {
     name: 'preload-startup',
@@ -59,7 +72,7 @@ function preloadStartup() {
 }
 
 // The homepage gets index.html (with its hero image preloads); every other URL is rewritten to
-// app.html, the same page without them (firebase.json), so other pages don't download the hero.
+// app.html, the same page without them (the web host's rewrite rules), so other pages don't download the hero.
 function appHtml() {
   return {
     name: 'app-html',
@@ -78,7 +91,7 @@ function appHtml() {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [slimCatalogue(), react(), tailwindcss(), preloadStartup(), appHtml()],
+  plugins: [slimCatalogue(), react(), tailwindcss(), preloadStartup(), appHtml(), siteUrl()],
   // Local development address: http://localhost:3000
   server: { port: 3000, strictPort: true },
 })

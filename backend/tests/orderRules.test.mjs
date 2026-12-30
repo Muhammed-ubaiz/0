@@ -55,21 +55,6 @@ test('settings: payment methods and the sales launch date are checked', () => {
   assert.throws(() => settingsInput({ ...base, salesStartDate: '01/12/2026' }), /must be a date/);
 });
 
-test('firestore.rules enforce the same order and payment steps', () => {
-  const rules = fs.readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
-  const table = (fn) => {
-    const body = rules.slice(rules.indexOf(`function ${fn}()`));
-    const literal = body.slice(body.indexOf('let next = {') + 'let next = '.length, body.indexOf('};') + 1);
-    return JSON.parse(literal.replace(/'/g, '"'));
-  };
-  const orders = table('orderStatusOk');
-  delete orders.received; // old records' name for pending
-  const expected = Object.fromEntries(Object.entries(NEXT_STATUS).filter(([, next]) => next.length));
-  assert.deepEqual(orders, expected);
-  const payments = table('paymentOk');
-  assert.deepEqual(payments, Object.fromEntries(Object.entries(PAYMENT_NEXT).filter(([, next]) => next.length)));
-});
-
 test('the dashboard copy of the order rules matches the backend', () => {
   const strip = (file) => fs.readFileSync(new URL(file, import.meta.url), 'utf8').replace(/\r\n/g, '\n').split('\n').filter((line) => !line.includes('Keep in step with')).join('\n');
   assert.equal(strip('../../frontend/src/admin/shared/orderRules.js'), strip('../lib/orderRules.js'));

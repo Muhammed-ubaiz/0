@@ -8,7 +8,6 @@ import { buildOrder } from '../lib/orders.js';
 import { normalizeProduct } from '../lib/product.js';
 import { importInput, productInput } from '../lib/validate.js';
 import { auditCatalogue, sourceVariants, statedPack } from '../scripts/audit-catalogue.mjs';
-import { changeState } from '../scripts/migrate-products.mjs';
 
 const PLATES = '7 Inch Bio-Degradable Plates – Eco-Friendly Round Serving Plates, available in 10,25,50 pcs';
 const pack = (title) => packOf({ title }).pieces;
@@ -181,9 +180,5 @@ test('the audit proposes only what the original store states, and holds contradi
   const { changes, held } = auditCatalogue({ products: live, categories, source: [plates, cups] });
   assert.deepEqual(changes.filter(({ handle }) => handle === 'cups'), [], 'nothing is guessed for a contradiction');
   assert.ok(held.some(({ handle, field }) => handle === 'cups' && field === 'pack quantity'));
-  const [change] = changes.filter(({ group }) => group === 'variants');
-  assert.equal(changeState(live[0], change), 'ready');
-  assert.equal(changeState({ ...live[0], variants: [{ name: 'Mine' }] }, change), 'changed');
-  assert.equal(changeState({ ...live[0], ...change.after }, change), 'done');
-  assert.equal(changeState(undefined, change), 'missing');
+  assert.ok(changes.some(({ group }) => group === 'variants'));
 });

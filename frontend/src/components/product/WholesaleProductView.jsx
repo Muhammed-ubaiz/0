@@ -1,6 +1,6 @@
 import { createElement, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRightLeft, Boxes, Check, Clock, FileText, Headset, Heart, Lock, MessageCircle, RotateCcw, Share2, ShieldCheck, ShoppingCart, Truck } from 'lucide-react';
+import { ArrowRightLeft, Boxes, Check, Clock, FileText, Headset, Heart, Lock, MessageCircle, RotateCcw, Share2, ShieldCheck, ShoppingCart, Store, Truck } from 'lucide-react';
 import ProductShelf from '../home/ProductShelf';
 import ProductGallery from './ProductGallery';
 import VariantPicker from './VariantPicker';
@@ -35,7 +35,15 @@ function useAccess() {
       from: `${pathname}${search}`,
       icon: Lock,
       label: 'Request Wholesale Account',
-      text: 'Wholesale packs are sold to approved business accounts. Sign in or register, then add your shop name and address to request access.',
+      text: 'Wholesale packs are sold to approved business accounts. Sign in with your wholesale account, or apply with your shop details.',
+    };
+  }
+  if (account.type === 'customer') {
+    return {
+      to: '/wholesale/signup',
+      icon: Store,
+      label: 'Apply for Wholesale',
+      text: 'You’re signed in with a customer account. Wholesale packs are sold to separate, approved wholesale accounts.',
     };
   }
   if (pending) {
@@ -51,7 +59,7 @@ function useAccess() {
     from: `${pathname}${search}`,
     icon: Lock,
     label: 'Request Wholesale Account',
-    text: 'Wholesale packs are sold to approved business accounts. Add your shop name and address to your account to request access.',
+    text: 'Wholesale packs are sold to approved business accounts. Send your shop details from your wholesale dashboard.',
   };
 }
 
@@ -163,7 +171,7 @@ export default function WholesaleProductView({ page }) {
   const packFacts = [
     ['Min. order', `${moq} ${moq === 1 ? 'pack' : 'packs'}`],
     pack.pieces ? ['Pack qty', packLabel(pack)] : null,
-    perPiece ? ['Per piece', formatAED(perPiece)] : null,
+    perPiece && !locked ? ['Per piece', formatAED(perPiece)] : null,
     cartonQty ? ['Carton', `${cartonQty} packs`] : null,
   ].filter(Boolean);
 
@@ -183,7 +191,7 @@ export default function WholesaleProductView({ page }) {
     ['Sold as', 'Packs (one pack is one unit in the cart)'],
     ['Minimum order', `${moq} ${moq === 1 ? 'pack' : 'packs'}`],
     [pack.pieces ? 'Pack quantity' : 'Pack sizes', packLabel(pack)],
-    ['Price per piece', perPiece ? formatAED(perPiece) : null],
+    ['Price per piece', perPiece && !locked ? formatAED(perPiece) : null],
     ['Carton quantity', cartonQty ? `${cartonQty} packs per carton` : null],
   ].filter(([, value]) => value);
 
@@ -282,11 +290,18 @@ export default function WholesaleProductView({ page }) {
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/55">Wholesale price</p>
                   <p className="mt-1 flex items-baseline gap-1.5">
-                    <span className="font-mono text-[24px] font-extrabold leading-none text-navy sm:text-[26px]">{formatAED(price)}</span>
-                    <span className="text-[13px] font-semibold text-ink/60">/ pack</span>
+                    {locked ? (
+                      // Wholesale prices are only sent to approved wholesale accounts.
+                      <span className="text-[17px] font-extrabold leading-tight text-navy sm:text-[18px]">Shown to approved wholesale accounts</span>
+                    ) : (
+                      <>
+                        <span className="font-mono text-[24px] font-extrabold leading-none text-navy sm:text-[26px]">{formatAED(price)}</span>
+                        <span className="text-[13px] font-semibold text-ink/60">/ pack</span>
+                      </>
+                    )}
                   </p>
                 </div>
-                {vatNote() && <p className="text-[12.5px] text-ink/60">{vatNote()[0].toUpperCase() + vatNote().slice(1)}</p>}
+                {vatNote() && !locked && <p className="text-[12.5px] text-ink/60">{vatNote()[0].toUpperCase() + vatNote().slice(1)}</p>}
               </div>
               {/* One column per fact (two rows of two on phones when there are four), so no cell is left empty. */}
               <dl className={`grid gap-px border-t border-line bg-line ${['grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-2 sm:grid-cols-4'][packFacts.length - 1]}`}>
@@ -299,7 +314,7 @@ export default function WholesaleProductView({ page }) {
               </dl>
             </section>
 
-            {tiers.length > 0 && (
+            {tiers.length > 0 && !locked && (
               <div className="mt-3">
                 <Tiers tiers={tiers} moq={moq} basePrice={product.wholesale?.price ?? product.price} quantity={quantity} />
               </div>

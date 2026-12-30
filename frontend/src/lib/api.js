@@ -1,7 +1,5 @@
-import { appCheckToken } from '../firebase';
-
 // The order and enquiry API. Set VITE_API_URL at build time: either the API's
-// full https URL, or "/" when Firebase Hosting rewrites /api/** to the backend.
+// full https URL, or "/" when the web host forwards /api/** to the backend.
 // Development falls back to the local backend; a production build never calls localhost.
 const configured = import.meta.env.VITE_API_URL;
 const fallback = import.meta.env.DEV ? 'http://localhost:5000' : null;
@@ -23,7 +21,6 @@ export class ApiError extends Error {
 export async function api(path, { method = 'GET', body, token, timeout = 15000, headers = {} } = {}) {
   if (!isApiConfigured) throw new ApiError('Online ordering is not connected yet.', { unavailable: true });
 
-  const check = await appCheckToken();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
 
@@ -35,7 +32,6 @@ export async function api(path, { method = 'GET', body, token, timeout = 15000, 
       headers: {
         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(check ? { 'X-Firebase-AppCheck': check } : {}),
         ...headers,
       },
       body: body ? JSON.stringify(body) : undefined,
@@ -66,8 +62,7 @@ export async function apiFile(path, { token, timeout = 30000 } = {}) {
   const timer = setTimeout(() => controller.abort(), timeout);
   let response;
   try {
-    const check = await appCheckToken();
-    response = await fetch(`${API_BASE}${path}`, { signal: controller.signal, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(check ? { 'X-Firebase-AppCheck': check } : {}) } });
+    response = await fetch(`${API_BASE}${path}`, { signal: controller.signal, headers: token ? { Authorization: `Bearer ${token}` } : {} });
   } catch {
     throw new ApiError('We could not reach the server.', { unavailable: true });
   } finally {

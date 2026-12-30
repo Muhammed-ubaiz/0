@@ -1,9 +1,9 @@
 // Image uploads from the admin dashboard. Files are checked by their content (not the
-// name or the browser's claim), limited in size, and stored in Firebase Storage, or in
-// backend/.data/uploads during local development.
+// name or the browser's claim), limited in size, and stored in backend/.data/uploads during
+// local development. TODO(storage): production object storage (S3-compatible or similar).
 import fs from 'node:fs';
 import path from 'node:path';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { DATA_DIR } from './store.js';
 import { InvalidRequest } from './orders.js';
 
@@ -19,7 +19,7 @@ export function sniffImage(buffer) {
   return null;
 }
 
-export function createUploader({ admin, driver, storageBucket }) {
+export function createUploader({ driver }) {
   return async function saveImage(buffer, folder, publicBase) {
     if (!UPLOAD_FOLDERS.includes(folder)) throw new InvalidRequest('Unknown upload folder.');
     if (!buffer?.length) throw new InvalidRequest('The file is empty.');
@@ -35,14 +35,7 @@ export function createUploader({ admin, driver, storageBucket }) {
       return `${publicBase}/uploads/${name}`;
     }
 
-    if (!storageBucket) throw new InvalidRequest('Image uploads need FIREBASE_STORAGE_BUCKET set on the server.', 503);
-    const bucket = admin.storage().bucket(storageBucket);
-    const token = randomUUID();
-    await bucket.file(`catalog/${name}`).save(buffer, {
-      resumable: false,
-      contentType: kind.type,
-      metadata: { cacheControl: 'public, max-age=31536000, immutable', metadata: { firebaseStorageDownloadTokens: token } },
-    });
-    return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(`catalog/${name}`)}?alt=media&token=${token}`;
+    // Placeholder until production image storage exists.
+    throw new InvalidRequest('Image uploads are not available on this server yet. Paste an image link instead.', 503);
   };
 }

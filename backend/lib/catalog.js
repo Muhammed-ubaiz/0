@@ -1,7 +1,13 @@
 // The live catalogue and site content, read from the store and cached briefly.
 // While the database has no products yet (before the one-time import), the bundled
 // catalogue in backend/data is used, read-only, so the website keeps working.
+//
+// With Redis (REDIS_URL), every instance still keeps its own copy, but Redis holds a version
+// number that an admin change increases, so all instances reload within CHECK_MS instead of
+// serving an old catalogue for up to a minute. Only the number is stored in Redis: the catalogue
+// itself contains wholesale prices and never leaves the server.
 import { normalizeCategory, normalizeProduct, publicProduct, sellsRetail } from './product.js';
+import { WHOLESALE_PRICES, joinWholesalePrices } from './productData.js';
 
 export const DEFAULT_SETTINGS = {
   companyName: 'Ideal Pack',
@@ -30,21 +36,52 @@ export const DEFAULT_HOMEPAGE = {
 };
 
 const TTL = 60_000;
+const CHECK_MS = 10_000;
+export const VERSION_KEY = 'catalog:version';
 
-export function createCatalog(store, bundled) {
+export function createCatalog(store, bundled, { redis = null, clock = () => Date.now(), checkMs = CHECK_MS, log = console } = {}) {
   let cache = null;
   let loadedAt = 0;
+  let checkedAt = 0;
+  let seenVersion = null;
+
+  async function remoteVersion() {
+    try {
+      return (await redis.get(VERSION_KEY)) ?? '0';
+    } catch {
+      return null; // Redis unavailable: the TTL alone decides
+    }
+  }
+
+  /** True while the local copy can still be used. Asks Redis at most once every checkMs. */
+  async function stillCurrent() {
+    const now = clock();
+    if (!cache || now - loadedAt >= TTL) return false;
+    if (!redis || now - checkedAt < checkMs) return true;
+    checkedAt = now;
+    const version = await remoteVersion();
+    return version === null || version === seenVersion;
+  }
 
   async function load() {
-    if (cache && Date.now() - loadedAt < TTL) return cache;
-    const [stored, storedCategories, site, homepage, banners] = await Promise.all([
+    if (await stillCurrent()) return cache;
+    // Read the version before the data: a change made during the load is picked up next time.
+    if (redis) {
+      seenVersion = await remoteVersion();
+      checkedAt = clock();
+    }
+    const [stored, storedCategories, site, homepage, banners, wholesalePrices] = await Promise.all([
       store.all('products'),
       store.all('categories'),
       store.get('settings', 'site'),
       store.get('settings', 'homepage'),
       store.all('banners'),
+      store.all(WHOLESALE_PRICES),
     ]);
-    const products = (stored.length ? stored : bundled.products).map(normalizeProduct);
+    // Wholesale prices are stored apart from the public product record; the server prices orders
+    // with both. publicProduct() takes them out again for anything the public receives.
+    const prices = new Map(wholesalePrices.map((record) => [record.id, record]));
+    const products = (stored.length ? stored.map((product) => joinWholesalePrices(product, prices.get(product.handle ?? product.id))) : bundled.products).map(normalizeProduct);
     const categories = (storedCategories.length ? storedCategories : bundled.categories).map(normalizeCategory).sort((a, b) => a.order - b.order);
     const index = new Map(products.map((product) => [product.handle, product]));
     cache = {
@@ -56,14 +93,21 @@ export function createCatalog(store, bundled) {
       homepage: homepage ?? DEFAULT_HOMEPAGE,
       banners,
     };
-    loadedAt = Date.now();
+    loadedAt = clock();
     return cache;
   }
 
   return {
     load,
-    invalidate: () => {
+    /** After an admin change: drop this copy and tell the other instances. */
+    invalidate: async () => {
       cache = null;
+      if (!redis) return;
+      try {
+        await redis.incr(VERSION_KEY);
+      } catch (error) {
+        log.warn(`[Catalog] Could not tell other instances about the change (they refresh within a minute): ${error.code ?? error.message}`);
+      }
     },
     async find(handle) {
       return (await load()).index.get(handle) ?? null;

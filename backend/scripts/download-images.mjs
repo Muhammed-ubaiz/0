@@ -1,5 +1,6 @@
-// Copies every catalogue image off the old Shopify store, for self-hosting. It only reads the live
-// catalogue (public Firestore reads) and writes local files: nothing in the database changes.
+// Copies every catalogue image off the old Shopify store, for self-hosting. It reads the catalogue
+// from the backend's store (backend/.data in development), else the bundled catalogue in data/,
+// and writes local files: nothing in the database changes.
 //
 //   node scripts/download-images.mjs [--out ../image-migration] [--concurrency 6]
 //
@@ -16,7 +17,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const WIDTHS = [160, 320, 480, 640, 960, 1600];
-const PROJECT = 'idealpack-store';
 const STORE_FILES = /^https?:\/\/(www\.)?idealpackstore\.com\/cdn\/shop\/files\//;
 const SHOPIFY_FILES = 'https://cdn.shopify.com/s/files/1/0978/4895/1101/files/';
 
@@ -62,22 +62,12 @@ export function imageInfo(buffer) {
 export const widthsFor = () => WIDTHS;
 
 async function liveRecords() {
-  const base = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
-  const value = (v) => {
-    if ('stringValue' in v) return v.stringValue;
-    if ('arrayValue' in v) return (v.arrayValue.values ?? []).map(value);
-    if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields ?? {}).map(([k, x]) => [k, value(x)]));
-    return v.integerValue ?? v.doubleValue ?? v.booleanValue ?? v.timestampValue ?? null;
-  };
-  const read = async (collection, where) => {
-    const res = await fetch(`${base}:runQuery`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collection }], ...(where ? { where } : {}) } }) });
-    const rows = await res.json();
-    if (!res.ok) throw new Error(`${collection}: ${JSON.stringify(rows).slice(0, 200)}`);
-    return rows.filter((row) => row.document).map((row) => ({ id: row.document.name.split('/').pop(), ...value({ mapValue: row.document }) }));
-  };
-  const active = { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'active' } } };
-  const [products, categories, banners] = await Promise.all([read('products', active), read('categories'), read('banners').catch(() => [])]);
-  return { products, categories, banners };
+  const { createStore } = await import('../lib/store.js');
+  const store = createStore();
+  const [products, categories, banners] = await Promise.all([store.all('products'), store.all('categories'), store.all('banners')]);
+  if (products.length) return { products: products.filter((p) => p.status === 'active'), categories, banners };
+  const read = (file) => JSON.parse(fs.readFileSync(new URL(`../data/${file}`, import.meta.url), 'utf8'));
+  return { products: read('products.json'), categories: read('categories.json'), banners: [] };
 }
 
 /** Every old-store image with the records that use it. */

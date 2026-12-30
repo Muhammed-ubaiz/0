@@ -1,0 +1,634 @@
+// Local idealpack_db: migrations "init", "auth" and "document_store" (2026-12-30). Started from schema.draft.prisma.
+// Tables written by the document store (lib/store/postgres.js) keep typed, indexed columns for the fields
+// the code relies on, and an `extra` JSON column for everything else, so a saved document reads back exactly.
+// Based on the read-only audit of the live catalogue (29 Dec 2026: 377 products, 12 categories) and on
+// the backend and dashboard code for the private collections (customers, orders, ...), which could not
+// be read yet without a service-account key. Fields marked "audit" were seen in the live data.
+//
+// Conventions: money is Decimal(10,2) in AED; Firestore ISO-string dates become timestamptz; shapes that
+// vary (status history, address snapshots, settings) stay JSONB so nothing is lost in the copy.
+// Avoids PostgreSQL-19-only features so it also runs on the managed versions hosts offer (16/17).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Channel {
+  retail
+  wholesale
+  both
+  mixed
+}
+
+enum ProductStatus {
+  active
+  draft
+  archived
+}
+
+enum WholesaleStatus {
+  pending
+  approved
+  rejected
+}
+
+enum StaffRole {
+  admin
+  product_manager
+  order_manager
+}
+
+enum OrderStatus {
+  received
+  pending
+  confirmed
+  processing
+  packed
+  shipped
+  delivered
+  delivery_failed
+  cancelled
+  returned
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+  refunded
+}
+
+enum AccountType {
+  customer
+  wholesale
+}
+
+enum TokenPurpose {
+  verify_email
+  reset_password
+}
+
+// ---- Catalogue (public) ----------------------------------------------------------------------
+
+/// categories/{handle}. audit: name, handle, featured, active, description, visibility, order, products_count, image, parent
+model Category {
+  handle       String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq          BigInt    @default(autoincrement())
+  name         String?
+  description  String?   @default("")
+  image        String?
+  parentHandle String?
+  order        Int?      @default(0)
+  featured     Boolean?  @default(false)
+  active       Boolean?  @default(true)
+  /// { retail: boolean, wholesale: boolean }
+  visibility   Json?     @default("{}")
+  createdAt    DateTime? @default(now()) @db.Timestamptz
+  updatedAt    DateTime? @updatedAt @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra        Json      @default("{}")
+}
+
+/// products/{handle}. audit: handle, title, price, images, vendor, category, in_stock, sku, description, channel,
+/// status, compare_at_price, image, stock, lowStockThreshold, wholesale{price, moq, cartonQty, unitsPerCarton,
+/// tiers, quote, available}, flags, createdAt, updatedAt
+model Product {
+  handle             String           @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq                BigInt           @default(autoincrement())
+  title              String?
+  description        String?          @default("")
+  vendor             String?          @default("")
+  sku                String?
+  channel            Channel?
+  status             ProductStatus?   @default(active)
+  categoryHandle     String?
+  price              Decimal?         @db.Decimal(10, 2)
+  compareAtPrice     Decimal?         @db.Decimal(10, 2)
+  image              String?
+  images             Json?
+  inStock            Boolean?         @default(true)
+  /// null = stock not tracked (all 377 live products today)
+  stock              Int?
+  lowStockThreshold  Int?             @default(5)
+  wholesalePrice     Decimal?         @db.Decimal(10, 2)
+  moq                Int?
+  cartonQty          Int?
+  unitsPerCarton     Int?
+  /// [{ minQty, price }]; empty on every live product today
+  tiers              Json?            @default("[]")
+  quoteOnly          Boolean?         @default(false)
+  wholesaleAvailable Boolean?         @default(true)
+  /// { featured, bestSeller, newArrival, ... }
+  flags              Json?            @default("{}")
+  variants           ProductVariant[]
+  createdAt          DateTime?        @default(now()) @db.Timestamptz
+  updatedAt          DateTime?        @updatedAt @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra              Json             @default("{}")
+
+  @@index([channel, status])
+  @@index([categoryHandle])
+  @@index([sku])
+}
+
+/// wholesalePrices/{handle}: wholesale prices, kept out of the public product rows.
+model WholesalePrice {
+  handle         String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq            BigInt    @default(autoincrement())
+  price          Decimal?  @db.Decimal(10, 2)
+  compareAtPrice Decimal?  @db.Decimal(10, 2)
+  wholesalePrice Decimal?  @db.Decimal(10, 2)
+  tiers          Json?
+  variantPrices  Json?
+  updatedAt      DateTime? @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra          Json      @default("{}")
+}
+
+/// products.variants[] (none in the live data today; the dashboard supports them)
+model ProductVariant {
+  id            String   @id @default(cuid())
+  product       Product  @relation(fields: [productHandle], references: [handle], onDelete: Cascade)
+  productHandle String
+  name          String?
+  sku           String?
+  price         Decimal? @db.Decimal(10, 2)
+  packQuantity  Int?
+  stock         Int?
+  position      Int?     @default(0)
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra         Json     @default("{}")
+
+  @@unique([productHandle, name])
+}
+
+/// banners/{id} (empty in the live data today)
+model Banner {
+  id           String    @id @default(cuid())
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq          BigInt    @default(autoincrement())
+  placement    String?
+  eyebrow      String?   @default("")
+  heading      String?
+  subheading   String?   @default("")
+  buttonText   String?
+  buttonLink   String?
+  desktopImage String?
+  mobileImage  String?
+  theme        String?   @default("dark")
+  active       Boolean?  @default(true)
+  order        Int?      @default(0)
+  createdAt    DateTime? @default(now()) @db.Timestamptz
+  updatedAt    DateTime? @updatedAt @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra        Json      @default("{}")
+}
+
+/// settings/{site|homepage} (public; neither document exists live today, the code uses defaults)
+model Setting {
+  key       String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq       BigInt    @default(autoincrement())
+  value     Json?
+  updatedBy String?
+  updatedAt DateTime? @updatedAt @db.Timestamptz
+}
+
+/// privateSettings/{name} (server only)
+model PrivateSetting {
+  key       String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq       BigInt    @default(autoincrement())
+  value     Json?
+  updatedAt DateTime? @updatedAt @db.Timestamptz
+}
+
+// ---- Staff (own sign-in: Argon2id password, JWT) ----------------------------------------------
+
+/// Dashboard users. Created only by `npm run create-staff` (no sign-up, no default account).
+model StaffMember {
+  id            String         @id @default(cuid())
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq           BigInt         @default(autoincrement())
+  /// stored lower-case
+  email         String         @unique
+  name          String         @default("")
+  passwordHash  String?
+  role          StaffRole
+  active        Boolean        @default(true)
+  /// raised to sign the member out everywhere (password change, deactivation)
+  tokenVersion  Int            @default(0)
+  failedLogins  Int            @default(0)
+  lockedUntil   DateTime?      @db.Timestamptz
+  lastLoginAt   DateTime?      @db.Timestamptz
+  refreshTokens RefreshToken[]
+  updatedBy     String?
+  createdAt     DateTime       @default(now()) @db.Timestamptz
+  updatedAt     DateTime       @default(now()) @updatedAt @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra         Json           @default("{}")
+}
+
+// ---- Customer accounts (retail and wholesale; own sign-in: Argon2id password, JWT) -------------
+
+/// One account per buyer. accountType is chosen at sign-up and never changes: retail customers and
+/// wholesale businesses sign in on their own pages. Wholesale details and approval: WholesaleAccount.
+model Customer {
+  id              String            @id @default(cuid())
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq             BigInt            @default(autoincrement())
+  /// stored lower-case
+  email           String            @unique
+  passwordHash    String?
+  accountType     AccountType       @default(customer)
+  name            String            @default("")
+  phone           String            @default("")
+  blocked         Boolean           @default(false)
+  emailVerifiedAt DateTime?         @db.Timestamptz
+  /// raised to sign the account out everywhere (password change, blocking)
+  tokenVersion    Int               @default(0)
+  failedLogins    Int               @default(0)
+  lockedUntil     DateTime?         @db.Timestamptz
+  lastLoginAt     DateTime?         @db.Timestamptz
+  wholesale       WholesaleAccount?
+  refreshTokens   RefreshToken[]
+  tokens          AccountToken[]
+  addresses       CustomerAddress[]
+  cartItems       CartItem[]
+  orders          Order[]
+  createdAt       DateTime          @default(now()) @db.Timestamptz
+  updatedAt       DateTime          @default(now()) @updatedAt @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra           Json              @default("{}")
+}
+
+/// customers.addresses[] (up to 10)
+model CustomerAddress {
+  id            String   @id @default(cuid())
+  customer      Customer @relation(fields: [customerUid], references: [id], onDelete: Cascade)
+  customerUid   String
+  fullName      String?  @default("")
+  phone         String?  @default("")
+  emirate       String?  @default("")
+  city          String?  @default("")
+  address       String?  @default("")
+  buildingVilla String?  @default("")
+  isDefault     Boolean? @default(false)
+  /// any other fields the profile held
+  extra         Json?    @default("{}")
+  position      Int?     @default(0)
+}
+
+// ---- Wholesale business details and approval ---------------------------------------------------
+
+/// The business behind a Customer with accountType 'wholesale'. Sign-in lives on Customer.
+model WholesaleAccount {
+  id           String           @id @default(cuid())
+  customer     Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId   String           @unique
+  status       WholesaleStatus? @default(pending)
+  businessName String?
+  contactName  String?          @default("")
+  emirate      String?
+  area         String?
+  address      String?
+  tradeLicense String?          @default("")
+  requestedAt  DateTime?        @default(now()) @db.Timestamptz
+  reviewedAt   DateTime?        @db.Timestamptz
+  reviewedBy   String?
+  reviewNote   String?          @default("")
+  cartItems    CartItem[]
+  orders       Order[]
+  createdAt    DateTime?        @default(now()) @db.Timestamptz
+  updatedAt    DateTime?        @updatedAt @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra        Json             @default("{}")
+}
+
+// ---- Sign-in sessions ---------------------------------------------------------------------------
+
+/// One refresh token per signed-in device, kept in an httpOnly cookie; only its SHA-256 is stored.
+/// Each refresh replaces the token (replacedById); presenting a replaced token again revokes its
+/// whole family (a stolen copy was used). Exactly one of customerId / staffId is set.
+model RefreshToken {
+  id           String       @id @default(cuid())
+  tokenHash    String       @unique
+  /// every token issued from one sign-in shares the family id
+  familyId     String
+  customer     Customer?    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId   String?
+  staff        StaffMember? @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  staffId      String?
+  expiresAt    DateTime     @db.Timestamptz
+  revokedAt    DateTime?    @db.Timestamptz
+  replacedById String?
+  ip           String?
+  userAgent    String?
+  createdAt    DateTime     @default(now()) @db.Timestamptz
+
+  @@index([familyId])
+  @@index([customerId])
+  @@index([staffId])
+  @@index([expiresAt])
+}
+
+/// Email verification and password reset links; only a hash of the token is stored.
+model AccountToken {
+  id         String       @id @default(cuid())
+  customer   Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId String
+  purpose    TokenPurpose
+  tokenHash  String       @unique
+  expiresAt  DateTime     @db.Timestamptz
+  usedAt     DateTime?    @db.Timestamptz
+  createdAt  DateTime     @default(now()) @db.Timestamptz
+
+  @@index([customerId, purpose])
+}
+
+// ---- Carts ------------------------------------------------------------------------------------
+
+/// customers/{uid}/cart/{handle:mode[:variant]}. Exactly one owner (a CHECK constraint is added in the migration SQL).
+model CartItem {
+  id                 String            @id @default(cuid())
+  customer           Customer?         @relation(fields: [customerUid], references: [id], onDelete: Cascade)
+  customerUid        String?
+  wholesaleAccount   WholesaleAccount? @relation(fields: [wholesaleAccountId], references: [id], onDelete: Cascade)
+  wholesaleAccountId String?
+  productHandle      String
+  mode               Channel
+  /// "" when the product has no variants
+  variant            String            @default("")
+  quantity           Int
+  addedAt            DateTime          @default(now()) @db.Timestamptz
+
+  @@unique([customerUid, productHandle, mode, variant])
+  @@unique([wholesaleAccountId, productHandle, mode, variant])
+}
+
+// ---- Orders -----------------------------------------------------------------------------------
+
+/// orders/{orderId}: created by the backend at checkout
+model Order {
+  id                 String            @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq                BigInt            @default(autoincrement())
+  channel            Channel?
+  customer           Customer?         @relation(fields: [customerUid], references: [id])
+  customerUid        String?
+  wholesaleAccount   WholesaleAccount? @relation(fields: [wholesaleAccountId], references: [id])
+  wholesaleAccountId String?
+  /// guests too; orders were matched to customers by email
+  email              String?
+  /// snapshot at checkout: name, phone, email, business
+  customerDetails    Json?
+  shippingAddress    Json?
+  billingAddress     Json?
+  items              OrderItem[]
+  subtotal           Decimal?          @db.Decimal(10, 2)
+  discount           Decimal?          @default(0) @db.Decimal(10, 2)
+  deliveryFee        Decimal?          @default(0) @db.Decimal(10, 2)
+  vatRate            Decimal?          @default(0) @db.Decimal(5, 2)
+  vatIncluded        Decimal?          @default(0) @db.Decimal(10, 2)
+  pricesIncludeVat   Boolean?          @default(true)
+  totalAmount        Decimal?          @db.Decimal(10, 2)
+  currency           String?           @default("AED")
+  paymentMethod      String?
+  paymentStatus      PaymentStatus?    @default(pending)
+  paymentReference   String?
+  orderStatus        OrderStatus?      @default(received)
+  /// [{ status, at, by, note }]
+  statusHistory      Json?             @default("[]")
+  tracking           Json?
+  couponCode         String?
+  notes              String?
+  idempotencyKey     String?           @unique
+  restocked          Boolean?          @default(false)
+  invoices           Invoice[]
+  createdAt          DateTime?         @default(now()) @db.Timestamptz
+  updatedAt          DateTime?         @updatedAt @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra              Json              @default("{}")
+
+  @@index([email])
+  @@index([createdAt])
+  @@index([orderStatus])
+  @@index([customerUid])
+  @@index([wholesaleAccountId])
+}
+
+/// orders.items[]
+model OrderItem {
+  id            String   @id @default(cuid())
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId       String
+  productHandle String?
+  title         String?
+  sku           String?
+  mode          Channel?
+  variant       String?
+  quantity      Int?
+  unitPrice     Decimal? @db.Decimal(10, 2)
+  lineTotal     Decimal? @db.Decimal(10, 2)
+  packQuantity  Int?
+  /// anything else the line held
+  extra         Json?    @default("{}")
+  position      Int?     @default(0)
+
+  @@index([productHandle])
+}
+
+/// invoices/{number}: invoices and credit notes
+model Invoice {
+  number   String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq      BigInt    @default(autoincrement())
+  order    Order?    @relation(fields: [orderId], references: [id])
+  orderId  String?
+  kind     String?   @default("invoice")
+  issuedAt DateTime? @db.Timestamptz
+  document Json?
+}
+
+/// counters/{name}: next invoice / credit-note number
+model Counter {
+  name  String @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq   BigInt @default(autoincrement())
+  next  Int?
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra Json   @default("{}")
+}
+
+// ---- Offers -----------------------------------------------------------------------------------
+
+/// coupons/{code}
+model Coupon {
+  code        String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq         BigInt    @default(autoincrement())
+  title       String?   @default("")
+  /// percent | fixed | free_delivery ...
+  type        String?
+  value       Decimal?  @default(0) @db.Decimal(10, 2)
+  minOrder    Decimal?  @default(0) @db.Decimal(10, 2)
+  maxDiscount Decimal?  @db.Decimal(10, 2)
+  maxUses     Int?
+  active      Boolean?  @default(true)
+  startsAt    DateTime? @db.Timestamptz
+  endsAt      DateTime? @db.Timestamptz
+  /// remaining rules (channels, per-customer limits, ...)
+  rules       Json?     @default("{}")
+  createdAt   DateTime? @default(now()) @db.Timestamptz
+  updatedAt   DateTime? @updatedAt @db.Timestamptz
+}
+
+/// couponUses/{orderId}
+model CouponUse {
+  orderId String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq     BigInt    @default(autoincrement())
+  code    String?
+  email   String?
+  at      DateTime? @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra   Json      @default("{}")
+
+  @@index([code])
+}
+
+/// couponRedemptions/{id}
+model CouponRedemption {
+  id      String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq     BigInt    @default(autoincrement())
+  code    String?
+  email   String?
+  orderId String?
+  at      DateTime? @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra   Json      @default("{}")
+
+  @@index([code, email])
+}
+
+// ---- Operations -------------------------------------------------------------------------------
+
+/// inventoryMovements/{id}: handle, sku, change, before, after, reason, ref, at, by
+model InventoryMovement {
+  id            String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq           BigInt    @default(autoincrement())
+  productHandle String?
+  sku           String?
+  change        Int?
+  before        Int?
+  after         Int?
+  reason        String?
+  ref           String?
+  by            String?
+  at            DateTime? @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra         Json      @default("{}")
+
+  @@index([productHandle, at])
+  @@index([at])
+}
+
+/// auditLogs/{id}: action, target, uid, email, role, details, at
+model AuditLog {
+  id      String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq     BigInt    @default(autoincrement())
+  action  String?
+  target  String?
+  uid     String?
+  email   String?
+  role    String?
+  details Json?     @default("{}")
+  at      DateTime? @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra   Json      @default("{}")
+
+  @@index([at])
+}
+
+/// inquiries/{id}: contact, wholesale and newsletter forms
+model Inquiry {
+  id             String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq            BigInt    @default(autoincrement())
+  type           String?
+  name           String?   @default("")
+  email          String?
+  phone          String?
+  message        String?   @default("")
+  details        Json?     @default("{}")
+  status         String?   @default("new")
+  notes          String?   @default("")
+  unsubscribedAt DateTime? @db.Timestamptz
+  createdAt      DateTime? @db.Timestamptz
+  updatedAt      DateTime? @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra          Json      @default("{}")
+
+  @@index([type, createdAt])
+}
+
+/// emails/{id}: the outbox
+model EmailLog {
+  id        String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq       BigInt    @default(autoincrement())
+  type      String?
+  recipient String?
+  status    String?
+  attempts  Int?      @default(0)
+  error     String?
+  payload   Json?     @default("{}")
+  createdAt DateTime? @db.Timestamptz
+  sentAt    DateTime? @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra     Json      @default("{}")
+
+  @@index([status])
+}
+
+/// paymentEvents/{key}: provider, eventId, type, orderId, amount, currency, applied, receivedAt
+model PaymentEvent {
+  key        String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq        BigInt    @default(autoincrement())
+  provider   String?
+  eventId    String?
+  type       String?
+  orderId    String?
+  amount     Decimal?  @db.Decimal(10, 2)
+  currency   String?
+  applied    Boolean?
+  receivedAt DateTime? @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra      Json      @default("{}")
+}
+
+/// rateLimits/{id}: count, resetAt, expiresAt (may move to Redis later)
+model RateLimit {
+  id        String    @id
+  /// save order, so documents read back in the order they were first saved (like the file store)
+  seq       BigInt    @default(autoincrement())
+  count     Int?
+  resetAt   DateTime? @db.Timestamptz
+  expiresAt DateTime? @db.Timestamptz
+  /// fields of the stored document that have no column of their own (lib/store/postgres.js)
+  extra     Json      @default("{}")
+
+  @@index([expiresAt])
+}

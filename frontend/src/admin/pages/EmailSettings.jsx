@@ -171,7 +171,7 @@ export default function EmailSettings() {
   if (state.status === 'loading') return <Skeleton className="h-96" />;
   if (state.status === 'error') {
     return state.error.unavailable ? (
-      <Empty icon={AlertTriangle} title="The order server isn’t reachable" text="Emails and invoices are created by the order server. On the free Firebase plan it isn’t deployed yet, so these settings can only be changed where the server runs (locally, or after the production deployment)." />
+      <Empty icon={AlertTriangle} title="The order server isn’t reachable" text="Emails and invoices are created by the order server. These settings can only be changed where the server runs (locally, or after the production deployment)." />
     ) : <ErrorNote error={state.error} onRetry={load} />;
   }
 
@@ -229,7 +229,6 @@ export default function EmailSettings() {
               <Toggle key={key} checked={form.email.templates[key] !== false} onChange={(on) => setEmail({ templates: { ...form.email.templates, [key]: on } })} label={label} />
             ))}
           </div>
-          <p className="mt-2 text-[12px] text-ink/65">Password reset emails are sent by Firebase Authentication (“Forgot password?” on the sign-in pages).</p>
         </Card>
       </fieldset>
       {writable && (

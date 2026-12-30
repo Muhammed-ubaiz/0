@@ -5,6 +5,7 @@ import { useAuth } from '../context/auth';
 import AccountId from './AccountId';
 import AdminLogin from './pages/Login';
 import { AdminSessionProvider } from './session';
+import { StaffAuthProvider } from './staffAuth';
 import Shell from './Shell';
 import { useSession } from './useSession';
 import { AButton, Skeleton } from './ui';
@@ -108,11 +109,14 @@ export default function AdminApp() {
   }, []);
 
   return (
-    <AdminSessionProvider>
-      <Routes>
-        <Route path="login" element={<AdminLogin />} />
-        <Route path="*" element={<Protected />} />
-      </Routes>
-    </AdminSessionProvider>
+    // Staff sign-in, separate from the store's customer sign-in (staffAuth.jsx).
+    <StaffAuthProvider>
+      <AdminSessionProvider>
+        <Routes>
+          <Route path="login" element={<AdminLogin />} />
+          <Route path="*" element={<Protected />} />
+        </Routes>
+      </AdminSessionProvider>
+    </StaffAuthProvider>
   );
 }
