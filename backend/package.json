@@ -13,6 +13,8 @@
     "prisma:generate": "prisma generate --config prisma7.config.ts",
     "create-staff": "node scripts/create-staff.mjs",
     "db:migrate": "prisma migrate deploy --config prisma7.config.ts",
+    "db:seed": "node scripts/seed-catalogue.mjs",
+    "db:seed:dry": "node scripts/seed-catalogue.mjs --dry-run",
     "test:pg": "node scripts/test-postgres.mjs"
   },
   "dependencies": {
