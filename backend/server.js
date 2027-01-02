@@ -16,6 +16,7 @@ import { createUploader } from './lib/uploads.js';
 import { createTransport } from './lib/email/transports.js';
 import { createNotifications } from './lib/notifications.js';
 import { TOO_MANY, clientIp, createRateLimiter, identityLimits, normalizeEmail, normalizePhone, proxyHops, rateLimitMiddleware, securityHeaders } from './lib/security.js';
+import { buildSitemap, siteUrl } from './lib/sitemap.js';
 import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { connectDatabase } from './db.js';
@@ -138,6 +139,19 @@ app.get('/api/health', async (req, res) => {
     catalogueInDatabase: catalog ? (await catalog.load().catch(() => null))?.inDatabase ?? null : null,
     timestamp: new Date().toISOString(),
   });
+});
+
+// sitemap.xml for search engines (the website forwards its own /sitemap.xml here). Cached for an hour.
+app.get('/sitemap.xml', async (req, res) => {
+  if (!catalog) return res.status(503).type('text/plain').set('Retry-After', '300').send('The sitemap is not available: the database is not configured.');
+  try {
+    const { products, categories } = await catalog.storefront();
+    res.set('Cache-Control', 'public, max-age=3600, s-maxage=3600');
+    res.type('application/xml').send(buildSitemap({ site: siteUrl(), products, categories }));
+  } catch (err) {
+    console.error('Could not build the sitemap.', err);
+    res.status(503).type('text/plain').set('Retry-After', '300').send('The sitemap is not available right now.');
+  }
 });
 
 // Everything the website shows that the admin dashboard can change, in one cached response.

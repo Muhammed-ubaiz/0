@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite'
 // The store's public address in index.html (%SITE_URL%): VITE_SITE_URL as Vite resolved it
 // (host environment, then .env files), else the current address until the custom domain is live.
 function siteUrl() {
-  let site = 'https://idealpack-store.web.app'
+  let site = 'https://idealpackuae.com'
   return {
     name: 'site-url',
     configResolved(config) {

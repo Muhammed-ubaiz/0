@@ -12,7 +12,7 @@ import Seo from '../components/ui/Seo';
 import { runtime } from '../data/runtime';
 import { bestSellers, featuredProducts, getProduct, hasBestSellerData, newArrivals, retailProducts } from '../lib/catalog';
 import { deals } from '../lib/collections';
-import { organizationLd } from '../lib/seo';
+import { organizationLd, websiteLd } from '../lib/seo';
 
 // The homepage is the retail store: every list here draws from retail products only
 // (lib/catalog.js keeps wholesale packs out of newArrivals, bestSellers and the rest).
@@ -55,7 +55,7 @@ export default function Home() {
   return (
     <div className="bg-white">
       <Seo
-        jsonLd={organizationLd()}
+        jsonLd={[organizationLd(), websiteLd()]}
         description={`${retailProducts.length} packaging products for homes and businesses: food containers, aluminium foil, kraft and paper packaging, cleaning and hygiene supplies. Delivered across all 7 emirates from Sharjah.`}
       />
       <HeroSlider />

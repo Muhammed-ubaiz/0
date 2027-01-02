@@ -21,6 +21,13 @@ export const organizationLd = () => ({
   },
 });
 
+export const websiteLd = () => ({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Ideal Pack',
+  url: SITE_URL,
+});
+
 export const breadcrumbLd = (items) => ({
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',

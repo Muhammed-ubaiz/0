@@ -56,6 +56,9 @@ export default function Seo({ title, description, image, type = 'website', jsonL
     setMeta('property', 'og:type', type);
     setMeta('property', 'og:image', image || DEFAULT_IMAGE);
     setMeta('name', 'twitter:card', image ? 'summary_large_image' : 'summary');
+    setMeta('name', 'twitter:title', fullTitle);
+    setMeta('name', 'twitter:description', text);
+    setMeta('name', 'twitter:image', image || DEFAULT_IMAGE);
 
     let script;
     if (structured) {
