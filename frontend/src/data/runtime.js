@@ -131,7 +131,7 @@ export function applyStorefront(data) {
   Object.assign(siteInfo, {
     companyName: settings.companyName || siteInfo.companyName,
     logoUrl: settings.logoUrl || '',
-    payments: { cashOnDelivery: settings.payments?.cashOnDelivery !== false, bankTransfer: settings.payments?.bankTransfer !== false },
+    payments: { cashOnDelivery: settings.payments?.cashOnDelivery !== false, bankTransfer: settings.payments?.bankTransfer !== false, card: settings.payments?.card === true },
     footerText: settings.footerText || siteInfo.footerText,
   });
   const lines = data.homepage?.announcements;

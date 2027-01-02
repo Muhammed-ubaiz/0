@@ -24,7 +24,7 @@ export const date = (value) => (value ? new Date(value).toLocaleDateString('en-A
 
 // The same status rules the order API enforces.
 export { ORDER_STATUSES, NEXT_STATUS } from './shared/orderRules';
-export const statusLabel = (status) => ({ in_progress: 'In progress', delivery_failed: 'Delivery failed', cash_on_delivery: 'Cash on delivery', bank_transfer: 'Bank transfer' })[status] ?? String(status ?? '').replace(/^\w/, (c) => c.toUpperCase());
+export const statusLabel = (status) => ({ in_progress: 'In progress', delivery_failed: 'Delivery failed', cash_on_delivery: 'Cash on delivery', bank_transfer: 'Bank transfer', card: 'Card (Stripe)' })[status] ?? String(status ?? '').replace(/^\w/, (c) => c.toUpperCase());
 
 /**
  * Revenue: the total of orders that were not cancelled or returned (goods, minus coupon

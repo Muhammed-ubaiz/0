@@ -6,7 +6,7 @@
 import { spawnSync } from 'node:child_process';
 import { testDatabase } from '../tests/helpers/pg.mjs';
 
-const SUITES = process.argv.slice(2).length ? process.argv.slice(2) : ['tests/api.test.mjs', 'tests/admin.test.mjs', 'tests/coupons.test.mjs', 'tests/email-api.test.mjs', 'tests/email-failure.test.mjs', 'tests/payments.test.mjs', 'tests/security-api.test.mjs', 'tests/security-local.test.mjs', 'tests/variants.test.mjs', 'tests/wholesale-prices.test.mjs'];
+const SUITES = process.argv.slice(2).length ? process.argv.slice(2) : ['tests/api.test.mjs', 'tests/admin.test.mjs', 'tests/coupons.test.mjs', 'tests/email-api.test.mjs', 'tests/email-failure.test.mjs', 'tests/payments.test.mjs', 'tests/security-api.test.mjs', 'tests/security-local.test.mjs', 'tests/stripe.test.mjs', 'tests/variants.test.mjs', 'tests/wholesale-prices.test.mjs'];
 const database = await testDatabase('idealpack_api_test');
 if (database.skip) {
   console.error(`Skipped: ${database.skip}`);

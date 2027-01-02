@@ -10,7 +10,7 @@ export const MAX_QUANTITY = 999;
 export const MAX_LINES = 100;
 
 export const EMIRATES = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
-export const PAYMENT_METHODS = ['cash_on_delivery', 'bank_transfer'];
+export const PAYMENT_METHODS = ['cash_on_delivery', 'bank_transfer', 'card'];
 export const ENQUIRY_TYPES = ['contact', 'wholesale', 'customization', 'newsletter'];
 
 export const DEFAULT_DELIVERY = { fee: DELIVERY_FEE, freeFrom: FREE_DELIVERY_FROM };

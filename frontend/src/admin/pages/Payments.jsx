@@ -11,7 +11,7 @@ import { useSalesOrders } from '../useSalesOrders';
 import { Card, Empty, ErrorNote, FilterSelect, PageHeader, Pagination, SearchInput, StatCard, StatusBadge, Table, TableSkeleton, td } from '../ui';
 
 const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded'];
-const METHODS = ['cash_on_delivery', 'bank_transfer'];
+const METHODS = ['cash_on_delivery', 'bank_transfer', 'card'];
 const total = (list) => Math.round(list.reduce((sum, order) => sum + (order.totalAmount || 0), 0) * 100) / 100;
 
 // When the payment last changed, from the order's history.

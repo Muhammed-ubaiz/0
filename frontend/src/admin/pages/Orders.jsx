@@ -10,7 +10,7 @@ import { useAdminData, useSession } from '../useSession';
 import { AButton, Badge, Card, Drawer, Empty, ErrorNote, FilterSelect, Input, PageHeader, Pagination, SearchInput, Select, StatusBadge, Table, TableSkeleton, td } from '../ui';
 import { useConfirm, usePaged } from '../hooks';
 
-const PAYMENT = { cash_on_delivery: 'Cash on delivery', bank_transfer: 'Bank transfer' };
+const PAYMENT = { cash_on_delivery: 'Cash on delivery', bank_transfer: 'Bank transfer', card: 'Card (Stripe)' };
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** Opens a printable order summary in a new window (all values escaped). The numbered invoice is a PDF from the order server (OrderDocuments). */

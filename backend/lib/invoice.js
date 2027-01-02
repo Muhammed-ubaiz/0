@@ -116,7 +116,7 @@ export async function issueDocument(store, { orderId, type = 'invoice', seller, 
 // ---- PDF ----------------------------------------------------------------------------------
 
 const C = { navy: '#00234d', blue: '#005cb9', red: '#e52330', ink: '#172033', muted: '#5b6472', line: '#d9dee5', mist: '#f5f7fa' };
-const PAYMENT = { cash_on_delivery: 'Cash on delivery', bank_transfer: 'Bank transfer' };
+const PAYMENT = { cash_on_delivery: 'Cash on delivery', bank_transfer: 'Bank transfer', card: 'Card (Stripe)' };
 const PAYMENT_STATUS = { pending: 'Pending', paid: 'Paid', refunded: 'Refunded', failed: 'Failed' };
 const money = (value) => Number(value ?? 0).toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Dubai' }) : '');

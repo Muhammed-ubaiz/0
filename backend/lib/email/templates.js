@@ -12,7 +12,7 @@ const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial
 export const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const aed = (value) => `AED ${Number(value ?? 0).toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const date = (iso) => (iso ? new Date(iso).toLocaleDateString('en-AE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dubai' }) : '');
-const PAYMENT = { cash_on_delivery: 'Cash on delivery', bank_transfer: 'Bank transfer' };
+const PAYMENT = { cash_on_delivery: 'Cash on delivery', bank_transfer: 'Bank transfer', card: 'Card (Stripe)' };
 const firstName = (name) => String(name ?? '').trim().split(/\s+/)[0] || 'there';
 
 // ---- Building blocks -----------------------------------------------------------------

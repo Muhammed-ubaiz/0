@@ -21,7 +21,7 @@ export const STATUS_TONE = {
   pending: 'bg-[#fff4dc] text-[#8a5a00]',
 };
 
-export const PAYMENT = { cash_on_delivery: 'Cash on delivery', bank_transfer: 'Bank transfer' };
+export const PAYMENT = { cash_on_delivery: 'Cash on delivery', bank_transfer: 'Bank transfer', card: 'Card (Stripe)' };
 export const PAYMENT_STATUS = { paid: 'Paid', refunded: 'Refunded', pending: 'Not paid yet', failed: 'Payment failed' };
 
 // The order list's tabs. The order system has no separate "out for delivery" status: an order

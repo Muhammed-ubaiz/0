@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Banknote, Building2, Store, Truck } from 'lucide-react';
+import { Banknote, Building2, CreditCard, Store, Truck } from 'lucide-react';
 import CartPending from '../components/catalog/CartPending';
 import CouponField from '../components/catalog/CouponField';
 import OrderSummary from '../components/catalog/OrderSummary';
@@ -24,12 +24,15 @@ import { EMIRATES, rules, validate } from '../lib/validation';
 const PAYMENTS = [
   { value: 'cash_on_delivery', icon: Banknote, title: 'Cash on delivery', text: 'Pay when your order arrives.' },
   { value: 'bank_transfer', icon: Building2, title: 'Bank transfer', text: 'We’ll send our bank details to confirm your order.' },
+  { value: 'card', icon: CreditCard, title: 'Card payment', text: 'Pay by card on Stripe’s secure payment page.' },
 ];
 
 const PAYMENT_NAMES = Object.fromEntries(PAYMENTS.map(({ value, title }) => [value, title]));
 
-// The methods switched on in the admin settings (both until the settings load).
-const offeredPayments = () => PAYMENTS.filter(({ value }) => (value === 'cash_on_delivery' ? siteInfo.payments?.cashOnDelivery : siteInfo.payments?.bankTransfer) !== false);
+// The methods switched on in the admin settings (cash and transfer until the settings load). Card
+// only when the server says Stripe is set up.
+const SWITCHES = { cash_on_delivery: 'cashOnDelivery', bank_transfer: 'bankTransfer' };
+const offeredPayments = () => PAYMENTS.filter(({ value }) => (value === 'card' ? siteInfo.payments?.card === true : siteInfo.payments?.[SWITCHES[value]] !== false));
 
 const CHECKS = {
   firstName: rules.name,
@@ -113,7 +116,7 @@ function CheckoutForm() {
     }));
     setErrors((current) => ({ ...current, city: undefined, address: undefined, firstName: undefined, phone: undefined }));
   };
-  const { state } = useLocation();
+  const { state, search } = useLocation();
   const navigate = useNavigate();
   const profile = account.profile;
   // Shop details from an approved or requested business account (customers/{uid}.wholesale).
@@ -160,6 +163,11 @@ function CheckoutForm() {
   }, []);
   // One id per checkout, so a retried or repeated submit can't create a second order.
   const requestId = useRef(null);
+  // Back from Stripe's page without paying (cancel_url): nothing was charged, and the cart is still here.
+  const cancelledPayment = new URLSearchParams(search).get('payment') === 'cancelled';
+  useEffect(() => {
+    if (cancelledPayment) toast('Card payment cancelled. You have not been charged.');
+  }, [cancelledPayment]);
 
   if (cartStatus !== 'ready') return <><Seo title="Checkout" noindex /><CartPending /></>;
   // After an order the cart empties just before the confirmation page shows.
@@ -193,7 +201,9 @@ function CheckoutForm() {
     setFailure(null);
     setSubmitting(true);
     try {
-      const data = await withToken(user, (token) => api('/api/orders', {
+      const card = form.paymentMethod === 'card';
+      // Card: the order is saved with payment pending and the server answers with Stripe's payment page.
+      const data = await withToken(user, (token) => api(card ? '/api/checkout/session' : '/api/orders', {
         method: 'POST',
         timeout: 30000,
         token,
@@ -211,6 +221,13 @@ function CheckoutForm() {
         },
       }));
       if (!data.order?.orderId) throw new Error('No order number returned');
+      if (card && data.url) {
+        // The cart is kept until the payment is confirmed (order confirmation page), so a customer
+        // who cancels on Stripe's page comes back to it.
+        setPlaced(true);
+        window.location.assign(data.url);
+        return;
+      }
       setPlaced(true);
       clearCart();
       if (!shown.current) return;
@@ -450,7 +467,7 @@ function CheckoutForm() {
               {errors.terms && <p id="terms-error" className="mt-1.5 text-[13px] font-medium text-red">{errors.terms}</p>}
             </div>
             <Button type="submit" variant="brand" size="lg" className="mt-4 w-full" disabled={submitting || placed || blocked || soldOut.length > 0}>
-              {submitting ? 'Placing order…' : `Place order · ${formatAED(payable)}`}
+              {submitting ? 'Placing order…' : `${form.paymentMethod === 'card' ? 'Pay by card' : 'Place order'} · ${formatAED(payable)}`}
             </Button>
             <Link to="/cart" className="mt-3 block text-center text-[14px] font-semibold text-blue hover:text-navy">Back to cart</Link>
           </OrderSummary>

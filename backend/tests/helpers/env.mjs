@@ -7,6 +7,10 @@ process.env.REDIS_URL = '';
 // The website allowed to call the API (server.js CORS); production sets its own.
 process.env.FRONTEND_URL = 'https://shop.idealpack.example';
 process.env.CORS_ORIGINS = '';
+// Card payments stay off unless a test turns them on with its own fake key (tests/stripe.test.mjs).
+process.env.STRIPE_SECRET_KEY = '';
+process.env.STRIPE_WEBHOOK_SECRET = '';
+process.env.STRIPE_API_BASE = '';
 if (process.env.STORE_DRIVER === 'postgres' && !/\/[^/?]+_test(\?|$)/.test(process.env.DATABASE_URL ?? '')) {
   throw new Error('PostgreSQL test runs need DATABASE_URL to point at a database ending in _test (use npm run test:pg).');
 }

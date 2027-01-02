@@ -12,6 +12,7 @@ import { createCatalog } from './lib/catalog.js';
 import { getRedis, redisStatus } from './lib/redis.js';
 import { findVariant, moveStock, publicProduct, unitPrice } from './lib/product.js';
 import { Conflict, DATA_DIR, createStore } from './lib/store.js';
+import { PROVIDER as STRIPE, createStripe, openCheckout, releaseUnpaid, sessionParams, stripeEvent } from './lib/stripe.js';
 import { createUploader } from './lib/uploads.js';
 import { createTransport } from './lib/email/transports.js';
 import { createNotifications } from './lib/notifications.js';
@@ -70,6 +71,8 @@ app.use(
   }),
 );
 app.use(securityHeaders);
+// Stripe signs the exact bytes it sends: its webhook gets the raw body (express.json skips a body already read).
+app.post('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '1mb' }));
 // The payment webhook's signature covers the exact bytes received, so they are kept for that route.
 app.use(express.json({ limit: '1mb', verify: (req, res, buf) => { if (req.originalUrl === '/api/payments/webhook') req.rawBody = buf.toString('utf8'); } }));
 
@@ -92,6 +95,19 @@ try {
 const redis = getRedis();
 console.log(redis ? '[Redis] Configured: shared rate limits and catalogue refresh' : '[Redis] Not configured: rate limits and the catalogue cache stay in this process');
 const catalog = store ? createCatalog(store, bundled, { redis }) : null;
+
+// Card payments (Stripe Checkout, lib/stripe.js): offered only with STRIPE_SECRET_KEY and a website
+// address to send the customer back to. Development falls back to the local Vite server.
+const stripe = createStripe();
+const FRONTEND_ORIGIN = toOrigin(process.env.FRONTEND_URL || '') || (isProduction ? '' : 'http://localhost:3000');
+const cardReady = Boolean(stripe && FRONTEND_ORIGIN);
+if (stripe && !process.env.STRIPE_WEBHOOK_SECRET) console.warn('[Stripe] STRIPE_WEBHOOK_SECRET is not set: card orders would never be marked paid.');
+console.log(cardReady ? '[Stripe] Card payments on (Stripe Checkout)' : '[Stripe] Card payments off (STRIPE_SECRET_KEY not set)');
+/** The payment methods checkout offers: the admin settings, plus card when Stripe is set up. */
+const offeredPayments = (settings = {}) => {
+  const payments = settings.payments ?? {};
+  return [payments.cashOnDelivery !== false && 'cash_on_delivery', payments.bankTransfer !== false && 'bank_transfer', cardReady && payments.card !== false && 'card'].filter(Boolean);
+};
 
 // Transactional email: the provider comes from environment variables (see lib/email/transports.js).
 const delivery = createTransport({ dataDir: DATA_DIR, isProduction });
@@ -158,7 +174,9 @@ app.get('/sitemap.xml', async (req, res) => {
 app.get('/api/storefront', needStore, async (req, res) => {
   try {
     res.set('Cache-Control', 'public, max-age=60');
-    res.json(await catalog.storefront());
+    const data = await catalog.storefront();
+    // Whether checkout offers card payment (Stripe is set up on the server and not switched off).
+    res.json({ ...data, settings: { ...data.settings, payments: { ...data.settings?.payments, card: offeredPayments(data.settings).includes('card') } } });
   } catch (err) {
     sendError(res, err, 'Could not load the store.');
   }
@@ -247,7 +265,16 @@ app.post('/api/coupons/validate', needStore, rateLimit({ name: 'coupon-ip', wind
 const GUEST_ORDERS = !isProduction && process.env.ALLOW_GUEST_ORDERS === '1';
 
 // Create Order: prices, delivery, coupons and stock are all decided here, never by the browser.
-app.post('/api/orders', needStore, rateLimit({ name: 'order-ip', windowMs: 10 * MIN, max: 10 }), async (req, res) => {
+const orderRateLimit = rateLimit({ name: 'order-ip', windowMs: 10 * MIN, max: 10 });
+app.post('/api/orders', needStore, orderRateLimit, createOrder);
+// Card payment: the same order, saved with payment pending and its stock reserved, then a Stripe
+// Checkout Session for its total. Answers { url, orderId }: the browser goes to Stripe's page.
+app.post('/api/checkout/session', needStore, orderRateLimit, (req, res, next) => {
+  req.body = { ...(req.body && typeof req.body === 'object' ? req.body : {}), paymentMethod: 'card' };
+  next();
+}, createOrder);
+
+async function createOrder(req, res) {
   const idempotencyKey = req.get('Idempotency-Key')?.slice(0, 100);
   let data;
   let order;
@@ -261,7 +288,7 @@ app.post('/api/orders', needStore, rateLimit({ name: 'order-ip', windowMs: 10 * 
   if (idempotencyKey) {
     const existing = await store.get('orders', newOrderId(idempotencyKey)).catch(() => null);
     if (existing && (existing.customerUid ?? null) !== (user?.uid ?? null)) return res.status(409).json({ error: 'Please refresh the page and try again.' });
-    if (existing) return res.status(200).json({ success: true, message: 'Order already received', order: existing });
+    if (existing) return res.status(200).json({ success: true, message: 'Order already received', order: existing, ...openCheckout(existing) });
   }
   try {
     data = await catalog.load();
@@ -269,8 +296,7 @@ app.post('/api/orders', needStore, rateLimit({ name: 'order-ip', windowMs: 10 * 
     const coupon = code ? ((await store.get('coupons', code)) ?? { code, missing: true }) : null;
     identity = { uid: user?.uid, email: req.body?.customer?.email };
     const couponUses = coupon?.perCustomerLimit ? await usesBy(code, identity) : 0;
-    const payments = data.settings.payments ?? {};
-    const paymentMethods = [payments.cashOnDelivery !== false && 'cash_on_delivery', payments.bankTransfer !== false && 'bank_transfer'].filter(Boolean);
+    const paymentMethods = offeredPayments(data.settings);
     order = buildOrder(req.body, (handle) => data.index.get(handle), { idempotencyKey, delivery: data.settings.delivery, coupon, couponUses, paymentMethods, tax: data.settings.tax, minOrder: Number(data.settings.minOrder) || 0 });
   } catch (err) {
     return sendError(res, err, 'We could not check your order.');
@@ -355,8 +381,9 @@ app.post('/api/orders', needStore, rateLimit({ name: 'order-ip', windowMs: 10 * 
       return { created: true };
     });
     catalog.invalidate();
-    if (result.existing) return res.status(200).json({ success: true, message: 'Order already received', order: result.existing });
+    if (result.existing) return res.status(200).json({ success: true, message: 'Order already received', order: result.existing, ...openCheckout(result.existing) });
     console.log(`[Store] Order saved: ${order.orderId}`);
+    if (order.paymentMethod === 'card') return startCardPayment(res, order);
     // Confirmation and staff emails. A failed email never fails the order (see notifications.js).
     if (notifications) await settle(notifications.orderPlaced(order));
     return res.status(201).json({ success: true, message: 'Order placed successfully', order });
@@ -364,12 +391,38 @@ app.post('/api/orders', needStore, rateLimit({ name: 'order-ip', windowMs: 10 * 
     if (err instanceof InvalidRequest) return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
     if (err instanceof Conflict) {
       const existing = await store.get('orders', order.orderId);
-      if (existing) return res.status(200).json({ success: true, message: 'Order already received', order: existing });
+      if (existing) return res.status(200).json({ success: true, message: 'Order already received', order: existing, ...openCheckout(existing) });
     }
     console.error('Order save failed:', err.message);
     return res.status(503).json({ error: 'We could not save your order right now. You have not been charged. Please try again or order on WhatsApp.' });
   }
-});
+}
+
+/** Cancels an unpaid card order and puts its stock back (lib/stripe.js), if it is still waiting. */
+async function cancelUnpaid(orderId, note) {
+  const at = new Date().toISOString();
+  await store.transaction(async (tx) => {
+    const order = await tx.get('orders', orderId);
+    if (!order || order.paymentStatus !== 'pending') return;
+    tx.update('orders', orderId, { paymentStatus: 'failed', updatedAt: at, ...(await releaseUnpaid(tx, order, { at, note })) });
+  });
+  catalog.invalidate();
+}
+
+/** The Stripe Checkout Session for a card order just saved. Emails wait for the payment (webhook). */
+async function startCardPayment(res, order) {
+  try {
+    // One session per order, even if this is retried.
+    const session = await stripe.checkout.sessions.create(sessionParams(order, { frontendUrl: FRONTEND_ORIGIN }), { idempotencyKey: `checkout-${order.orderId}` });
+    const link = { stripeSessionId: session.id, checkoutUrl: session.url, checkoutExpiresAt: new Date(session.expires_at * 1000).toISOString() };
+    await store.update('orders', order.orderId, link).catch((err) => console.error(`[Stripe] Could not save the session of ${order.orderId}:`, err.message));
+    return res.status(201).json({ success: true, message: 'Order saved: complete the payment on the card payment page.', order: { ...order, ...link }, url: session.url, orderId: order.orderId });
+  } catch (err) {
+    console.error(`[Stripe] Checkout could not start for ${order.orderId}:`, err.message);
+    await cancelUnpaid(order.orderId, 'Card payment could not start').catch((cancelErr) => console.error(`[Stripe] Could not cancel ${order.orderId}:`, cancelErr.message));
+    return res.status(502).json({ error: 'The card payment page could not be opened. You have not been charged. Please try again, or choose another payment method.' });
+  }
+}
 
 // Enquiries (Contact, Wholesale, Customization, Newsletter)
 app.post('/api/inquiries', needStore, rateLimit({ name: 'enquiry-ip', windowMs: 10 * MIN, max: 5 }), async (req, res) => {
@@ -411,6 +464,42 @@ app.post('/api/payments/webhook', needStore, rateLimit({ name: 'payment-webhook-
       return res.status(err.status).json({ error: err.message, code: err.code });
     }
     console.error('Payment webhook failed:', err.message);
+    return res.status(500).json({ error: 'Could not process the event.' });
+  }
+});
+
+// Stripe Checkout results (lib/stripe.js). Only this marks a card order paid. Stripe resends
+// events; each is applied once (paymentEvents), so stock is never put back twice.
+app.post('/api/webhooks/stripe', needStore, rateLimit({ name: 'stripe-webhook-ip', windowMs: MIN, max: 300 }), async (req, res) => {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!stripe || !secret) return res.status(404).json({ error: 'Not found' });
+  let event;
+  try {
+    event = stripe.webhooks.constructEvent(req.body, req.get('stripe-signature') ?? '', secret);
+  } catch {
+    return res.status(400).json({ error: 'Invalid signature.' });
+  }
+  try {
+    const payment = stripeEvent(event);
+    if (!payment) return res.json({ received: true });
+    const failed = payment.type === 'payment.failed';
+    const result = await applyPaymentEvent(store, payment, {
+      provider: STRIPE,
+      onApply: failed ? (tx, order, patch) => releaseUnpaid(tx, order, { at: patch.updatedAt, note: 'Card payment not completed' }) : undefined,
+    });
+    if (result.applied) {
+      catalog.invalidate();
+      console.log(`[Stripe] ${payment.orderId}: payment ${result.paymentStatus}`);
+      // The order confirmation emails, now that the order is paid.
+      if (result.paymentStatus === 'paid' && notifications) await settle(notifications.orderPlaced(result.order));
+    }
+    return res.json({ received: true, duplicate: result.duplicate, paymentStatus: result.paymentStatus });
+  } catch (err) {
+    if (err instanceof PaymentError) {
+      console.warn(`[Stripe] ${event.id} (${event.type}): ${err.code}: ${err.message}`);
+      return res.status(err.status).json({ error: err.message, code: err.code });
+    }
+    console.error('Stripe webhook failed:', err.message);
     return res.status(500).json({ error: 'Could not process the event.' });
   }
 });

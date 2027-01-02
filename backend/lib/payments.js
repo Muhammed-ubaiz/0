@@ -70,14 +70,17 @@ export function paymentUpdate(order, event, { provider, now = new Date() } = {})
  * Applies one webhook event exactly once. Gateways resend webhooks, so every event id is recorded
  * in the same transaction as the order change: a second delivery is answered without changes.
  */
-export async function applyPaymentEvent(store, event, { provider, now = new Date() } = {}) {
+// `onApply(tx, order, patch)`: more order changes in the same transaction when the payment status
+// changes (lib/stripe.js cancels an unpaid card order and puts its stock back).
+export async function applyPaymentEvent(store, event, { provider, now = new Date(), onApply } = {}) {
   const key = `${provider}-${event.id}`.replace(/[/\s]/g, '_');
   return store.transaction(async (tx) => {
     if (await tx.get('paymentEvents', key)) return { duplicate: true, applied: false };
     const order = await tx.get('orders', event.orderId);
     const patch = paymentUpdate(order, event, { provider, now });
+    const extra = patch && onApply ? await onApply(tx, order, patch) : {};
     tx.set('paymentEvents', key, { provider, eventId: event.id, type: event.type, orderId: event.orderId, amount: event.amount, currency: event.currency, applied: Boolean(patch), receivedAt: now.toISOString() });
-    if (patch) tx.update('orders', event.orderId, patch);
-    return { duplicate: false, applied: Boolean(patch), paymentStatus: patch?.paymentStatus ?? order.paymentStatus };
+    if (patch) tx.update('orders', event.orderId, { ...patch, ...extra });
+    return { duplicate: false, applied: Boolean(patch), paymentStatus: patch?.paymentStatus ?? order.paymentStatus, order: patch ? { ...order, ...patch, ...extra } : order };
   });
 }
